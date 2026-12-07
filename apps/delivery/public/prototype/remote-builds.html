@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#141516">
+  <meta name="description" content="Plan remote Bazel builds with pinned source, reusable defaults, durable execution and verification evidence in Flightdeck.">
+  <title>Remote builds · Flightdeck</title>
+  <link rel="icon" type="image/svg+xml" href="flightdeck.svg">
+  <link rel="stylesheet" href="remote-builds.css">
+  <script type="module" src="remote-builds.mjs"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to builds</a>
+  <div id="remote-builds"><main class="boot"><span class="boot-mark">F</span><h1>Remote builds</h1><p>Opening Flightdeck…</p></main></div>
+  <dialog id="build-planner" class="planner" aria-labelledby="planner-title"></dialog>
+  <div id="build-toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="build-announcer" class="sr-only" aria-live="polite"></div>
+  <noscript><main class="boot"><h1>Flightdeck remote builds</h1><p>Enable JavaScript to plan builds and inspect connected execution. This page does not run builds without a configured, trusted executor.</p><a href="index.html">Back to flight operations</a></main></noscript>
+</body>
+</html>
