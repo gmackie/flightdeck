@@ -3,16 +3,16 @@
   "name": "Flightdeck charcoal cockpit and deployment design reference",
   "source": {
     "siteUrl": "https://branchline-system-lab.comfygait128.chatgpt.site",
-    "publishedVersion": 12,
-    "commit": "e8931639be261ba2a16f702d5038d6c935b9621b",
-    "publishedAt": "2026-12-07T02:20:52.574264+00:00",
+    "publishedVersion": 13,
+    "commit": "ca2ea2f9acb632ebca1f333ee00df0787bd41f4b",
+    "publishedAt": "2026-12-07T02:33:15.091961+00:00",
     "hostedAccess": "owner-only; controlled by the existing hosting service"
   },
   "purpose": "Self-contained, runnable source and proposal snapshot, independent of the delivery backend.",
   "backendReference": {
     "pullRequest": "https://github.com/gmackie/flightdeck/pull/69",
     "observedHead": "08e8c2d23377120e9fc04f940b1da3bf3d1c995a",
-    "relationship": "The draft backend has an earlier recovered prototype. This latest standalone reference preserves the published v12 design without merging or activating that backend."
+    "relationship": "The draft backend has an earlier recovered prototype. This latest standalone reference preserves the published v13 design without merging or activating that backend."
   },
   "runtime": "Buildless HTML/CSS/JavaScript with browser-local simulated state and telemetry. No remote MCP server, provider credentials, production execution or live telemetry collector is included.",
   "excluded": [
@@ -399,9 +399,9 @@
     },
     {
       "path": "dist/cockpit-theme.css",
-      "bytes": 24159,
-      "sha256": "644cb3731a8b96592f2c463c20d43c75172aef2df25a3aeb4bf454123431dc4b",
-      "publishedSourceSha256": "644cb3731a8b96592f2c463c20d43c75172aef2df25a3aeb4bf454123431dc4b",
+      "bytes": 33799,
+      "sha256": "14b9bc66d6bf317af1eab4a1ff07562fadf7274c8c1354c3c14add8206298410",
+      "publishedSourceSha256": "14b9bc66d6bf317af1eab4a1ff07562fadf7274c8c1354c3c14add8206298410",
       "changedForExport": false
     },
     {
@@ -512,8 +512,8 @@
     {
       "path": "dist/flightdeck.svg",
       "bytes": 340,
-      "sha256": "3c6ca2c684a6074aa431565a9055d839ec59e95034a7ff4d20498c7bb9e4405e",
-      "publishedSourceSha256": "3c6ca2c684a6074aa431565a9055d839ec59e95034a7ff4d20498c7bb9e4405e",
+      "sha256": "1eac13f23a08d31a8d22b3f6a43c326cd8231624db85db2b21994aa41e4f5406",
+      "publishedSourceSha256": "1eac13f23a08d31a8d22b3f6a43c326cd8231624db85db2b21994aa41e4f5406",
       "changedForExport": false
     },
     {
@@ -707,9 +707,9 @@
     },
     {
       "path": "docs/flightdeck-cockpit.md",
-      "bytes": 5051,
-      "sha256": "9a6332e44e85deb636d74925bb0ad6b17d54ac835dfdcd8fca436fdcd3795980",
-      "publishedSourceSha256": "9a6332e44e85deb636d74925bb0ad6b17d54ac835dfdcd8fca436fdcd3795980",
+      "bytes": 5156,
+      "sha256": "0d6cff45c213267d4a713822143216a23fd3d7b1be2c52fc2dd128223c746bde",
+      "publishedSourceSha256": "0d6cff45c213267d4a713822143216a23fd3d7b1be2c52fc2dd128223c746bde",
       "changedForExport": false
     },
     {
