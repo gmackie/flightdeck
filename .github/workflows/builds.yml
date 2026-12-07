@@ -18,6 +18,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24.22.3
+          package-manager-cache: false
       - name: Check runtime and gateway syntax
         run: |
           node --check build-runtime/src/core.mjs

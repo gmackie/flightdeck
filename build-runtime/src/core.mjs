@@ -92,7 +92,12 @@ export function executorId(value, name = "id") {
   return value;
 }
 function string(value, name, max = 512) {
-  if (typeof value !== "string" || !value || value.length > max || /[\u0000-\u001f]/.test(value))
+  if (
+    typeof value !== "string" ||
+    !value ||
+    value.length > max ||
+    [...value].some((character) => character.charCodeAt(0) < 32)
+  )
     fail(`${name} is invalid`);
   return value;
 }
@@ -996,21 +1001,23 @@ export async function makeReceipt(state, now) {
 }
 export function publicBuild(state) {
   const {
-    outbox,
-    events,
-    commands,
-    requestDigest,
-    effectSequence,
-    projectionPending,
+    outbox: _outbox,
+    events: _events,
+    commands: _commands,
+    requestDigest: _requestDigest,
+    effectSequence: _effectSequence,
+    projectionPending: _projectionPending,
     operation,
-    receipt,
-    receipts,
-    fence,
+    receipt: _receipt,
+    receipts: _receipts,
+    fence: _fence,
     ...build
   } = state;
   build.status = state.outcome || state.phase;
   build.operationId = operation?.operationId ?? null;
-  build.attempts = state.attempts.map(({ snapshotHandle, manifestHandle, ...attempt }) => attempt);
+  build.attempts = state.attempts.map(
+    ({ snapshotHandle: _snapshotHandle, manifestHandle: _manifestHandle, ...attempt }) => attempt,
+  );
   return structuredClone(build);
 }
 export function eventPage(state, after = 0, limit = 100) {

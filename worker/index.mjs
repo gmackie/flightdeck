@@ -22,6 +22,13 @@ export const LIMITS = {
 const encoder = new TextEncoder();
 const object = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const own = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
+function hasAsciiControl(value) {
+  for (const character of value) {
+    const code = character.charCodeAt(0);
+    if (code < 32 || code === 127) return true;
+  }
+  return false;
+}
 const canonical = (value) =>
   JSON.stringify(value, (_key, item) =>
     object(item)
@@ -199,7 +206,7 @@ export function validate(schema, value, path = "input") {
       typeof value !== "string" ||
       value.length < (schema.minLength ?? 0) ||
       value.length > (schema.maxLength ?? 10000) ||
-      /[\u0000-\u001f\u007f]/.test(value) ||
+      hasAsciiControl(value) ||
       value !== value.trim()
     )
       invalid(
@@ -452,7 +459,7 @@ function safeData(value, secrets, depth = 0) {
 }
 function actorFor(request, env) {
   const owner = request.headers.get("oai-authenticated-user-id");
-  if (!owner || owner.length > 256 || /[\u0000-\u0020\u007f]/.test(owner))
+  if (!owner || owner.length > 256 || hasAsciiControl(owner) || owner.includes(" "))
     throw new ServiceError(
       "authentication_required",
       "Sign in to Flightdeck to access remote builds.",
@@ -485,12 +492,7 @@ const clampMessage = (value, fallback) =>
   typeof value === "string" ? value.slice(0, 1000) : fallback;
 
 /** Shared domain service used by REST, MCP tools and MCP resources. */
-export function createOrchestrationService({
-  env = {},
-  owner,
-  origin,
-  fetchImpl = globalThis.fetch,
-}) {
+export function createOrchestrationService({ env = {}, owner, fetchImpl = globalThis.fetch }) {
   const config = runtimeConfig(env);
   if (!owner)
     throw new ServiceError(
@@ -834,7 +836,7 @@ export function createOrchestrationService({
       source: {
         status: resolved.spec && resolved.ready === true ? "verified" : "unverified",
         authority: "Source",
-        ...(resolved.spec?.source || {}),
+        ...resolved.spec?.source,
       },
       ready,
       blockers: Array.isArray(resolved.blockers) ? resolved.blockers : [],
@@ -1174,7 +1176,7 @@ function validateRpc(request, rpc) {
       typeof client.version !== "string" ||
       !client.version ||
       client.version.length > 128 ||
-      /[\u0000-\u001f\u007f]/.test(client.name + client.version))
+      hasAsciiControl(client.name + client.version))
   )
     throw new RpcError(-32602, "Optional clientInfo must contain a bounded name and version.");
   const mirrors = [
@@ -1244,7 +1246,6 @@ async function mcp(request, env, ctx, dependencies) {
         service = createOrchestrationService({
           env,
           owner,
-          origin: new URL(request.url).origin,
           ...dependencies,
         });
       if (rpc.method === "tools/call") {
@@ -1313,7 +1314,7 @@ async function mcp(request, env, ctx, dependencies) {
           ...(error instanceof RpcError && error.data
             ? { data: error.data }
             : error instanceof ServiceError
-              ? { data: { serviceCode: error.code, ...(error.details || {}) } }
+              ? { data: { serviceCode: error.code, ...error.details } }
               : {}),
         },
       },
@@ -1349,7 +1350,7 @@ export async function handleRequest(request, env = {}, ctx = {}, dependencies = 
   try {
     requireSameOrigin(request);
     const owner = actorFor(request, env),
-      service = createOrchestrationService({ env, owner, origin: url.origin, ...dependencies });
+      service = createOrchestrationService({ env, owner, ...dependencies });
     let name,
       args = {},
       allowedMethod = "GET";

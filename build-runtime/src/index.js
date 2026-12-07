@@ -17,7 +17,6 @@ import {
   ensureSameRequest,
   cancelBuild,
   retryBuild,
-  tick,
   claimEffect,
   nextAlarm,
   effectFailed,
@@ -834,7 +833,13 @@ export class RunnerDO extends DurableObject {
     });
   }
   public(state) {
-    const { spec, commands, requestDigest, idempotencyKey, ...result } = state;
+    const {
+      spec: _spec,
+      commands: _commands,
+      requestDigest: _requestDigest,
+      idempotencyKey: _idempotencyKey,
+      ...result
+    } = state;
     return result;
   }
   async read() {
