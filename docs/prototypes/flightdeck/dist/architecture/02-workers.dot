@@ -1,0 +1,50 @@
+digraph architecture {
+      graph [rankdir=TB, bgcolor="#0e1922", pad="0.45", nodesep="0.38", ranksep="0.65", splines=polyline, fontname="DejaVu Sans", fontsize=18, fontcolor="#edf5f8", labelloc=t, labeljust=l];
+      node [shape=box, style="rounded,filled", fillcolor="#182a36", color="#3a5363", fontcolor="#eaf2f7", fontname="DejaVu Sans", fontsize=11, margin="0.17,0.12", penwidth=1.2];
+      edge [color="#668296", fontcolor="#adc0ce", fontname="DejaVu Sans", fontsize=9, arrowsize=0.65, penwidth=1.2];
+    
+label="02  /  Workers and their state\nLogical service ownership · bundle boundaries can evolve independently";
+
+  edgeapi [label="apps-edge
+Candidate + staff BFF
+Schema / authorization / request scope",fillcolor="#193c34",color="#68bd9e"];
+  talent [label="talent-core
+CandidateDO · ApplicationDO
+RequisitionDO · HeadcountSeatDO
+OfferDO · OnboardingCaseDO"];
+  scheduling [label="scheduling-core
+PersonScheduleDO · BookingDO
+InterviewLoopDO"];
+  interviews [label="interview-core
+SessionDO · ScorecardDO
+AssessmentAttemptDO"];
+  {rank=same; talent; scheduling; interviews;}
+  flows [label="process-worker
+Booking · approvals · offers
+Onboarding · retention Workflows",fillcolor="#213951",color="#739bd1"];
+  connectors [label="integration-worker
+ConnectionDO · ConnectorOperationDO
+Provider OAuth + reconciliation"];
+  realtime [label="realtime-agent-worker
+RoomDO · HTTP MCP
+Candidate-safe / staff event schemas"];
+  {rank=same; flows; connectors; realtime;}
+  projections [label="projection-worker
+D1 views · audit sink
+Deduplication + gap repair"];
+  runtime [label="Optional assessment runner
+Sandbox / Containers
+Untrusted code isolation",fillcolor="#352c21",color="#bfa16e"];
+  edgeapi -> talent; edgeapi -> scheduling; edgeapi -> interviews;
+  talent -> scheduling [label="application + plan",constraint=false];
+  scheduling -> interviews [label="confirmed session",constraint=false];
+  scheduling -> flows [label="durable intent"];
+  flows -> connectors [label="operation IDs",constraint=false];
+  talent -> realtime [label="outbox events"];
+  interviews -> realtime [label="published changes"];
+  realtime -> projections [label="queue consumers",style=dashed];
+  interviews -> runtime [label="scoped attempts"];
+  connectors -> scheduling [label="known / unknown outcomes",constraint=false];
+  {rank=same; projections; runtime;}
+
+}

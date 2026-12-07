@@ -1,0 +1,44 @@
+digraph architecture {
+      graph [rankdir=TB, bgcolor="#0e1922", pad="0.45", nodesep="0.38", ranksep="0.65", splines=polyline, fontname="DejaVu Sans", fontsize=18, fontcolor="#edf5f8", labelloc=t, labeljust=l];
+      node [shape=box, style="rounded,filled", fillcolor="#182a36", color="#3a5363", fontcolor="#eaf2f7", fontname="DejaVu Sans", fontsize=11, margin="0.17,0.12", penwidth=1.2];
+      edge [color="#668296", fontcolor="#adc0ce", fontname="DejaVu Sans", fontsize=9, arrowsize=0.65, penwidth=1.2];
+    
+label="03  /  One person, multiple applications\nAvailability is shared; evaluation and decisions stay application-scoped";
+
+  identity [label="CandidateDO
+Verified identity · profile · consent",fillcolor="#193c34",color="#68bd9e"];
+  schedule [label="PersonScheduleDO
+Availability windows + timezone
+Reservations across every application",fillcolor="#213951",color="#739bd1"];
+  appa [label="ApplicationDO · role A
+Stage · actions · access · decision"];
+  appb [label="ApplicationDO · role B
+Stage · actions · access · decision"];
+  {rank=same; appa; appb;}
+  loopa [label="InterviewLoopDO · A
+Plan version + panel rules"];
+  loopb [label="InterviewLoopDO · B
+Plan version + panel rules"];
+  booking [label="BookingDO
+Coordinate participant reservations"];
+  pool [label="Interviewer pool policy
+Qualifications · capacity · shadowing"];
+  session [label="SessionDO
+Confirmed time + permitted participants"];
+  cards [label="ScorecardDO
+Independent restricted submissions"];
+  safe [label="Candidate-safe projection
+Published stage · tasks · schedule",fillcolor="#193c34",color="#68bd9e"];
+  identity -> appa; identity -> appb;
+  identity -> schedule [label="schedule reference"];
+  appa -> loopa; appb -> loopb;
+  loopa -> booking; loopb -> booking;
+  schedule -> booking [label="holds / reservations"];
+  pool -> booking [label="eligible participants"];
+  booking -> session; session -> cards;
+  appa -> safe [style=dashed,label="explicit publication"];
+  appb -> safe [style=dashed];
+  cards -> safe [style=dashed,label="approved summary only"];
+  {rank=same; cards; safe;}
+
+}

@@ -1,0 +1,41 @@
+digraph architecture {
+      graph [rankdir=TB, bgcolor="#0e1922", pad="0.45", nodesep="0.38", ranksep="0.65", splines=polyline, fontname="DejaVu Sans", fontsize=18, fontcolor="#edf5f8", labelloc=t, labeljust=l];
+      node [shape=box, style="rounded,filled", fillcolor="#182a36", color="#3a5363", fontcolor="#eaf2f7", fontname="DejaVu Sans", fontsize=11, margin="0.17,0.12", penwidth=1.2];
+      edge [color="#668296", fontcolor="#adc0ce", fontname="DejaVu Sans", fontsize=9, arrowsize=0.65, penwidth=1.2];
+    
+label="07  /  Interviews and work samples\nCandidate experience, execution integrity and human evaluation are separate";
+
+  plan [label="Interview plan + rubric version
+Competencies · tool policy · accommodations"];
+  loop [label="InterviewLoopDO + SessionDO
+Panel · shadow grants · room access"];
+  assessment [label="AssessmentAttemptDO
+Attempt / time budget / allowed tools"];
+  {rank=same; loop; assessment;}
+  live [label="Live interview room
+Structured guide + participant controls"];
+  browser [label="Browser / Worker exercise
+Business task · roleplay · bounded code"];
+  native [label="Optional Sandbox / Container
+Isolated native toolchain",fillcolor="#352c21",color="#bfa16e"];
+  cards [label="ScorecardDO
+Independent submission + amendments"];
+  artifacts [label="Restricted R2 evidence
+Artifacts · receipts · permitted replay"];
+  verify [label="Verify execution evidence
+Did the environment and checks work?",fillcolor="#292c47",color="#aaa2db"];
+  debrief [label="Authorized review and debrief
+Reasons + rubric references"];
+  decision [label="Application decision
+Explicit candidate-facing publication",fillcolor="#193c34",color="#68bd9e"];
+  plan -> loop; plan -> assessment;
+  loop -> live -> cards;
+  assessment -> browser; assessment -> native;
+  browser -> artifacts; native -> artifacts;
+  {rank=same; live; browser; native;}
+  artifacts -> verify;
+  cards -> debrief; artifacts -> debrief;
+  verify -> debrief [style=dashed,label="execution validity only"];
+  debrief -> decision;
+
+}

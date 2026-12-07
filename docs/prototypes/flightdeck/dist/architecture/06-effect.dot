@@ -1,0 +1,40 @@
+digraph architecture {
+      graph [rankdir=TB, bgcolor="#0e1922", pad="0.45", nodesep="0.38", ranksep="0.65", splines=polyline, fontname="DejaVu Sans", fontsize=18, fontcolor="#edf5f8", labelloc=t, labeljust=l];
+      node [shape=box, style="rounded,filled", fillcolor="#182a36", color="#3a5363", fontcolor="#eaf2f7", fontname="DejaVu Sans", fontsize=11, margin="0.17,0.12", penwidth=1.2];
+      edge [color="#668296", fontcolor="#adc0ce", fontname="DejaVu Sans", fontsize=9, arrowsize=0.65, penwidth=1.2];
+    
+label="06  /  Effect inside the Cloudflare runtime\nOne domain program, explicit host adapters, durable state outside fibers";
+
+  entry [label="HTTP / MCP / DO / Workflow / Queue invocation"];
+  admission [label="Effect Schema + Actor + TenantPolicy
+Decode / authorize / idempotency / version check",fillcolor="#193c34",color="#68bd9e"];
+  usecase [label="Typed domain operation
+Success | PolicyDenied | Conflict | OutcomeUnknown"];
+  services [label="Context.Service ports
+Candidate · Application · Scheduling
+Hiring · Assessment · Connector"];
+  layers [label="Explicit Layer composition
+Clock · policy · repositories · telemetry"];
+  {rank=same; services; layers;}
+  subgraph cluster_durable {
+    label="DURABLE AUTHORITY"; fontsize=10; fontcolor="#89a3b5"; color="#446d60"; style=rounded;
+    journal [label="DO SQLite journal
+State + command receipts + outbox",fillcolor="#193c34"];
+    workflows [label="Cloudflare Workflows
+Checkpointed process + reconciliation",fillcolor="#193c34"];
+    journal -> workflows [label="durable operation"];
+  }
+  providers [label="Provider adapters
+Receipt-aware retries / reconciliation"];
+  telemetry [label="Redacted spans + typed outcomes
+Separate metric and audit sinks"];
+  entry -> admission -> usecase -> services;
+  layers -> services [label="implement ports"];
+  services -> journal; services -> providers; usecase -> telemetry;
+  workflows -> providers;
+  note [label="Request scope is temporary
+Fibers / PubSub / finalizers are not recovery
+No request identity in shared cached Layers",shape=note,fillcolor="#352c21",color="#bfa16e"];
+  telemetry -> note [style=invis];
+
+}

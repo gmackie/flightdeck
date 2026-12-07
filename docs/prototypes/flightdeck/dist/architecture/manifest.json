@@ -1,0 +1,151 @@
+[
+  {
+    "id": "01-platform",
+    "title": "01  /  The full platform",
+    "subtitle": "A customer-owned Cloudflare account \u00b7 proposed architecture",
+    "decisions": [
+      "Hire owns recruiting; People owns the employee directory and groups; Atlas owns catalog context; Verify owns verification evidence; Flightdeck owns the full delivery lifecycle.",
+      "Candidate identities remain recruiting records, separate from the People employee directory. Candidate and staff authorization policies differ; calendar grants are separate from sign-in.",
+      "Customer-owned data, credentials, state and runtime remain inside the installation boundary. Delivery backends shown here are proposed; the sites are working UI prototypes."
+    ],
+    "scope": "Trust boundaries and product responsibilities"
+  },
+  {
+    "id": "02-workers",
+    "title": "02  /  Workers and their state",
+    "subtitle": "Logical service ownership \u00b7 bundle boundaries can evolve independently",
+    "decisions": [
+      "Eight initial Worker bundles host logical services; a Durable Object class is not a separate Worker deployment.",
+      "DO SQLite owns aggregate decisions. D1 is a rebuildable read projection, never a second authority for booking or hiring.",
+      "Optional native execution is isolated from recruiting credentials and signing keys."
+    ],
+    "scope": "Worker inventory and consistency boundaries"
+  },
+  {
+    "id": "03-candidate",
+    "title": "03  /  One person, multiple applications",
+    "subtitle": "Availability is shared; evaluation and decisions stay application-scoped",
+    "decisions": [
+      "PersonScheduleDO owns availability and reservations. CandidateDO stores its reference, not a second copy of availability.",
+      "Withdrawing from role A changes only application A. Role B, identity and shared availability remain intact.",
+      "A shadow interviewer can observe only the sessions and artifacts explicitly granted to that role."
+    ],
+    "scope": "Candidate identity and application isolation"
+  },
+  {
+    "id": "04-booking",
+    "title": "04  /  Booking without blind retries",
+    "subtitle": "A durable saga across participant DOs and an external calendar",
+    "decisions": [
+      "Normal holds can expire before a provider mutation. Once the outcome may be externally visible, durable pending reservations prevent unsafe reuse.",
+      "There is no atomic transaction across person DOs and calendars. BookingDO records the decision and each participant finalizes idempotently.",
+      "A failed cancellation cannot undo invitations already sent. Surface the actual provider state and an operational repair path."
+    ],
+    "scope": "Scheduling safety and recovery"
+  },
+  {
+    "id": "05-hiring",
+    "title": "05  /  From intake to employment",
+    "subtitle": "Version-bound approvals and a single authority for headcount",
+    "decisions": [
+      "A material requisition or offer change invalidates the approvals that cover it.",
+      "One headcount seat cannot silently fund two accepted offers. Persist the acceptance operation and reconcile seat consumption before onboarding.",
+      "Interview evidence informs an authorized hiring decision; technical test execution alone never decides candidate suitability."
+    ],
+    "scope": "Full replacement of recruiting lifecycle coordination"
+  },
+  {
+    "id": "06-effect",
+    "title": "06  /  Effect inside the Cloudflare runtime",
+    "subtitle": "One domain program, explicit host adapters, durable state outside fibers",
+    "decisions": [
+      "Pin an exact Effect 4 package set and isolate unstable HTTP/MCP APIs behind host adapters.",
+      "Effect supplies typed programs, dependency injection and request-local resource ownership. Workflows and DO journals own crash recovery.",
+      "Retry qualified reads and idempotent calls. An ambiguous external mutation produces OutcomeUnknown and enters reconciliation."
+    ],
+    "scope": "Effect composition and durable execution"
+  },
+  {
+    "id": "07-interviews",
+    "title": "07  /  Interviews and work samples",
+    "subtitle": "Candidate experience, execution integrity and human evaluation are separate",
+    "decisions": [
+      "Technical and nontechnical assessments share attempt, rubric, accommodation and evidence contracts.",
+      "Treat candidate code, files and text as untrusted input. Keep privileged credentials outside the execution sandbox.",
+      "Private scorecards and recordings do not enter candidate streams or general telemetry."
+    ],
+    "scope": "Interview and assessment boundaries"
+  },
+  {
+    "id": "08-events",
+    "title": "08  /  Realtime, MCP and observability",
+    "subtitle": "One committed event, different audiences and retention policies",
+    "decisions": [
+      "Broadcast after commit, resume by cursor and reauthorize on reconnect. A disconnected UI never cancels durable work.",
+      "Candidate and staff payloads are separate schemas. Authorization is enforced before the payload is serialized.",
+      "Managed Workers OTLP exports logs and traces. Rollout metrics need a separately qualified source with freshness and completeness checks."
+    ],
+    "scope": "Realtime events and trustworthy operational signals"
+  },
+  {
+    "id": "09-delivery",
+    "title": "09  /  ADLC to an observed release",
+    "subtitle": "People identifies teams; Atlas catalogs systems; Flightdeck owns delivery; Verify supplies evidence",
+    "decisions": [
+      "Flightdeck owns release artifacts, compilation, plans, apply/reconciliation, state, drift, rollouts and recovery. Atlas supplies catalog context; Verify supplies evidence, not deployment authority.",
+      "Evidence binds actual composition, artifact digests, dataset generation and policy. Material changes invalidate eligibility; a UI link or green chart is not an admission receipt.",
+      "A coherent cohort follows one release across Workers and async messages. Traffic rollback does not automatically reverse durable data or external effects.",
+      "People, Atlas, Verify and Flightdeck can themselves be cataloged, previewed and released as systems. Bootstrap recovery remains independently accessible. These are planned backend contracts."
+    ],
+    "scope": "System previews, release gates and recovery"
+  },
+  {
+    "id": "10-adapters",
+    "title": "10  /  Native delivery and migration bridges",
+    "subtitle": "Planned full replacement: Flightdeck compiler, planner, state and reconciliation",
+    "decisions": [
+      "Flightdeck is the intended replacement for Atlantis coordination, Terraform-style planning/state/reconciliation, and the cdk8s compiler frontend. Qualified native domains require no legacy engine.",
+      "Existing tools are migration or interoperability bridges. Preserve their locks and state until resources are observed, imported and explicitly transferred; never run competing writers.",
+      "Approval binds exact artifacts, inputs, dependency receipts, observed-state versions and policy. Unknown provider outcomes quarantine the state domain until reconciliation; lease expiry alone is insufficient.",
+      "Effect supplies typed services and retries; Workflows and DO journals supply durability. Go handles native/private execution; Rust kernels provide bounded computation, not a second state authority.",
+      "This diagram specifies a planned backend. The working site is an interactive local prototype, not a deployed compiler or universal provider engine."
+    ],
+    "scope": "Native delivery authority and explicit migration boundaries"
+  },
+  {
+    "id": "11-flight-plan",
+    "title": "11  /  Flight plans and their executions",
+    "subtitle": "Immutable definitions \u00b7 versioned attempts \u00b7 one authority for each decision",
+    "decisions": [
+      "A plan revision is immutable; a run pins it; each retry has a new attempt. Historical failures remain visible and cannot silently supply successful downstream inputs.",
+      "Clearance is attached to the destination leg and names its predecessors. FlightRunDO owns consumption and the next leg intent in one local transaction; cross-object resource acquisition remains a durable protocol.",
+      "Verify and Dataflare supply evidence. Flightdeck owns delivery decisions and resource authority. D1 and the realtime UI are projections, not approval authorities.",
+      "Effect supplies typed application services. Workflows and DO storage supply durability. These backend components are proposed; the browser prototype uses synthetic local data."
+    ],
+    "scope": "Flight plan, run, leg attempt and delivery authority"
+  },
+  {
+    "id": "12-clearance",
+    "title": "12  /  Clearance is a bound decision",
+    "subtitle": "Evidence passes first \u00b7 authorization is fresh \u00b7 a receipt starts only one attempt",
+    "decisions": [
+      "Modes are auto, manual and hybrid. Human approval cannot convert a mandatory failed or unknown check into a pass; a policy exception is a distinct authorized process.",
+      "A grant binds predecessor attempts, actual artifact identities, target/config/data generation, state epochs, policy and complete evidence windows. Retry or material change invalidates it.",
+      "Consumption and next-leg intent share the run authority. State-domain locks and provider mutations are separate durable steps, not a fictitious distributed transaction.",
+      "Workflow events are wakeups only. Re-read and revalidate authoritative clearance before progressing; a timeout never means approval or successful evidence."
+    ],
+    "scope": "Exact proof, review and single-use transition authorization"
+  },
+  {
+    "id": "13-regional-recovery",
+    "title": "13  /  Regional rollout and recovery",
+    "subtitle": "A region restores its own checkpoint \u00b7 publication waits for every required target",
+    "decisions": [
+      "EU and NA retain independent baselines. An NA failure restores NA-r40; it does not move NA into the EU leg or automatically undo accepted EU-r42.",
+      "An inconclusive or unknown outcome holds the release. Provider ambiguity must be reconciled before retry, compensation or another writer takes over.",
+      "Recovery must itself be observed. Code or traffic reversion does not undo database writes, migrations, messages or other external effects.",
+      "Publishing requires every declared release target. Already published immutable versions may require a corrective release or deprecation, not rollback. Regional target labels do not promise physical Worker execution locality."
+    ],
+    "scope": "Observed rollout, held publication and scoped recovery"
+  }
+]
