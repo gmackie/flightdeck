@@ -1,0 +1,13 @@
+{
+  "name": "flightdeck-build-runtime",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "check": "node --check src/core.mjs && node --check src/index.js",
+    "deploy": "wrangler deploy"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

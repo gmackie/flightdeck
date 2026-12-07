@@ -1,0 +1,28 @@
+name: builds
+on:
+  push:
+    branches: [main]
+    paths: ["build-runtime/**", "worker/**", ".github/workflows/builds.yml"]
+  pull_request:
+    paths: ["build-runtime/**", "worker/**", ".github/workflows/builds.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: builds-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24.22.3
+          package-manager-cache: false
+      - name: Check runtime and gateway syntax
+        run: |
+          node --check build-runtime/src/core.mjs
+          node --check build-runtime/src/index.js
+          node --check worker/index.mjs
+      - name: Run orchestration and gateway contracts
+        run: node --test build-runtime/test/*.test.mjs worker/tests/*.test.mjs

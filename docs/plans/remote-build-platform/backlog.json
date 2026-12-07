@@ -1,0 +1,2506 @@
+{
+  "schemaVersion": "1.0.0",
+  "planRevision": "remote-build-platform-2026-12-07-r1",
+  "date": "2026-12-07",
+  "status": "proposed",
+  "sourceDocuments": [
+    "README.md",
+    "01-control-plane-and-contracts.md",
+    "02-source-cache-and-runners.md",
+    "03-agents-mcp-and-experience.md",
+    "04-bazel-profiles-and-qualification.md",
+    "05-delivery-plan.md"
+  ],
+  "observedBaseline": {
+    "document": "observations.json",
+    "includedInDeliveryStatuses": false,
+    "interpretation": "Existing code, live read paths, and bounded providers are observed separately. None establishes completion of a proposed work package or production qualification gate."
+  },
+  "planningPolicy": {
+    "statusRule": "Every item and qualification gate is planned. A future promotion requires retained evidence and an accountable decision; this file grants no production authority.",
+    "ownerRepositoryRule": "Repository paths are limited to known gmackie products. An 'accountable product:' value identifies product ownership when a repository path has not been established.",
+    "dependencySemantics": "Item dependsOn references prerequisite work-package qualification gates. Phase dependsOn references exit gates required before declaring the phase complete, not a prohibition on parallel development. Phase requiredWorkPackages must all qualify. P7 also requires the P6 alternatives package BLD-063 without requiring a promoted REAPI service.",
+    "optionalInvestmentRule": "P6 and P7 are conditional investments. Their no-go outcomes can preserve the P1-P5 product; a no-go is not silently represented as a passed production qualification.",
+    "protocolTiming": "Core MCP and responsive UI begin in P1, Tasks and Events in P2, and full client interoperability completes in P5.",
+    "authorityRule": "Flightdeck owns physical scheduling; Source owns input and guarded source mutation; Verify owns applicability/admission. Logical builds, physical executions, consumer leases, and protocol tasks remain separate.",
+    "freshnessRule": "A fresh invocation or BEP timestamp does not prove cached tests executed again. Apply the pinned test-cache policy and qualified original-execution-age or rerun contract.",
+    "provenanceRule": "Native AC/CAS does not inherently provide a Flightdeck producer receipt. Use verified provenance mapping or an explicitly qualified cache-authority policy.",
+    "recoveryRule": "Fresh authorized reconciliation may inspect the same provider operation after execution-lease expiry. This does not restore stale callback authority, revive execution, or make a retention pin a keepalive."
+  },
+  "phases": [
+    {
+      "id": "P0",
+      "title": "Baseline and contracts",
+      "status": "planned",
+      "optional": false,
+      "dependsOn": [],
+      "qualificationGate": {
+        "id": "QG-P0",
+        "status": "planned",
+        "requiredWorkPackages": [
+          "BLD-001",
+          "BLD-002",
+          "BLD-003",
+          "BLD-004",
+          "BLD-005",
+          "BLD-006",
+          "BLD-007",
+          "BLD-008",
+          "BLD-009"
+        ],
+        "acceptance": [
+          "Current observations, owners, schemas, and canonicalization are retained",
+          "Authority, capability-negative, budget, event, and protocol fixtures are reviewed",
+          "Production execution remains unqualified"
+        ],
+        "evidenceArtifacts": []
+      }
+    },
+    {
+      "id": "P1",
+      "title": "First real accepted build",
+      "status": "planned",
+      "optional": false,
+      "dependsOn": [
+        "P0"
+      ],
+      "qualificationGate": {
+        "id": "QG-P1",
+        "status": "planned",
+        "requiredWorkPackages": [
+          "BLD-010",
+          "BLD-011",
+          "BLD-012",
+          "BLD-013",
+          "BLD-014",
+          "BLD-015",
+          "BLD-016",
+          "BLD-017",
+          "BLD-018",
+          "BLD-019",
+          "BLD-020",
+          "BLD-021"
+        ],
+        "acceptance": [
+          "Exact bounded Source bytes run on a real leased Container with native durable state",
+          "Actual artifacts and evidence produce a separate Verify decision and native build-leg receipt",
+          "Real restart, lost-response, cancellation, deadline, and publication failures retain correct authority"
+        ],
+        "evidenceArtifacts": []
+      }
+    },
+    {
+      "id": "P2",
+      "title": "Large source and trusted cache",
+      "status": "planned",
+      "optional": false,
+      "dependsOn": [
+        "P1"
+      ],
+      "qualificationGate": {
+        "id": "QG-P2",
+        "status": "planned",
+        "requiredWorkPackages": [
+          "BLD-022",
+          "BLD-023",
+          "BLD-024",
+          "BLD-025",
+          "BLD-026",
+          "BLD-027",
+          "BLD-028",
+          "BLD-029",
+          "BLD-030",
+          "BLD-031"
+        ],
+        "acceptance": [
+          "Binary and complete large snapshots transfer resumably within measured bounds",
+          "Independent runners reuse trusted results without tenant, integrity, freshness, or provenance violations",
+          "Private cache HIT/MISS, revocation, corruption, missing-blob, and retention behavior are qualified"
+        ],
+        "evidenceArtifacts": []
+      }
+    },
+    {
+      "id": "P3",
+      "title": "Warm fleet and language distributions",
+      "status": "planned",
+      "optional": false,
+      "dependsOn": [
+        "P2"
+      ],
+      "qualificationGate": {
+        "id": "QG-P3",
+        "status": "planned",
+        "requiredWorkPackages": [
+          "BLD-032",
+          "BLD-033",
+          "BLD-034",
+          "BLD-035",
+          "BLD-036",
+          "BLD-037",
+          "BLD-038",
+          "BLD-039",
+          "BLD-040",
+          "BLD-041",
+          "BLD-042"
+        ],
+        "acceptance": [
+          "Compatible pools and instances prewarm within explicit budgets",
+          "Filesystem warmth and live Bazel-server state are observed separately",
+          "TypeScript, Rust, Go, Python, plugin lifecycle, image rollout, and cold/warm measurements pass their corpora"
+        ],
+        "evidenceArtifacts": []
+      }
+    },
+    {
+      "id": "P4",
+      "title": "Swarms and shared execution",
+      "status": "planned",
+      "optional": false,
+      "dependsOn": [
+        "P3"
+      ],
+      "qualificationGate": {
+        "id": "QG-P4",
+        "status": "planned",
+        "requiredWorkPackages": [
+          "BLD-043",
+          "BLD-044",
+          "BLD-045",
+          "BLD-046",
+          "BLD-047",
+          "BLD-048",
+          "BLD-049",
+          "BLD-050",
+          "BLD-051",
+          "BLD-052"
+        ],
+        "acceptance": [
+          "Source cohort plans execute real bounded shared transfers",
+          "Qualified shared work retains distinct logical builds, consumer authority, and Verify applicability",
+          "Fairness, dependency sets, exact-candidate handling, and constrained optimization hold under measured contention"
+        ],
+        "evidenceArtifacts": []
+      }
+    },
+    {
+      "id": "P5",
+      "title": "Customer deployment and complete experience",
+      "status": "planned",
+      "optional": false,
+      "dependsOn": [
+        "P4"
+      ],
+      "qualificationGate": {
+        "id": "QG-P5",
+        "status": "planned",
+        "requiredWorkPackages": [
+          "BLD-053",
+          "BLD-054",
+          "BLD-055",
+          "BLD-056",
+          "BLD-057",
+          "BLD-058",
+          "BLD-059",
+          "BLD-060",
+          "BLD-061",
+          "BLD-062"
+        ],
+        "acceptance": [
+          "A fresh customer account installs, upgrades, isolates previews, and restores without hidden operator services",
+          "Supported MCP/client/UI combinations pass authentication, reconnect, revocation, and accessibility scenarios",
+          "Existing source/CI adapters, operational ownership, evidence retention, and exact-artifact delivery are qualified"
+        ],
+        "evidenceArtifacts": []
+      }
+    },
+    {
+      "id": "P6",
+      "title": "Optional action-level remote execution",
+      "status": "planned",
+      "optional": true,
+      "dependsOn": [
+        "P5"
+      ],
+      "qualificationGate": {
+        "id": "QG-P6",
+        "status": "planned",
+        "requiredWorkPackages": [
+          "BLD-063",
+          "BLD-064",
+          "BLD-065",
+          "BLD-066"
+        ],
+        "acceptance": [
+          "A version-specific backend decision justifies further investment",
+          "Selected transport, AC/CAS, ByteStream, execution, and fault semantics conform with actual Bazel clients",
+          "Material accepted-result and economic value exceeds the qualified invocation/cache/warm-fleet baseline"
+        ],
+        "evidenceArtifacts": []
+      }
+    },
+    {
+      "id": "P7",
+      "title": "Conditional Bazel engine research",
+      "status": "planned",
+      "optional": true,
+      "dependsOn": [
+        "P5"
+      ],
+      "additionalWorkPackagePrerequisites": [
+        "BLD-063"
+      ],
+      "condition": "Requires the backend alternatives assessment, not successful production REAPI qualification.",
+      "qualificationGate": {
+        "id": "QG-P7",
+        "status": "planned",
+        "requiredWorkPackages": [
+          "BLD-067",
+          "BLD-068",
+          "BLD-069"
+        ],
+        "acceptance": [
+          "A measured limitation and alternatives decision justify a narrow experiment",
+          "Differential correctness, action/cache semantics, and end-to-end benefit satisfy the approved gate",
+          "Maintenance, security updates, upstream strategy, rollback, and retirement have accountable ownership"
+        ],
+        "evidenceArtifacts": []
+      }
+    }
+  ],
+  "items": [
+    {
+      "id": "BLD-001",
+      "phase": "P0",
+      "title": "Pin the observed baseline and capability vocabulary",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "contracts",
+      "status": "planned",
+      "dependsOn": [],
+      "deliverables": [
+        "Versioned capability inventory linked to observations.json and inspected repository revisions",
+        "Separate implemented, configured, reachable, qualified, and available fields",
+        "Named maintainers and production package migration decision preserving one domain implementation"
+      ],
+      "acceptance": [
+        "The current disconnected runner and unconfigured integrations remain explicit",
+        "Synthetic samples cannot establish readiness",
+        "Every provider capability has an accountable owner, schema revision, limits, and qualification reference"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-001",
+        "status": "planned",
+        "environment": "Read-only capability observations and contract review",
+        "requiredEvidence": [
+          "Reviewed baseline diff and capability fixtures"
+        ]
+      }
+    },
+    {
+      "id": "BLD-002",
+      "phase": "P0",
+      "title": "Define canonical identities, schemas, and command envelopes",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "contracts",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-001"
+      ],
+      "deliverables": [
+        "Versioned BuildIntent, BuildSpec, execution, lease, receipt, and consumer schemas",
+        "Canonical encoding and idempotency conflict fixtures preserving schema-1 compatibility"
+      ],
+      "acceptance": [
+        "Git OIDs, source manifests, logical builds, attempts, physical executions, and applicability have distinct identities",
+        "Same key and same request return the original receipt; changed meaning conflicts",
+        "Unknown schemas and unsupported digest algorithms are rejected"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-002",
+        "status": "planned",
+        "environment": "Schema and adapter contract suites",
+        "requiredEvidence": [
+          "Cross-language digest fixtures and backward-compatibility report"
+        ]
+      }
+    },
+    {
+      "id": "BLD-003",
+      "phase": "P0",
+      "title": "Agree authority, delegation, and approval ordering",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "authority",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-001",
+        "BLD-002"
+      ],
+      "deliverables": [
+        "Authority map covering task provider, ADLC, Bob, Source, Flightdeck, Verify, OpenApproval, Gatekeeper, Nathan/People, Atlas, and analytics",
+        "Purpose-bound work authorization and non-circular assessment/approval/admission/permit contracts"
+      ],
+      "acceptance": [
+        "Actor, tenant, workspace, and audience derive from validated identity",
+        "A task revision or delegation revocation cannot silently authorize a later effect",
+        "Technical assessment, approval, admission, and delivery Clearance remain separate records"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-003",
+        "status": "planned",
+        "environment": "Cross-product contract review",
+        "requiredEvidence": [
+          "Reviewed authority matrix and stale-scope, wrong-audience, and approval-order fixtures"
+        ]
+      }
+    },
+    {
+      "id": "BLD-004",
+      "phase": "P0",
+      "title": "Freeze recipe, profile, plugin, and dependency-set contracts",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "recipes",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-002"
+      ],
+      "deliverables": [
+        "Retained immutable recipe and compatibility-catalog schemas",
+        "Default-resolution order, plugin capabilities, dependency-set identity, and artifact contract",
+        "Explicit test-result cache and freshness policy in the resolved recipe"
+      ],
+      "acceptance": [
+        "Protected organization floors cannot be weakened by repository or invocation overrides",
+        "Result-affecting toolchains, images, flags, environment, acquisition inputs, and plugins enter the recipe",
+        "Changed recipes cannot mutate an admitted build"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-004",
+        "status": "planned",
+        "environment": "Recipe and schema contract suites",
+        "requiredEvidence": [
+          "Golden recipe resolution, ordered-flag, and incompatible-plugin fixtures"
+        ]
+      }
+    },
+    {
+      "id": "BLD-005",
+      "phase": "P0",
+      "title": "Define admission budgets, deadlines, and fairness policy",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "economics",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-002",
+        "BLD-003"
+      ],
+      "deliverables": [
+        "Hierarchical reservation and usage contracts",
+        "Separate execution, publication, consumer wait, Verify, and test budgets"
+      ],
+      "acceptance": [
+        "Current Verify/test limits and longer build-profile timeouts are resolved explicitly",
+        "Reservations are durable, expiring, idempotent, and bounded during uncertain outcomes",
+        "Swarm fanout cannot bypass actor, project, tenant, or account ceilings"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-005",
+        "status": "planned",
+        "environment": "Policy and scheduler contract suites",
+        "requiredEvidence": [
+          "Budget-conflict, reservation-replay, and queue-admission fixtures"
+        ]
+      }
+    },
+    {
+      "id": "BLD-006",
+      "phase": "P0",
+      "title": "Specify events, read projections, traces, and capability discovery",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "observability",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-001",
+        "BLD-002",
+        "BLD-003"
+      ],
+      "deliverables": [
+        "Versioned authoritative event envelope and bounded journal contract",
+        "Snapshot/replay projections with state revision, freshness, completeness, and authorization"
+      ],
+      "acceptance": [
+        "No global total ordering is assumed across independent objects",
+        "Projection or notification delivery cannot create execution authority",
+        "Expired cursors require authoritative resynchronization; partial visibility never appears as zero"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-006",
+        "status": "planned",
+        "environment": "Event and read-model contract suites",
+        "requiredEvidence": [
+          "Duplicate, out-of-order, stale-projection, and cursor-gap fixtures"
+        ]
+      }
+    },
+    {
+      "id": "BLD-007",
+      "phase": "P0",
+      "title": "Define the MCP protocol and client compatibility matrix",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "mcp",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-002",
+        "BLD-003",
+        "BLD-006"
+      ],
+      "deliverables": [
+        "Core-tool semantics and explicit protocol-era negotiation",
+        "Tasks V2, Events, Apps, OAuth, routing-header, and legacy-client qualification matrix"
+      ],
+      "acceptance": [
+        "The existing ten core tools retain their meanings",
+        "Unimplemented extensions are not advertised",
+        "MCP task lifetime and cancellation are distinct from BuildDO execution and cleanup"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-007",
+        "status": "planned",
+        "environment": "Protocol contract suites",
+        "requiredEvidence": [
+          "Unsupported-capability, header/body mismatch, core-only fallback, and authorization fixtures"
+        ]
+      }
+    },
+    {
+      "id": "BLD-008",
+      "phase": "P0",
+      "title": "Prepare native qualification fixtures and fault injection",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "qualification",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-001",
+        "BLD-002",
+        "BLD-004",
+        "BLD-005",
+        "BLD-006"
+      ],
+      "deliverables": [
+        "Pinned small-repository corpus and retained expected results",
+        "Native workerd/SQLite and actual runner fault-injection harness"
+      ],
+      "acceptance": [
+        "Node shims and fake adapters cannot certify process termination, durability, or real alarms",
+        "Fixtures include duplicate commands, lost acknowledgements, stale fences, restarts, and partial publication",
+        "Each result records source, recipe, runtime, resource profile, and evidence location"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-008",
+        "status": "planned",
+        "environment": "Local contract harness plus planned deployed qualification harness",
+        "requiredEvidence": [
+          "Harness review and reproducible fixture manifest"
+        ]
+      }
+    },
+    {
+      "id": "BLD-009",
+      "phase": "P0",
+      "title": "Define provenance, retention, export, and deletion contracts",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "evidence",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-002",
+        "BLD-003",
+        "BLD-006"
+      ],
+      "deliverables": [
+        "Execution/artifact provenance and evidence-completeness schemas",
+        "Retention roots, upload staging, access expiry, GC grace periods, export, and deletion receipts"
+      ],
+      "acceptance": [
+        "A digest or signature is not authorization or a blanket platform-trust claim",
+        "Cache eviction cannot delete retained release evidence",
+        "Active leases and unresolved outcomes protect required inputs and forensic records"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-009",
+        "status": "planned",
+        "environment": "Storage and evidence contract suites",
+        "requiredEvidence": [
+          "Publication-state, pin/GC-race, and provenance-interpretation fixtures"
+        ]
+      }
+    },
+    {
+      "id": "BLD-010",
+      "phase": "P1",
+      "title": "Qualify BuildDO durability, outbox, retries, and cancellation",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "control-plane",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-002",
+        "BLD-005",
+        "BLD-006",
+        "BLD-008"
+      ],
+      "deliverables": [
+        "Native SQLite BuildDO state machine, attempts, fences, and durable effect outbox",
+        "Alarm/reconciler path and independent execution, cleanup, and Verify axes"
+      ],
+      "acceptance": [
+        "Admission persists identity and effect intent before acknowledgment",
+        "Lost acknowledgements reconcile the same provider operation",
+        "Unshared execution cancellation revokes publication first; retries require eligible terminal and cleanup states",
+        "Late callbacks cannot restore authority to an expired or cancelled attempt",
+        "A fresh reconciliation claim can read back the same provider operation after execution-lease expiry without restoring stale callback authority"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-010",
+        "status": "planned",
+        "environment": "Actual Cloudflare Durable Objects and native SQLite",
+        "requiredEvidence": [
+          "Native restart, duplicate-command, lost-acknowledgement, cancellation-race, and alarm-recovery traces"
+        ]
+      }
+    },
+    {
+      "id": "BLD-011",
+      "phase": "P1",
+      "title": "Connect exact bounded Source snapshot acquisition",
+      "ownerRepository": "gmackie/source",
+      "workstream": "source",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-002",
+        "BLD-003",
+        "BLD-019"
+      ],
+      "deliverables": [
+        "Authenticated adapter from the current bounded Source runtime to build materialization",
+        "Exact revision, manifest, supported file-mode, and completeness checks"
+      ],
+      "acceptance": [
+        "The first fixture fits the actual 512-file, 4 MiB, and 256 KiB/file limits",
+        "Wrong revision, partial snapshot, missing object, or digest mismatch blocks execution",
+        "The runner reads a frozen snapshot while agents may prepare later candidates"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-011",
+        "status": "planned",
+        "environment": "Current live Source runtime and actual runner staging",
+        "requiredEvidence": [
+          "Pinned Source-to-runner byte comparison and rejection fixtures"
+        ]
+      }
+    },
+    {
+      "id": "BLD-012",
+      "phase": "P1",
+      "title": "Implement the pinned upstream recipe and acquisition resolver",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "recipes",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-004",
+        "BLD-011",
+        "BLD-019"
+      ],
+      "deliverables": [
+        "First qualified Linux x86-64 upstream Bazel recipe and runner image",
+        "Controlled configuration, external dependency acquisition, retained binary/lock identities, and effective plan"
+      ],
+      "acceptance": [
+        "Uncontrolled home/system configuration and arbitrary client shell/image substitution are blocked",
+        "External dependency identity is recorded separately from source completeness",
+        "Required target expansion, collectors, outputs, and resource limits are visible before admission"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-012",
+        "status": "planned",
+        "environment": "Pinned image and supported customer-zero repository",
+        "requiredEvidence": [
+          "Recipe replay, external-input change, and clean-run fixture results"
+        ]
+      }
+    },
+    {
+      "id": "BLD-013",
+      "phase": "P1",
+      "title": "Implement RunnerInstanceDO and the real Container supervisor",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "runners",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-010",
+        "BLD-012",
+        "BLD-019"
+      ],
+      "deliverables": [
+        "New RunnerInstanceDO for a physical Container resource while RunnerDO remains the pool",
+        "Generation-bound leases, idempotent submit/readback, readiness, keepalive, and process-group termination"
+      ],
+      "acceptance": [
+        "The same provider job can be inspected after a lost response",
+        "DO restart restores the appropriate bounded inactivity timeout",
+        "Revoked generations cannot submit or publish; unconfirmed cleanup quarantines the instance",
+        "Required kernel, filesystem, architecture, and isolation capabilities are actually observed",
+        "Storage retention pins do not extend process lifetime or execution authority"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-013",
+        "status": "planned",
+        "environment": "Actual Cloudflare Containers and Durable Objects",
+        "requiredEvidence": [
+          "Real process death, delayed submit, restart, cancellation, and cleanup evidence"
+        ]
+      }
+    },
+    {
+      "id": "BLD-014",
+      "phase": "P1",
+      "title": "Register real artifacts, BEP, logs, and execution receipts",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "artifacts",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-009",
+        "BLD-010",
+        "BLD-013"
+      ],
+      "deliverables": [
+        "Prepare/upload/verify/finalize artifact service with private R2 storage",
+        "BEP, JUnit, profile, artifact-manifest collectors and bounded event/log chunks"
+      ],
+      "acceptance": [
+        "Manifest publication follows verified durable bytes and current producer authority",
+        "A required collector failure prevents its evidence-completeness claim",
+        "Failed tests remain evidence; optional diagnostic failures are explicit",
+        "Lost finalization acknowledgements resolve through retained publication identity"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-014",
+        "status": "planned",
+        "environment": "Actual runner, R2, and artifact registry",
+        "requiredEvidence": [
+          "Digest verification, interrupted upload, truncated BEP, missing-output, and finalization-readback results"
+        ]
+      }
+    },
+    {
+      "id": "BLD-015",
+      "phase": "P1",
+      "title": "Connect build evidence to Verify applicability and admission",
+      "ownerRepository": "gmackie/verify",
+      "workstream": "verification",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-003",
+        "BLD-009",
+        "BLD-014",
+        "BLD-019"
+      ],
+      "deliverables": [
+        "Versioned evidence adapter and exact-consumer requirement/applicability records",
+        "Trusted receipt lookup and scope-specific budget/size/retention mapping"
+      ],
+      "acceptance": [
+        "Report ingestion is distinguished from execution attestation and final admission",
+        "Original producer identity remains intact for every consumer",
+        "Wrong subject, stale policy, revoked trust, missing evidence, and insufficient budgets block the applicable claim",
+        "Current report/evidence limits produce explicit planning or transfer behavior",
+        "A fresh invocation or BEP timestamp does not prove a cached test reran; unprovable original execution age requires a qualified rerun or explicit rejection"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-015",
+        "status": "planned",
+        "environment": "Live Verify customer-zero integration and actual build outputs",
+        "requiredEvidence": [
+          "Accepted and rejected consumer fixtures with retained original receipts",
+          "Expired cached-test evidence and forced-rerun fixtures"
+        ]
+      }
+    },
+    {
+      "id": "BLD-016",
+      "phase": "P1",
+      "title": "Connect the native Flightdeck delivery build leg",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "delivery",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-010",
+        "BLD-014",
+        "BLD-015",
+        "BLD-019"
+      ],
+      "deliverables": [
+        "Build executor bridge preserving executor-v1 operation, receipt, attempt, and Clearance semantics",
+        "Exact artifact/evidence handoff to the native delivery application"
+      ],
+      "acceptance": [
+        "A green build does not itself land source or deploy",
+        "Native leg retries use fresh delivery authority and retained operation identity",
+        "Build convenience cancellation/retry cannot invent unsupported executor-v1 behavior"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-016",
+        "status": "planned",
+        "environment": "Native Flightdeck delivery application with real build adapter",
+        "requiredEvidence": [
+          "Observed native build-leg receipt, stale-Clearance rejection, and lost-response readback"
+        ]
+      }
+    },
+    {
+      "id": "BLD-017",
+      "phase": "P1",
+      "title": "Ship authorized core REST and MCP orchestration",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "mcp",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-007",
+        "BLD-010",
+        "BLD-019"
+      ],
+      "deliverables": [
+        "Shared domain-command gateway for the ten existing core tools and REST",
+        "Typed structured responses, bounded resources, and operation readback"
+      ],
+      "acceptance": [
+        "Read, submit, cancel, retry, prewarm, and artifact scopes are enforced at the domain service",
+        "Same commands have matching semantics across REST, MCP, and internal callers",
+        "Core-only clients can submit a durable handle, poll, inspect failures, and request cancellation"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-017",
+        "status": "planned",
+        "environment": "Deployed gateway and representative core MCP clients",
+        "requiredEvidence": [
+          "Authenticated core-client compatibility and replay/revocation report"
+        ]
+      }
+    },
+    {
+      "id": "BLD-018",
+      "phase": "P1",
+      "title": "Connect the first responsive live build experience",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "ui",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-006",
+        "BLD-014",
+        "BLD-015",
+        "BLD-017"
+      ],
+      "deliverables": [
+        "Native queue/build/plan/output/evidence views using shared read models",
+        "Phone, tablet, and desktop navigation with distinct sample mode"
+      ],
+      "acceptance": [
+        "Disconnected, unqualified, queued, running, failed, unknown, and cleanup-pending states are truthful",
+        "Exact evaluated revision, latest edited revision, attempts, blockers, and owner remain visible",
+        "Reconnect retains timestamped state and refreshes authority without fabricating progress"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-018",
+        "status": "planned",
+        "environment": "Native web UI connected to the actual domain gateway",
+        "requiredEvidence": [
+          "Responsive operator scenarios, keyboard/focus checks, and live-versus-sample evidence"
+        ]
+      }
+    },
+    {
+      "id": "BLD-019",
+      "phase": "P1",
+      "title": "Enforce live identity, work authorization, and effect permits",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "authority",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-002",
+        "BLD-003",
+        "BLD-005"
+      ],
+      "deliverables": [
+        "Qualified provider adapters for identity, Gatekeeper, exact work references, and applicable OpenApproval decisions",
+        "Scoped runner, source, artifact, and subscription grants"
+      ],
+      "acceptance": [
+        "Server context determines actor and tenant; forged caller claims fail",
+        "Current audience, delegation, policy epoch, expiry, and revocation are checked",
+        "Standalone diagnostic scope does not invent task approval or deployment rights",
+        "Routine authorized work proceeds without a redundant generic approval step"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-019",
+        "status": "planned",
+        "environment": "Configured customer-zero identity and authorization providers",
+        "requiredEvidence": [
+          "Wrong-audience, changed-task, revoked-delegation, and purpose-confusion scenarios"
+        ]
+      }
+    },
+    {
+      "id": "BLD-020",
+      "phase": "P1",
+      "title": "Prove the first complete accepted build on real infrastructure",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "qualification",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-011",
+        "BLD-012",
+        "BLD-013",
+        "BLD-014",
+        "BLD-015",
+        "BLD-016",
+        "BLD-017",
+        "BLD-018",
+        "BLD-019"
+      ],
+      "deliverables": [
+        "Retained end-to-end customer-zero qualification report",
+        "Source candidate through Bazel, artifact registration, Verify applicability, and native build-leg receipt"
+      ],
+      "acceptance": [
+        "A real pinned bazel test produces inspected bytes and a separate Verify decision",
+        "Restart, lost acknowledgement, cancellation, runner death, and upload interruption preserve history and authority",
+        "No mock or synthetic output satisfies the integrated gate",
+        "All unresolved effects and cleanup remain visible"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-020",
+        "status": "planned",
+        "environment": "Actual customer-zero Source, Cloudflare runtime, Verify, and delivery",
+        "requiredEvidence": [
+          "Reproducible fixture inputs, execution traces, artifact manifests, Verify records, and native leg receipts"
+        ]
+      }
+    },
+    {
+      "id": "BLD-021",
+      "phase": "P1",
+      "title": "Support bounded temporary verification evidence",
+      "ownerRepository": "gmackie/verify",
+      "workstream": "verification",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-009",
+        "BLD-015"
+      ],
+      "deliverables": [
+        "Immutable temporary probe bundles tied to candidate, toolchain, commands, and expiry",
+        "Evidence links preserving temporary source overlays and original observations"
+      ],
+      "acceptance": [
+        "Temporary tests cannot silently replace required canonical checks",
+        "Discarding temporary code from the repository does not erase required evidence metadata",
+        "Evidence-size, budget, and retention limits are enforced and displayed"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-021",
+        "status": "planned",
+        "environment": "Live Verify evidence path with actual bounded probe outputs",
+        "requiredEvidence": [
+          "Temporary-probe replay, expiration, and required-check bypass rejection"
+        ]
+      }
+    },
+    {
+      "id": "BLD-022",
+      "phase": "P2",
+      "title": "Implement paged binary-safe complete Source manifests",
+      "ownerRepository": "gmackie/source",
+      "workstream": "source",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-002",
+        "BLD-011",
+        "BLD-020"
+      ],
+      "deliverables": [
+        "Versioned immutable manifest roots/pages with binary byte identity, counts, sizes, and completeness",
+        "Negotiated capabilities beyond the bounded UTF-8 snapshot"
+      ],
+      "acceptance": [
+        "Binary bytes survive round-trip without text conversion",
+        "Large manifests page without silently truncating the complete snapshot",
+        "Git commit/tree OIDs, raw blob digests, and manifest digests remain distinct"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-022",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Binary corpus, large-tree pagination, missing-page, and completeness rejection results"
+        ]
+      }
+    },
+    {
+      "id": "BLD-023",
+      "phase": "P2",
+      "title": "Implement resumable streaming Source content transport",
+      "ownerRepository": "gmackie/source",
+      "workstream": "source",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-022",
+        "BLD-019"
+      ],
+      "deliverables": [
+        "Bounded upload/download sessions, multipart resume, streaming digest verification, and explicit completion",
+        "Transport-part limits and abandoned-upload cleanup"
+      ],
+      "acceptance": [
+        "Transfers stay within measured memory and platform request-body limits",
+        "Interrupted uploads resume or fail explicitly without publishing incomplete snapshots",
+        "Corrupted parts, wrong lengths, unauthorized object reads, and expired grants are rejected"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-023",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Interrupted large-blob transfer, bounded-memory profiles, integrity failures, and authorization traces"
+        ]
+      }
+    },
+    {
+      "id": "BLD-024",
+      "phase": "P2",
+      "title": "Qualify source-host adapters and complete materialization",
+      "ownerRepository": "gmackie/source",
+      "workstream": "source",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-022",
+        "BLD-023",
+        "BLD-013"
+      ],
+      "deliverables": [
+        "Regular/executable-file, symlink, and pinned-submodule policies",
+        "Safe staging-to-workspace transition and complete-manifest delta transfer",
+        "Initial exact-commit GitHub acquisition lane producing the same canonical source contract"
+      ],
+      "acceptance": [
+        "Traversal, absolute paths, conflicting entries, and symlink escape cannot alter files outside the workspace",
+        "Unsupported modes or Git object formats fail capability negotiation",
+        "Delta transfer proves the new complete tree; a selected path list cannot masquerade as a dependency closure",
+        "An existing source host can supply the fixture without requiring a Source hosting migration"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-024",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Executable-mode, binary, symlink, submodule, path-safety, and branch-switch corpus"
+        ]
+      }
+    },
+    {
+      "id": "BLD-025",
+      "phase": "P2",
+      "title": "Implement Source/artifact pins, bounded GC, and retained evidence",
+      "ownerRepository": "gmackie/source",
+      "workstream": "retention",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-009",
+        "BLD-014",
+        "BLD-022",
+        "BLD-023"
+      ],
+      "deliverables": [
+        "Renewable source and consumer pins coordinated with artifact/evidence retention roots",
+        "Epoch marking, grace periods, sweep rechecks, deletion receipts, and export references"
+      ],
+      "acceptance": [
+        "Active materialization and unresolved outcomes retain required bytes",
+        "Release evidence survives opportunistic cache eviction",
+        "Revoked access and physical deletion have distinct observed states",
+        "Pins cannot be mistaken for runner keepalive or execution permission"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-025",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Pin-expiry, GC/publication race, abandoned upload, export, and deletion evidence"
+        ]
+      }
+    },
+    {
+      "id": "BLD-026",
+      "phase": "P2",
+      "title": "Implement private Workers tiered byte delivery",
+      "ownerRepository": "gmackie/source",
+      "workstream": "cache",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-019",
+        "BLD-023",
+        "BLD-025"
+      ],
+      "deliverables": [
+        "Cache-disabled authorization gateway and private cacheable fetch entrypoint",
+        "Trusted tenant/trust/policy partitions, immutable object URLs, and durable-origin fallback"
+      ],
+      "acceptance": [
+        "Every external request is authorized before cache access, including a cache hit",
+        "Caller-controlled hostname, headers, or digest knowledge cannot select another tenant partition",
+        "Private R2 storage is not made public for cache performance",
+        "Workers Cache and caches.default are measured as distinct mechanisms; revocation and range behavior are tested"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-026",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Deployed HIT/MISS, cross-tenant denial, revoked-read, range, negative-cache, and origin-fallback results"
+        ]
+      }
+    },
+    {
+      "id": "BLD-027",
+      "phase": "P2",
+      "title": "Select and integrate a qualified HTTP AC/CAS backend",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "cache",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-004",
+        "BLD-014",
+        "BLD-019",
+        "BLD-020"
+      ],
+      "deliverables": [
+        "Established-cache versus Workers/R2 implementation bakeoff",
+        "Native Bazel HTTP action-cache/CAS adapter with scoped read/write access and negotiated limits"
+      ],
+      "acceptance": [
+        "Chosen backend passes real Bazel interoperability and large-blob/missing-input checks",
+        "Tenant isolation does not rely on a path prefix ignored by the selected backend",
+        "Storage, deployment, license, support, and operational dependencies are documented"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-027",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Backend decision record, client conformance, namespace isolation, and operational-cost comparison"
+        ]
+      }
+    },
+    {
+      "id": "BLD-028",
+      "phase": "P2",
+      "title": "Enforce cache writer trust and cached-test provenance",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "cache",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-004",
+        "BLD-015",
+        "BLD-027"
+      ],
+      "deliverables": [
+        "Trusted action-cache publication policy and untrusted-candidate isolation",
+        "Cache provenance index/sidecar or explicitly qualified cache-authority policy",
+        "Pinned test-cache behavior and Verify freshness mapping"
+      ],
+      "acceptance": [
+        "Untrusted successful builds cannot publish into trusted shared action-cache namespaces",
+        "Native AC/CAS responses are not represented as containing a Flightdeck producer receipt they do not provide",
+        "Original producer details are returned only when backed by a verified provenance mapping",
+        "Fresh invocation/BEP timestamps cannot refresh cached-test age; unprovable or expired execution age requires a qualified rerun or rejection"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-028",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Poisoned-writer, non-hermetic input, provenance-absence, expired cached-test, and forced-rerun fixtures"
+        ]
+      }
+    },
+    {
+      "id": "BLD-029",
+      "phase": "P2",
+      "title": "Qualify independent-runner cache reuse and source/cache UX",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "qualification",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-018",
+        "BLD-024",
+        "BLD-025",
+        "BLD-026",
+        "BLD-027",
+        "BLD-028"
+      ],
+      "deliverables": [
+        "Cross-runner reuse report with actual bytes, cache tiers, and physical work",
+        "Source completeness, provenance, trust, corruption, and quarantine read-model/UI fields"
+      ],
+      "acceptance": [
+        "Equivalent qualified inputs reuse correctly across independent runners",
+        "Corrupted blobs and AC references to missing blobs yield rejection, honest miss, or qualified recovery",
+        "Authorization and Verify acceptance remain current despite physical reuse",
+        "Reports distinguish bytes, action hits, original execution age, and invocation time"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-029",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Cold/warm cache cohorts, digest corruption, missing-blob, revocation, and UI operator evidence"
+        ]
+      }
+    },
+    {
+      "id": "BLD-030",
+      "phase": "P2",
+      "title": "Implement persisted Tasks V2 build waiting",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "mcp",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-007",
+        "BLD-010",
+        "BLD-017",
+        "BLD-019"
+      ],
+      "deliverables": [
+        "Negotiated build_wait task adapter with ownership, TTL, terminal result, and domain references",
+        "Core-only fallback and explicit legacy-generation handling"
+      ],
+      "acceptance": [
+        "Cancelling or expiring a wait detaches observation without implicitly cancelling the build",
+        "tasks/get, tasks/update, and tasks/cancel preserve Tasks V2 error and routing semantics",
+        "Task expiry does not delete build evidence or cleanup obligations",
+        "Authorization is rechecked for task access and elicitation cannot mint a permit"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-030",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Task TTL, completed-tool-error, deferred-error, header/body mismatch, duplicate-update, and revocation conformance"
+        ]
+      }
+    },
+    {
+      "id": "BLD-031",
+      "phase": "P2",
+      "title": "Implement Events polling and resumable domain history",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "mcp",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-006",
+        "BLD-007",
+        "BLD-017",
+        "BLD-018",
+        "BLD-019"
+      ],
+      "deliverables": [
+        "Negotiated Events polling over durable domain events",
+        "History/resource endpoints with authenticated cursors, bounded replay, and state resync"
+      ],
+      "acceptance": [
+        "Null/absent Events cursors start from now; build_events_read remains the explicit history path",
+        "Truncation or expired cursors trigger authoritative refresh",
+        "Duplicates and cross-build reordering do not corrupt projected state",
+        "Quiet-period cursor advancement and access revocation work without leaking payloads"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-031",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Cursor-gap, duplicate-event, silent-period, reconnect, and revoked-subscription results"
+        ]
+      }
+    },
+    {
+      "id": "BLD-032",
+      "phase": "P3",
+      "title": "Build compatible warm pools with independent runner instances",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "runners",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-005",
+        "BLD-013",
+        "BLD-024",
+        "BLD-028"
+      ],
+      "deliverables": [
+        "RunnerDO pool inventory, capacity reservations, and RunnerInstanceDO create/lease/drain lifecycle",
+        "Compatibility keys spanning tenant, trust, image, toolchain, platform, and resource profile"
+      ],
+      "acceptance": [
+        "Creating BuildDO does not force a new physical instance",
+        "One mutable output base serves at most one active invocation",
+        "Expired or quarantined instances cannot be reassigned without a qualified reset",
+        "Explicit reconciliation finds orphan instances and reservations"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-032",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Sequential reuse, incompatible-lease denial, orphan recovery, and pool saturation traces"
+        ]
+      }
+    },
+    {
+      "id": "BLD-033",
+      "phase": "P3",
+      "title": "Prewarm capacity while authorized agents develop",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "prewarm",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-004",
+        "BLD-005",
+        "BLD-019",
+        "BLD-032"
+      ],
+      "deliverables": [
+        "Separately versioned early warmup intent preserving current build_prewarm semantics",
+        "Staged image/dependency/capacity preparation with TTL, confidence, cancellation, and spend ceilings"
+      ],
+      "acceptance": [
+        "An accepted task can prepare trusted tools before the final source candidate exists",
+        "Source preparation requires a pinned immutable base or candidate",
+        "Warmup is never reported as build evidence, approval, or deployment authority",
+        "Unused or revoked demand stops future speculative spending and is attributed"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-033",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Agent-development overlap, abandoned-task, superseded-candidate, TTL, and warm-spend scenarios"
+        ]
+      }
+    },
+    {
+      "id": "BLD-034",
+      "phase": "P3",
+      "title": "Qualify filesystem snapshots and live Bazel server reuse",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "prewarm",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-024",
+        "BLD-028",
+        "BLD-032"
+      ],
+      "deliverables": [
+        "Explicit image/dependency/filesystem/JVM warm-state protocol",
+        "Image-bound snapshot catalog and qualified daemon compatibility/reset policy"
+      ],
+      "acceptance": [
+        "Filesystem snapshot restoration is not reported as preserved process/RAM/analysis state",
+        "Source switches, startup flags, toolchain changes, and trust boundaries invalidate incompatible state",
+        "Secret-bearing or untrusted mutable state cannot cross an unauthorized reuse boundary"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-034",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Cold versus filesystem-warm versus live-JVM cohorts, source-switch correctness, and leakage probes"
+        ]
+      }
+    },
+    {
+      "id": "BLD-035",
+      "phase": "P3",
+      "title": "Enforce resource budgets, placement policy, and cost accounting",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "economics",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-005",
+        "BLD-013",
+        "BLD-025",
+        "BLD-032",
+        "BLD-033"
+      ],
+      "deliverables": [
+        "Hierarchical active/queued/warm/transfer/artifact budgets and reserve headroom",
+        "Physical usage ledger with versioned provider prices and observed placement"
+      ],
+      "acceptance": [
+        "Admission checks measured image/source/dependency/output/scratch requirements against actual account limits",
+        "DO location hints are not treated as guaranteed co-location or residency",
+        "Idle memory/disk, warmup waste, retries, cleanup, and delayed observations remain visible",
+        "Budget exhaustion stops new reservations without erasing uncertain active effects"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-035",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Quota exhaustion, memory/disk pressure, placement observations, and cost-ledger reconciliation"
+        ]
+      }
+    },
+    {
+      "id": "BLD-036",
+      "phase": "P3",
+      "title": "Qualify TypeScript and JavaScript build distributions",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "languages",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-012",
+        "BLD-014",
+        "BLD-015",
+        "BLD-028",
+        "BLD-040"
+      ],
+      "deliverables": [
+        "Pinned rules_js/rules_ts distribution and Worker artifact contracts",
+        "Reference compiler lane and separately qualified native TypeScript candidate lane"
+      ],
+      "acceptance": [
+        "Required typecheck targets fail acceptance even when transpilation or bundling succeeds",
+        "ESM/CJS, exports, declarations, path mapping, pnpm layouts, native dependencies, and Worker ambient types are covered",
+        "Native TypeScript is identified accurately and selected only from measured compatible versions"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-036",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Positive/negative typecheck corpus, artifact validation, and compiler differential report"
+        ]
+      }
+    },
+    {
+      "id": "BLD-037",
+      "phase": "P3",
+      "title": "Qualify Rust build distributions",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "languages",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-012",
+        "BLD-014",
+        "BLD-028",
+        "BLD-040"
+      ],
+      "deliverables": [
+        "Pinned rules_rust, crate_universe, Rust toolchain, native linker, and target recipes",
+        "Declared acquisition rules for procedural macros, build scripts, native libraries, and generated code"
+      ],
+      "acceptance": [
+        "Untracked host/network inputs block the hermetic lane or become declared acquisition inputs",
+        "Cargo resolution and feature changes invalidate affected identities",
+        "WASM/native and reproducibility obligations are explicit per distribution"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-037",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Rust language corpus, build-script input, feature, native-linker, and incremental correctness results"
+        ]
+      }
+    },
+    {
+      "id": "BLD-038",
+      "phase": "P3",
+      "title": "Qualify Go build distributions",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "languages",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-012",
+        "BLD-014",
+        "BLD-028",
+        "BLD-040"
+      ],
+      "deliverables": [
+        "Pinned rules_go, Gazelle, SDK, and cgo/native toolchain recipes",
+        "Reviewed generator and BUILD-file update workflow"
+      ],
+      "acceptance": [
+        "Host SDK drift cannot silently change an admitted build",
+        "Pure Go, cgo, build tags, generated protobufs, cross-builds, race, and coverage lanes are exercised",
+        "Generators do not rewrite an admitted immutable candidate"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-038",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Go language corpus, SDK drift, cgo, generator, and platform results"
+        ]
+      }
+    },
+    {
+      "id": "BLD-039",
+      "phase": "P3",
+      "title": "Qualify Python build distributions",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "languages",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-012",
+        "BLD-014",
+        "BLD-028",
+        "BLD-040"
+      ],
+      "deliverables": [
+        "Pinned rules_python, interpreter, dependency locks, and platform-specific packaging",
+        "Wheel-only baseline and separately qualified native/sdist lane"
+      ],
+      "acceptance": [
+        "Wheel ABI and target-platform selection are verified rather than inferred from acquisition-host imports",
+        "Interpreter, runtime data, native extension, and generated-code differences enter qualification",
+        "Unsupported source-distribution cross-builds fail explicitly"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-039",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Python language corpus, wheel/ABI mismatch, interpreter drift, and native packaging results"
+        ]
+      }
+    },
+    {
+      "id": "BLD-040",
+      "phase": "P3",
+      "title": "Operate the typed plugin and recipe release lifecycle",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "plugins",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-004",
+        "BLD-012",
+        "BLD-014",
+        "BLD-019"
+      ],
+      "deliverables": [
+        "Curated immutable plugin registry for rules/toolchains, adapters, collectors, analyzers, and views",
+        "Draft, qualifying, canary, active, deprecated, and revoked states with compatibility metadata"
+      ],
+      "acceptance": [
+        "Plugin capabilities, paths, network, resource ceilings, and package digests are enforced",
+        "Required collector failure blocks completeness while optional failure remains visible",
+        "Revocation blocks affected new admissions and identifies impacted cache/evidence scopes",
+        "Retained evidence remains interpretable using retained packages or equivalent schema readers"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-040",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Known-good/bad plugin suites, capability isolation, resource limits, and revocation rehearsal"
+        ]
+      }
+    },
+    {
+      "id": "BLD-041",
+      "phase": "P3",
+      "title": "Establish reproducible performance and economics cohorts",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "qualification",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-020",
+        "BLD-029",
+        "BLD-033",
+        "BLD-034",
+        "BLD-035",
+        "BLD-036",
+        "BLD-037",
+        "BLD-038",
+        "BLD-039"
+      ],
+      "deliverables": [
+        "Versioned cold, warm-cache, warm-JVM, edit, invalidation, failure, and contention benchmark corpus",
+        "Stage timings, uncertainty, transferred bytes, resource usage, and cost per accepted result views"
+      ],
+      "acceptance": [
+        "Equivalent recipes/resources and accurately labeled cache states define each comparison",
+        "Failures, timeouts, discarded speculation, and cleanup costs are included",
+        "Tail claims include sample count and uncertainty; correlated actions are not independent samples",
+        "Metrics cover acceptance latency, not only compiler wall time"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-041",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Reproducible benchmark manifests, raw observations, statistical report, and performance UI review"
+        ]
+      }
+    },
+    {
+      "id": "BLD-042",
+      "phase": "P3",
+      "title": "Qualify warm-fleet rollout, revocation, and isolation",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "operations",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-032",
+        "BLD-033",
+        "BLD-034",
+        "BLD-035",
+        "BLD-040",
+        "BLD-041"
+      ],
+      "deliverables": [
+        "Canary/drain/replace image rollout with retained old-reader support",
+        "Snapshot incompatibility fallback and trust-boundary cleanup policy"
+      ],
+      "acceptance": [
+        "A scheduling-policy change uses explicit replacement/migration rather than assumed in-place mutation",
+        "Active work retains its pinned image; revoked recipes stop new admissions according to policy",
+        "Constructor restart, platform stop, leaked process, and failed cleanup preserve truthful readiness",
+        "Warm-fleet promotion requires measured usefulness within budget"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-042",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Image rollout/rollback, constructor restart, secret/workspace leakage, and warm-fleet qualification report"
+        ]
+      }
+    },
+    {
+      "id": "BLD-043",
+      "phase": "P4",
+      "title": "Execute bounded Source cohort transfer plans",
+      "ownerRepository": "gmackie/source",
+      "workstream": "swarms",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-022",
+        "BLD-023",
+        "BLD-024",
+        "BLD-025",
+        "BLD-026",
+        "BLD-035"
+      ],
+      "deliverables": [
+        "Real transfer coordinator behind the existing bounded cohort metadata planner",
+        "Coalesced object fetches, renewable consumer leases, inventory, progress, and bounded materialization"
+      ],
+      "acceptance": [
+        "Planned assignment is distinct from observed transfer completion",
+        "One missing-object fetch can serve authorized consumers while each retains its exact complete manifest",
+        "Slow, cancelled, or failed consumers cannot indefinitely pin unlimited content or block peers",
+        "Metadata limits are raised only through qualified paging/sharding"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-043",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Duplicate/unique candidate cohorts, transfer-owner loss, consumer expiry, and content accounting traces"
+        ]
+      }
+    },
+    {
+      "id": "BLD-044",
+      "phase": "P4",
+      "title": "Qualify the shared-execution descriptor and reuse decision",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "shared-execution",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-002",
+        "BLD-004",
+        "BLD-015",
+        "BLD-028",
+        "BLD-029",
+        "BLD-041"
+      ],
+      "deliverables": [
+        "Versioned execution-relevant projection with trust and access compatibility",
+        "Retained-result eligibility and equivalence corpus independent of display/business IDs"
+      ],
+      "acceptance": [
+        "Result-affecting source, dependencies, tools, flags, environment, secret versions, plugins, and resource semantics are covered",
+        "Different task/consumer subjects never collapse into one BuildDO",
+        "Unknown or non-hermetic inputs force conservative independent work",
+        "Cached tests and artifact reuse preserve the qualified freshness/provenance policy"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-044",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Positive/negative descriptor-equivalence, invalidation, nondeterminism, and stale-evidence fixtures"
+        ]
+      }
+    },
+    {
+      "id": "BLD-045",
+      "phase": "P4",
+      "title": "Implement the shared physical execution coordinator",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "shared-execution",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-010",
+        "BLD-013",
+        "BLD-025",
+        "BLD-032",
+        "BLD-035",
+        "BLD-044"
+      ],
+      "deliverables": [
+        "Separate coordinator selecting retained result, eligible active execution, or new execution generation",
+        "Bounded consumer directory, durable join state, event projection, and reconciliation"
+      ],
+      "acceptance": [
+        "Join-versus-completion races resolve to one recorded physical producer and explicit consumer interests",
+        "BuildDO remains per logical build; it is not an object per Bazel action",
+        "Physical execution is admitted by one authority with explicit fences and provider identity",
+        "Duplicate CPU execution is not promised impossible; authoritative result publication remains fenced"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-045",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Concurrent join, completion race, leader restart, duplicate dispatch, and orphan execution results"
+        ]
+      }
+    },
+    {
+      "id": "BLD-046",
+      "phase": "P4",
+      "title": "Enforce independent consumer leases, cancellation, and applicability",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "verification",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-015",
+        "BLD-025",
+        "BLD-028",
+        "BLD-044",
+        "BLD-045"
+      ],
+      "deliverables": [
+        "Per-consumer authorization, deadline, budget, requirements, and applicability records",
+        "Separate consumer detach/revocation and physical execution stop/publication authority"
+      ],
+      "acceptance": [
+        "Cancelling one logical build or wait does not advance the shared physical fence or stop required work for other consumers",
+        "Physical termination follows absence of valid consumers and remaining permitted obligations",
+        "Consumer deadline/authority expiry revokes that consumer's applicability or access without rewriting the producer",
+        "Retention obligations pin evidence bytes; they do not keep processes alive",
+        "Every reused result retains the original producer or the explicitly qualified cache-authority provenance policy"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-046",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "One/all-consumer cancellation, subscription revocation, differing deadlines, and independent Verify decisions"
+        ]
+      }
+    },
+    {
+      "id": "BLD-047",
+      "phase": "P4",
+      "title": "Scale fair swarm admission and physical cost attribution",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "economics",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-035",
+        "BLD-043",
+        "BLD-045",
+        "BLD-046"
+      ],
+      "deliverables": [
+        "Hierarchical fair queues with aging, interactive/recovery reserves, bounded fanout, and backpressure",
+        "Physical usage counted once with transparent consumer allocation and reservation recovery"
+      ],
+      "acceptance": [
+        "Many agents cannot bypass the same project/account budget through separate BuildDOs",
+        "No unbounded central workspace object or subscriber hot key is assumed scalable",
+        "Unknown effects retain bounded reservations and reconcile before relaunch",
+        "Savings are reported only against a qualified counterfactual"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-047",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Duplicate/unique load curves, starvation, overload, queue aging, and reservation-ledger recovery"
+        ]
+      }
+    },
+    {
+      "id": "BLD-048",
+      "phase": "P4",
+      "title": "Integrate governed ADLC and Bob development loops",
+      "ownerRepository": "gmackie/agent-sdlc",
+      "workstream": "agents",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-003",
+        "BLD-019",
+        "BLD-030",
+        "BLD-031",
+        "BLD-033",
+        "BLD-043",
+        "BLD-045",
+        "BLD-046"
+      ],
+      "deliverables": [
+        "Exact task/specification references, delegated agent attempts, checkpoints, build subscriptions, and amendments",
+        "Early warmup and source-freeze orchestration with distinct edited/evaluated revisions"
+      ],
+      "acceptance": [
+        "Bob requests Flightdeck physical work instead of creating a competing scheduler",
+        "Approved routine work advances through build, evidence, and permitted preview without redundant prompts",
+        "Scope/acceptance changes use the canonical amendment path",
+        "Agent cancellation, consumer cancellation, and compiler cleanup remain distinct observations"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-048",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Concurrent-agent, superseded-candidate, delegation-revocation, amendment, and uninterrupted routine-work scenarios"
+        ]
+      }
+    },
+    {
+      "id": "BLD-049",
+      "phase": "P4",
+      "title": "Implement immutable dependency sets and guarded artifact channels",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "delivery",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-004",
+        "BLD-014",
+        "BLD-015",
+        "BLD-016",
+        "BLD-025",
+        "BLD-036",
+        "BLD-037",
+        "BLD-038",
+        "BLD-039"
+      ],
+      "deliverables": [
+        "Dependency-set manifests connecting package/toolchain/artifact identities and compatibility obligations",
+        "Expected-state guarded channel pointers and exact-byte promotion contracts"
+      ],
+      "acceptance": [
+        "Floating channel labels resolve to retained immutable manifests",
+        "Bzlmod/language lock resolution is recorded rather than replaced by an ad hoc package manager",
+        "Fastbuild artifacts cannot be relabeled as optimized release outputs",
+        "Byte-changing packaging/signing transforms produce new artifacts with provenance"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-049",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Dependency drift, conflicting channel update, incompatible platform, and exact-artifact promotion fixtures"
+        ]
+      }
+    },
+    {
+      "id": "BLD-050",
+      "phase": "P4",
+      "title": "Operate bounded multilevel hill-climb experiments",
+      "ownerRepository": "accountable product: research and hill-climb service",
+      "workstream": "experiments",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-005",
+        "BLD-019",
+        "BLD-041",
+        "BLD-047",
+        "BLD-048"
+      ],
+      "deliverables": [
+        "Frozen experiment revision, baseline/corpus/evaluator, primary through quaternary objectives, stopping rules, and budget",
+        "Commons context and Babbit/model-routing provenance for derived judgments"
+      ],
+      "acceptance": [
+        "Correctness, evidence, tenancy, authorization, and resource ceilings are hard constraints",
+        "Equivalent warm/cold conditions and uncertainty are reported",
+        "Evaluator changes create a new comparison cohort; recommendations cannot mint approval or mutate protected scope",
+        "Inference spend and discarded experiments are attributed without entering unrelated compiler cache identity"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-050",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Infeasible-candidate rejection, evaluator change, budget exhaustion, and paired-comparison experiment report"
+        ]
+      }
+    },
+    {
+      "id": "BLD-051",
+      "phase": "P4",
+      "title": "Qualify target impact and exact-candidate landing",
+      "ownerRepository": "gmackie/source",
+      "workstream": "source",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-003",
+        "BLD-015",
+        "BLD-024",
+        "BLD-044",
+        "BLD-046",
+        "BLD-049"
+      ],
+      "deliverables": [
+        "Versioned target-impact plans with graph/configuration identity, exclusions, and uncertainty",
+        "Integrated candidate assessment and guarded protected-ref landing under current admission/permit"
+      ],
+      "acceptance": [
+        "Unknown dependency edges widen checks or require the full supported path",
+        "Impact selection does not claim a partial source closure without a separate proof",
+        "Moved target heads trigger rejection or a newly qualified candidate/equivalence assessment",
+        "Original artifacts are not relabeled as produced by a later merge commit"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-051",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Unknown-edge, moved-head, merge-composition, source-closure, and stale-admission fixtures"
+        ]
+      }
+    },
+    {
+      "id": "BLD-052",
+      "phase": "P4",
+      "title": "Qualify swarm scale and shared-work economics",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "qualification",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-043",
+        "BLD-044",
+        "BLD-045",
+        "BLD-046",
+        "BLD-047",
+        "BLD-048",
+        "BLD-049",
+        "BLD-050",
+        "BLD-051"
+      ],
+      "deliverables": [
+        "P4 duplicate/unique workload corpus and reproducible contention report",
+        "Consumer, physical execution, transfer, cost, and operator-attention measurements"
+      ],
+      "acceptance": [
+        "Consumer cancellation and leader loss cannot corrupt unrelated outcomes",
+        "Fairness and hard resource ceilings hold under saturation",
+        "Improvements are compared with the qualified P3 baseline including failed and speculative work",
+        "No REAPI implementation is required to pass the P4 workload gates"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-052",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Full swarm qualification record, raw traces, workload definitions, uncertainty, and independent applicability samples"
+        ]
+      }
+    },
+    {
+      "id": "BLD-053",
+      "phase": "P5",
+      "title": "Ship a customer-owned Cloudflare installer and lifecycle plan",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "installation",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-001",
+        "BLD-019",
+        "BLD-025",
+        "BLD-035",
+        "BLD-042"
+      ],
+      "deliverables": [
+        "Concrete resource/permission plan, account capability probes, versioned installation manifest, and idempotent apply/readback",
+        "Upgrade, drain, export, and uninstall plans with resource and authority epochs"
+      ],
+      "acceptance": [
+        "The default uses same-account bindings and customer-owned core resources with no hidden operator data plane",
+        "Actual Container limits and required resources are checked before profile advertisement",
+        "Runtime identities do not retain account-wide installation credentials",
+        "Uninstall lists retained evidence and continuing charges; destructive deletion is separately explicit"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-053",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Fresh-account install, interrupted installation, upgrade, drain, and uninstall-plan rehearsal"
+        ]
+      }
+    },
+    {
+      "id": "BLD-054",
+      "phase": "P5",
+      "title": "Qualify portable OAuth, federation, and preview isolation",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "authority",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-007",
+        "BLD-019",
+        "BLD-026",
+        "BLD-053"
+      ],
+      "deliverables": [
+        "Standalone MCP resource-server metadata and customer IdP/Nathan integration",
+        "Qualified authenticated federation channels with audience/tenant/environment/operation scopes",
+        "Preview-specific service and storage binding configuration"
+      ],
+      "acceptance": [
+        "Same-account service binding is the documented default; cross-account channels are explicitly qualified",
+        "Cloudflare Access context is not assumed to propagate automatically across bindings",
+        "Preview bindings cannot write production source/artifacts/cache/task/release state",
+        "Revoked or wrong-audience credentials fail reads, commands, callbacks, and subscriptions"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-054",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "OAuth discovery/scopes, federation rejection, Access-context, and preview-to-production isolation scenarios"
+        ]
+      }
+    },
+    {
+      "id": "BLD-055",
+      "phase": "P5",
+      "title": "Complete Tasks and Events interoperability",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "mcp",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-007",
+        "BLD-030",
+        "BLD-031",
+        "BLD-046",
+        "BLD-054"
+      ],
+      "deliverables": [
+        "Qualified Tasks V2 polling/notification behavior and Events polling/streaming",
+        "Optional webhook support only with verified endpoints, signatures, safe routing, retries, and revocation",
+        "Published protocol-era/client capability matrix"
+      ],
+      "acceptance": [
+        "Core-only and extension clients retain consistent domain outcomes",
+        "Disconnect, expiry, history gaps, duplicate input, and cooperative cancellation recover truthfully",
+        "Unsupported capabilities are rejected without silently changing semantics",
+        "Task expiry or notification loss cannot lose build evidence or authorize new work"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-055",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Representative client conformance, reconnect, revocation, streaming-gap, and optional webhook security report"
+        ]
+      }
+    },
+    {
+      "id": "BLD-056",
+      "phase": "P5",
+      "title": "Ship MCP Apps, resources, and agent workspace adapters",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "mcp",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-017",
+        "BLD-018",
+        "BLD-030",
+        "BLD-031",
+        "BLD-054",
+        "BLD-055"
+      ],
+      "deliverables": [
+        "Negotiated MCP App plan/build inspector with ui resources and shared view models",
+        "Typed bounded diagnostic/spec/artifact/evidence resources and contextual deep links",
+        "Qualified Herdr/Rex and T3 Code adapters where supported"
+      ],
+      "acceptance": [
+        "An MCP App is qualified against the host bridge and sandbox rather than inferred from a responsive website",
+        "Iframe state contains no credentials or independent policy authority",
+        "Embedded mutations call the same guarded domain commands",
+        "Unsupported hosts receive useful structured text/resources and native links"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-056",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Host sandbox/capability checks, client-version matrix, shared-command parity, and fallback evidence"
+        ]
+      }
+    },
+    {
+      "id": "BLD-057",
+      "phase": "P5",
+      "title": "Complete accessible native operations across screen sizes",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "ui",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-018",
+        "BLD-029",
+        "BLD-035",
+        "BLD-041",
+        "BLD-046",
+        "BLD-049",
+        "BLD-055",
+        "BLD-056"
+      ],
+      "deliverables": [
+        "Full portfolio, plan, diagnostics, outputs, evidence, performance, capacity, and delivery views",
+        "Keyboard/focus behavior, virtualized large lists, persistent navigation, and accessible status semantics"
+      ],
+      "acceptance": [
+        "Phone/tablet/desktop views explain exact revision, producer, applicability, blockers, freshness, and permitted next action",
+        "Unknown timing is unavailable rather than zero; disconnected state preserves timestamped data",
+        "Partial portfolio visibility, quota pressure, revoked access, stale evidence, and cleanup uncertainty remain distinct",
+        "Actions have matching REST/MCP/web authority and outcome"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-057",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Recorded real responsive operator scenarios, accessibility review, and multi-client command parity"
+        ]
+      }
+    },
+    {
+      "id": "BLD-058",
+      "phase": "P5",
+      "title": "Qualify existing source and CI adoption adapters",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "adoption",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-017",
+        "BLD-020",
+        "BLD-024",
+        "BLD-028",
+        "BLD-049",
+        "BLD-054"
+      ],
+      "deliverables": [
+        "Production-shaped GitHub source/check integration and CLI/Jenkins CI adapters",
+        "Portable examples, exact source/recipe mapping, and normalized idempotent receipts"
+      ],
+      "acceptance": [
+        "Existing repositories can adopt remote builds without replacing source hosting or CI control",
+        "One external operation maps to one logical admission and retained retry/readback identity",
+        "Forked/untrusted contributions follow isolated credentials and cache writer policy",
+        "Provider outages or missed callbacks reconcile from authoritative state"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-058",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "GitHub/CLI/Jenkins compatibility, lost-callback, replay, trust-lane, and export examples"
+        ]
+      }
+    },
+    {
+      "id": "BLD-059",
+      "phase": "P5",
+      "title": "Qualify operations, recovery, export, and incident response",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "operations",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-009",
+        "BLD-010",
+        "BLD-025",
+        "BLD-035",
+        "BLD-042",
+        "BLD-047",
+        "BLD-053",
+        "BLD-054"
+      ],
+      "deliverables": [
+        "Measured SLO/RPO/RTO per authority and supported workload",
+        "Backup/export/restore tooling, runbooks, quarantine, admission circuit breakers, and retained audit records",
+        "Atlas provider/owner registration and bounded Dataflare operational projections"
+      ],
+      "acceptance": [
+        "Restores fence old authorities and start paused or reconciliation-required before resuming effects",
+        "Fresh reconciliation readback may resolve an expired execution without accepting a stale callback",
+        "Cache loss affects speed; missing authoritative bytes or metadata produce explicit integrity failures",
+        "Cleanup backlog, poisoned cache, missing policy provider, budget leakage, and image compromise have safe containment"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-059",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Restore drills, orphan reconciliation, quota/credential/provider outage, incident rehearsal, and measured objective report"
+        ]
+      }
+    },
+    {
+      "id": "BLD-060",
+      "phase": "P5",
+      "title": "Qualify exact-artifact preview and release handoffs",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "delivery",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-016",
+        "BLD-025",
+        "BLD-049",
+        "BLD-051",
+        "BLD-054",
+        "BLD-059"
+      ],
+      "deliverables": [
+        "End-to-end Source landing and Flightdeck preview/staging/release composition under independent authority",
+        "Versioned provenance/attestation output and controlled signer boundary"
+      ],
+      "acceptance": [
+        "Same qualified bytes move across compatible environments without producer relabeling",
+        "Runtime configuration, dataset generation, migration intent, and expected target state remain pinned in delivery",
+        "The build guest cannot mint unrestricted trusted provenance or release permits",
+        "Rollback/compensation retain separate authority, operation identity, and observed outcomes"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-060",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Exact-byte promotion, stale-state denial, non-circular approval/admission, signer isolation, and rollback receipts"
+        ]
+      }
+    },
+    {
+      "id": "BLD-061",
+      "phase": "P5",
+      "title": "Qualify temporary tests, visual evidence, and suite improvement",
+      "ownerRepository": "gmackie/verify",
+      "workstream": "verification",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-021",
+        "BLD-041",
+        "BLD-050",
+        "BLD-057",
+        "BLD-060"
+      ],
+      "deliverables": [
+        "Temporary validation and real UI interaction/video bundles with exact build/environment/dataset identity",
+        "Evidence-linked canonical-suite recommendations using duration, flakiness, and unique fault detection"
+      ],
+      "acceptance": [
+        "AI narration separates recorded observations from interpretation",
+        "Simulation and missing coverage are explicit; recordings cannot substitute for required deployed checks",
+        "Test removal or weakening requires current scope/acceptance authority rather than an optimization score",
+        "Large recordings respect actual evidence limits through a qualified storage/reference contract"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-061",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Temporary probe retention, real visual scenario, evidence-expiry, and suite-recommendation decision records"
+        ]
+      }
+    },
+    {
+      "id": "BLD-062",
+      "phase": "P5",
+      "title": "Pass customer deployment and full experience acceptance",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "qualification",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-020",
+        "BLD-029",
+        "BLD-042",
+        "BLD-052",
+        "BLD-053",
+        "BLD-054",
+        "BLD-055",
+        "BLD-056",
+        "BLD-057",
+        "BLD-058",
+        "BLD-059",
+        "BLD-060",
+        "BLD-061"
+      ],
+      "deliverables": [
+        "Clean-account qualification dossier and supported capability/version matrix",
+        "Agent and human accepted-result scenarios, operator handbook, and rollout decision record"
+      ],
+      "acceptance": [
+        "Installation, upgrade, restore, preview isolation, export, and retirement are demonstrated without hidden services",
+        "Actual supported MCP/client/UI combinations pass reconnect and revocation scenarios",
+        "Performance/cost/reliability claims name the measured corpus and limits",
+        "No phase is marked complete without retained qualification evidence and an accountable promotion decision"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-062",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "P1-P5 integration evidence index, fresh-account run, incident/restore drill, and acceptance review"
+        ]
+      }
+    },
+    {
+      "id": "BLD-063",
+      "phase": "P6",
+      "title": "Evaluate established REAPI backends against the qualified baseline",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "reapi",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-027",
+        "BLD-029",
+        "BLD-041",
+        "BLD-052"
+      ],
+      "deliverables": [
+        "Version-pinned Buildbarn/Buildfarm/NativeLink/BuildBuddy or other maintained backend comparison",
+        "Transport, runtime, license, data ownership, isolation, export, support, and total operating-cost decision"
+      ],
+      "acceptance": [
+        "Container packaging alone does not establish Cloudflare deployment compatibility",
+        "Version-specific license obligations and external services are reviewed",
+        "Optimized whole-invocation/cache/warm-fleet results remain the comparison baseline",
+        "A no-go decision can retain the existing execution mode without blocking P1-P5"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-063",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Reproduced backend bakeoff, compatibility findings, and explicit investment decision"
+        ]
+      }
+    },
+    {
+      "id": "BLD-064",
+      "phase": "P6",
+      "title": "Qualify native REAPI transport, capabilities, and blob semantics",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "reapi",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-023",
+        "BLD-027",
+        "BLD-028",
+        "BLD-054",
+        "BLD-063"
+      ],
+      "deliverables": [
+        "Selected gRPC/HTTP2 transport and Capabilities, AC/CAS, ByteStream, and large-blob conformance",
+        "Platform selection, authentication, namespace, digest, and missing-input behavior"
+      ],
+      "acceptance": [
+        "Spectrum/Worker/Container or external transport requirements are explicitly provisioned and measured",
+        "The service does not claim an ordinary Worker fetch handler implements unsupported gRPC semantics",
+        "Interrupted streams, partial blobs, absent CAS references, and namespace mismatch recover correctly",
+        "Trusted cache provenance and test-age rules remain enforced"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-064",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Real Bazel protocol conformance, reconnect, large-object, missing-input, and transport-cost report"
+        ]
+      }
+    },
+    {
+      "id": "BLD-065",
+      "phase": "P6",
+      "title": "Integrate action-level execution with existing build authority",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "reapi",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-045",
+        "BLD-046",
+        "BLD-047",
+        "BLD-064"
+      ],
+      "deliverables": [
+        "REAPI execution adapter and operation readback behind the existing BuildDO/recipe contracts",
+        "Action-level platform/resource admission, isolation, observations, and result attribution"
+      ],
+      "acceptance": [
+        "REAPI duplicate physical execution is tolerated without promising exactly-once CPU work",
+        "Retries and reconnect use operation identity and preserve producer/evidence meaning",
+        "Consumer cancellation stays distinct from shared physical authority",
+        "Whole-invocation execution remains available as a qualified fallback"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-065",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Action disconnect/duplicate, deadline/cancellation, fairness, isolation, and producer-attribution fixtures"
+        ]
+      }
+    },
+    {
+      "id": "BLD-066",
+      "phase": "P6",
+      "title": "Decide whether to promote action-level execution",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "qualification",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-041",
+        "BLD-052",
+        "BLD-063",
+        "BLD-064",
+        "BLD-065"
+      ],
+      "deliverables": [
+        "Paired end-to-end REAPI versus optimized invocation benchmark and maintenance assessment",
+        "Scoped supported corpus, rollout/canary, rollback, and decision record"
+      ],
+      "acceptance": [
+        "The measured gain covers accepted-result latency and total cost rather than one action alone",
+        "No correctness, provenance, tenancy, fairness, or cleanup regression is accepted",
+        "Support/version obligations and operational ownership are funded",
+        "A failed economic gate leaves REAPI optional and does not reclassify earlier phases as incomplete"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-066",
+        "status": "planned",
+        "environment": "Deployed customer-zero resources and representative workloads",
+        "requiredEvidence": [
+          "Protocol/fault dossier, paired benchmark with uncertainty, cost model, and promotion or no-go decision"
+        ]
+      }
+    },
+    {
+      "id": "BLD-067",
+      "phase": "P7",
+      "title": "Authorize a narrow engine experiment only from a measured bottleneck",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "engine-research",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-004",
+        "BLD-041",
+        "BLD-050",
+        "BLD-052",
+        "BLD-063"
+      ],
+      "deliverables": [
+        "Reproduced engine limitation and alternatives assessment",
+        "Proposed patch scope, differential oracle, objective threshold, maintenance budget, owner, and retirement condition"
+      ],
+      "acceptance": [
+        "Configuration, rules, graph shape, compiler, caching, placement, and established backend options are assessed first",
+        "The proposed 20 percent important-cohort p95 threshold is a decision proposal, not an observed guarantee",
+        "A correctness/capability exception has its own documented justification",
+        "Production REAPI implementation is not automatically required if the alternatives decision establishes irrelevance"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-067",
+        "status": "planned",
+        "environment": "Isolated upstream-versus-experiment research environment",
+        "requiredEvidence": [
+          "Bottleneck profile, alternatives results, and accountable experiment decision"
+        ]
+      }
+    },
+    {
+      "id": "BLD-068",
+      "phase": "P7",
+      "title": "Build and differentially qualify the bounded Bazel patch stack",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "engine-research",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-067"
+      ],
+      "deliverables": [
+        "Reproducible engine build/recipe identities and minimal reviewable patch stack",
+        "Clean/incremental invalidation, cache/action identity, platform, and negative-fixture differential corpus"
+      ],
+      "acceptance": [
+        "The upstream recipe remains the reference oracle and selectable fallback",
+        "Changed action semantics use isolated cache namespaces",
+        "Changed-input, source-switch, failed-test, plugin, and nondeterminism cases preserve correctness",
+        "Experimental results retain their actual producer and do not rewrite historical evidence"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-068",
+        "status": "planned",
+        "environment": "Isolated upstream-versus-experiment research environment",
+        "requiredEvidence": [
+          "Differential corpus, patched-engine artifacts, paired measurements, and unresolved compatibility findings"
+        ]
+      }
+    },
+    {
+      "id": "BLD-069",
+      "phase": "P7",
+      "title": "Decide fork maintenance, upstream strategy, and production eligibility",
+      "ownerRepository": "gmackie/flightdeck",
+      "workstream": "engine-research",
+      "status": "planned",
+      "dependsOn": [
+        "BLD-062",
+        "BLD-063",
+        "BLD-068"
+      ],
+      "deliverables": [
+        "Supported engine matrix, security-update/rebase process, maintainer, and maintenance-cost ledger",
+        "Upstream contribution strategy, canary/rollback procedure, and explicit retirement or no-go decision"
+      ],
+      "acceptance": [
+        "A conditional production fork requires qualified end-to-end benefit and no protected correctness regression",
+        "Security and ecosystem update work fits the approved operating budget",
+        "Rollback selects a qualified upstream recipe without rewriting prior producers",
+        "A broad engine rewrite is a separate decision and cannot inherit narrow-patch approval",
+        "The backend alternatives decision is required; shipping a production REAPI engine is not a prerequisite when its value is unproven"
+      ],
+      "qualificationGate": {
+        "id": "QG-BLD-069",
+        "status": "planned",
+        "environment": "Qualified research corpus and controlled canary environment",
+        "requiredEvidence": [
+          "Final correctness/performance dossier, maintenance/rebase rehearsal, and promotion or no-go decision"
+        ]
+      }
+    }
+  ]
+}
