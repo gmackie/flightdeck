@@ -1,0 +1,48 @@
+digraph architecture {
+      graph [rankdir=TB, bgcolor="#0e1922", pad="0.45", nodesep="0.38", ranksep="0.65", splines=polyline, fontname="DejaVu Sans", fontsize=18, fontcolor="#edf5f8", labelloc=t, labeljust=l];
+      node [shape=box, style="rounded,filled", fillcolor="#182a36", color="#3a5363", fontcolor="#eaf2f7", fontname="DejaVu Sans", fontsize=11, margin="0.17,0.12", penwidth=1.2];
+      edge [color="#668296", fontcolor="#adc0ce", fontname="DejaVu Sans", fontsize=9, arrowsize=0.65, penwidth=1.2];
+    
+label="12  /  Clearance is a bound decision\nEvidence passes first · authorization is fresh · a receipt starts only one attempt";
+
+  inputs [label="Frozen transition binding
+Plan / run / predecessor attempts
+Artifacts / target / config / data
+State epochs / policy / evidence",fillcolor="#213951",color="#739bd1"];
+  evaluate [label="Evaluate mandatory policy
+Freshness / coverage / sample counts
+Risk class + reviewer requirements"];
+  blocked [label="Blocked or held
+Fail / inconclusive / unknown
+Reason + new evaluation required",fillcolor="#442c2f",color="#d88f90"];
+  automatic [label="Auto-eligible
+Policy actor grants
+Only complete eligible evidence",fillcolor="#193c34",color="#68bd9e"];
+  human [label="Human review required
+Current role / quorum / no self-review
+Grant or reject; manual / hybrid"];
+  receipt [label="ClearanceReceipt
+Exact binding + granting actor(s)
+Expiry + one consumption key",fillcolor="#193c34",color="#68bd9e"];
+  check [label="Revalidate + consume in FlightRunDO
+Expected version + unchanged binding
+Record leg intent atomically",fillcolor="#193c34",color="#68bd9e"];
+  invalid [label="Expired / revoked / superseded
+New attempt, state or material input
+Cannot reuse old approval",fillcolor="#352c21",color="#bfa16e"];
+  execute [label="Next leg attempt
+Acquire fenced state permissions
+Persist operation before provider I/O"];
+  inputs -> evaluate;
+  evaluate -> blocked [label="not eligible"];
+  evaluate -> automatic [label="auto / low-risk hybrid"];
+  evaluate -> human [label="manual / high-risk hybrid"];
+  {rank=same; blocked; automatic; human;}
+  automatic -> receipt; human -> receipt [label="required reviews satisfied"];
+  receipt -> check [label="start command"];
+  receipt -> invalid [label="expiry / material change",style=dashed];
+  check -> invalid [label="stale or revoked",style=dashed,constraint=false];
+  check -> execute [label="one recorded operation ID"];
+  invalid -> evaluate [label="collect + review again",style=dashed,constraint=false];
+
+}

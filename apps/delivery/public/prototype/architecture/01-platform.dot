@@ -1,0 +1,53 @@
+digraph architecture {
+      graph [rankdir=TB, bgcolor="#0e1922", pad="0.45", nodesep="0.38", ranksep="0.65", splines=polyline, fontname="DejaVu Sans", fontsize=18, fontcolor="#edf5f8", labelloc=t, labeljust=l];
+      node [shape=box, style="rounded,filled", fillcolor="#182a36", color="#3a5363", fontcolor="#eaf2f7", fontname="DejaVu Sans", fontsize=11, margin="0.17,0.12", penwidth=1.2];
+      edge [color="#668296", fontcolor="#adc0ce", fontname="DejaVu Sans", fontsize=9, arrowsize=0.65, penwidth=1.2];
+    
+label="01  /  The full platform\nA customer-owned Cloudflare account · proposed architecture";
+
+  subgraph cluster_experiences {
+    label="EXPERIENCES"; fontsize=10; fontcolor="#89a3b5"; color="#29404f"; style=rounded;
+    candidate [label="Candidate hub
+Applications · availability · actions"];
+    staff [label="Hiring workspace
+Recruiter · coordinator · manager"];
+    room [label="Interview workspace
+Interviewer · candidate · reviewer"];
+    {rank=same; candidate; staff; room;}
+  }
+  subgraph cluster_account {
+    label="CUSTOMER CLOUDFLARE ACCOUNT"; fontsize=10; fontcolor="#89a3b5"; color="#355164"; style=rounded;
+  auth [label="Access + application authorization
+Candidate audience / staff audience", fillcolor="#193c34", color="#68bd9e"];
+  edgeapi [label="Edge Worker + MCP
+Effect Schema · Actor · TenantPolicy"];
+    core [label="Recruiting domain Workers
+Effect services + DO aggregates",fillcolor="#213951",color="#739bd1"];
+    durable [label="Workflows + connector Workers
+Durable operations · provider receipts"];
+    views [label="D1 projections + R2 evidence
+Searchable views · restricted documents"];
+    events [label="Outbox + Queues + RoomDO
+Deduplicated projections · replay cursors"];
+    {rank=same; core; durable;}
+    {rank=same; views; events;}
+    core -> durable [label="operation intent"];
+    core -> events [label="committed events"];
+    events -> views [label="project + retain"];
+    durable -> core [label="receipts"];
+  }
+  ecosystem [label="People · Atlas
+Directory · catalog + ownership
+Verify · Flightdeck
+Evidence · delivery authority",fillcolor="#292c47",color="#aaa2db"];
+  providers [label="External integrations
+Calendar · email · e-sign · HRIS",fillcolor="#352c21",color="#bfa16e"];
+  candidate -> auth; staff -> auth; room -> auth;
+  auth -> edgeapi; edgeapi -> core;
+  events -> ecosystem [style=invis];
+  durable -> providers [label="scoped credentials"];
+  ecosystem -> core [label="versioned contracts",style=dashed,constraint=false];
+  views -> ecosystem [label="system metadata only",style=dashed];
+  {rank=same; ecosystem; providers;}
+
+}

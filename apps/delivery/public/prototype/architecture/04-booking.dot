@@ -1,0 +1,40 @@
+digraph architecture {
+      graph [rankdir=TB, bgcolor="#0e1922", pad="0.45", nodesep="0.38", ranksep="0.65", splines=polyline, fontname="DejaVu Sans", fontsize=18, fontcolor="#edf5f8", labelloc=t, labeljust=l];
+      node [shape=box, style="rounded,filled", fillcolor="#182a36", color="#3a5363", fontcolor="#eaf2f7", fontname="DejaVu Sans", fontsize=11, margin="0.17,0.12", penwidth=1.2];
+      edge [color="#668296", fontcolor="#adc0ce", fontname="DejaVu Sans", fontsize=9, arrowsize=0.65, penwidth=1.2];
+    
+label="04  /  Booking without blind retries\nA durable saga across participant DOs and an external calendar";
+
+  proposal [label="Proposal selected
+Application / plan / availability versions"];
+  holds [label="Acquire ordered tentative holds
+Expiring; release partial acquisition"];
+  prepare [label="Prepare every participant
+Durable pending reservation receipts"];
+  intent [label="BookingDO records mutation intent
+Operation ID + provider idempotency key",fillcolor="#213951",color="#739bd1"];
+  provider [label="Calendar connector
+Create event / collect receipt"];
+  known [label="Known provider event
+Receipt and participant versions valid",fillcolor="#193c34",color="#68bd9e"];
+  unknown [label="Outcome unknown
+Keep pending reservations blocked",fillcolor="#352c21",color="#bfa16e"];
+  decision [label="BookingDO durable commit decision
+Idempotent participant finalization"];
+  reconcile [label="Reconcile by operation identity
+Query provider; no blind recreate"];
+  confirmed [label="All receipts observed
+Publish confirmed session",fillcolor="#193c34",color="#68bd9e"];
+  compensate [label="Abort / compensate
+Release only after known safe outcome"];
+  proposal -> holds -> prepare -> intent -> provider;
+  provider -> known; provider -> unknown;
+  {rank=same; known; unknown;}
+  known -> decision -> confirmed;
+  unknown -> reconcile;
+  reconcile -> decision [label="event found"];
+  reconcile -> compensate [label="absence / cancellation proven"];
+  prepare -> compensate [label="prepare failed before effect",style=dashed];
+  {rank=same; confirmed; compensate;}
+
+}

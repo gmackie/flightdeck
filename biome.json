@@ -6,7 +6,15 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/worker-configuration.d.ts", "!docs", "!skills/**/*.md"]
+    "includes": [
+      "**",
+      "!**/worker-configuration.d.ts",
+      "!docs",
+      "!skills/**/*.md",
+      "!apps/delivery/public/prototype",
+      "!apps/delivery/docs/prototype",
+      "!apps/delivery/build"
+    ]
   },
   "formatter": {
     "indentStyle": "space",

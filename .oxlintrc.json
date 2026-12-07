@@ -28,6 +28,8 @@
     "**/.wrangler/**",
     "**/worker-configuration.d.ts",
     "docs/**",
-    "examples/demo-app/public/**"
+    "examples/demo-app/public/**",
+    "apps/delivery/public/prototype/**",
+    "apps/delivery/build/**"
   ]
 }

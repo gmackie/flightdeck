@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0c131b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Flightdeck manages full-system deployments through flight plans, staged legs and evidence-bound clearances. Inspect artifacts, preview systems, qualify metrics and recover individual regions. Interactive workspace demo.">
+  <title>Flightdeck · Flight plans and deployments</title>
+  <link rel="icon" type="image/svg+xml" href="flightdeck.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="release-app.css">
+  <link rel="stylesheet" href="workspace-ui.css">
+  <link rel="stylesheet" href="delivery-ui.css">
+  <link rel="stylesheet" href="build-ui.css">
+  <link rel="stylesheet" href="flight-plan-ui.css">
+  <script defer src="release-icons.js"></script>
+  <script defer src="live-simulation.js"></script>
+  <script defer src="workspace-catalog.js"></script>
+  <script defer src="build-store.js"></script>
+  <script defer src="flight-plan-store.js"></script>
+  <script defer src="artifact-fixtures.js"></script>
+  <script defer src="delivery-store.js"></script>
+  <script defer src="release-store.js"></script>
+  <script defer src="preview-store.js"></script>
+  <script defer src="workspace-ui.js"></script>
+  <script defer src="branchline-provider.js"></script>
+  <script defer src="build-ui.js"></script>
+  <script defer src="delivery-ui.js"></script>
+  <script defer src="flight-plan-ui.js"></script>
+  <script defer src="release-app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <div id="release-app"></div>
+  <div id="modal-root"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="announcer" class="sr-only" aria-live="polite"></div>
+  <noscript><main class="no-script"><h1>Flightdeck builds and delivery</h1><p>Enable JavaScript to explore builds, immutable artifacts, previews and releases in this interactive simulation.</p></main></noscript>
+</body>
+</html>

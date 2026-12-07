@@ -2,6 +2,12 @@
 
 Open-source, self-hosted product analytics and behavioral intelligence for Cloudflare.
 
+## Delivery control plane
+
+The additive delivery product lives in [`apps/delivery`](apps/delivery/README.md), with its shared domain engine in [`packages/delivery`](packages/delivery). It provides versioned Flight Plans, exact-input Clearance, durable run/leg state, an authenticated operations UI, Effect 4 APIs and MCP tools. Its staging Worker is separate from the existing analytics Worker. The recovered delivery design reference is preserved alongside the live UI and labeled as simulated data.
+
+See the [delivery setup and validation guide](apps/delivery/README.md) for the current scope, provider contracts and live integration gates. The analytics code, SDKs and deployed resources below remain in place; their Dataflare ownership transfer is a separate migration.
+
 ## Layout
 
 Design and implementation plans live in [`docs/plans/`](docs/plans/). RFCs live in [`docs/rfcs/`](docs/rfcs/); the lifecycle intelligence RFC (draft) is [`docs/rfcs/lifecycle-intelligence/`](docs/rfcs/lifecycle-intelligence/README.md).
