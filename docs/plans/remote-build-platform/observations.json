@@ -1,0 +1,357 @@
+{
+  "schemaVersion": 1,
+  "planRevision": "remote-build-platform-2026-12-07-r1",
+  "observedOn": "2026-12-07",
+  "purpose": "Sanitized read-only baseline for the proposed remote build platform. This file records selected observed capabilities; it does not certify production readiness.",
+  "selection": "Actor details, credentials, and unnecessary private service endpoints are omitted.",
+  "repositories": {
+    "flightdeck": {
+      "repository": "gmackie/flightdeck",
+      "pullRequest": 76,
+      "branch": "codex/remote-bazel-builddo-20261207",
+      "baselineCodeCommit": "02fa114b41c45ad7061e8e6ad0943e74cdad1937",
+      "baselineTree": "98f8de87d8c68046363c467e043a89354593863c",
+      "basePullRequest": 69,
+      "baseCommit": "08e8c2d23377120e9fc04f940b1da3bf3d1c995a",
+      "status": "open-draft"
+    },
+    "source": {
+      "repository": "gmackie/source",
+      "ref": "main",
+      "commit": "b8ce84c7c9be6df32eece438ef2caf72c5551575"
+    },
+    "adlc": {
+      "repository": "gmackie/agent-sdlc",
+      "ref": "main",
+      "commit": "abe15daf06a35eef7c3a838abed7eccd46a2f5f5"
+    }
+  },
+  "hostedIncrement": {
+    "siteVersion": 15,
+    "publishedSourceCommit": "37aadf388c0217422d3ecd9fa5b3531c7c600219",
+    "savedSourceCommit": "6d27e5bc97e39ca12312e2d75a4c7f67fe8044b9",
+    "audience": "owner-only",
+    "actualBazelExecutionQualified": false,
+    "notes": [
+      "UI and gateway are published; runtime source is draft.",
+      "Synthetic sample view is explicitly labeled.",
+      "No runtime resource or credential was activated by this planning change."
+    ]
+  },
+  "flightdeck": {
+    "observationMethod": "authenticated build_defaults_get connector call",
+    "serverObservationTime": null,
+    "observationDatePrecision": "day",
+    "response": {
+      "ok": true,
+      "schemaVersion": 1,
+      "profiles": [
+        {
+          "id": "balanced",
+          "name": "Balanced",
+          "description": "Build and test selected targets with bounded execution and inspectable outputs.",
+          "command": "test",
+          "options": {
+            "compilationMode": "fastbuild",
+            "remoteDownloadOutputs": "toplevel",
+            "keepGoing": true
+          },
+          "limits": {
+            "timeoutSeconds": 1800,
+            "maxAttempts": 2
+          }
+        },
+        {
+          "id": "fast-feedback",
+          "name": "Fast feedback",
+          "description": "A shorter feedback budget for the selected targets.",
+          "command": "test",
+          "options": {
+            "compilationMode": "fastbuild",
+            "remoteDownloadOutputs": "minimal",
+            "keepGoing": true
+          },
+          "limits": {
+            "timeoutSeconds": 900,
+            "maxAttempts": 1
+          }
+        },
+        {
+          "id": "release",
+          "name": "Release",
+          "description": "Optimized outputs with separately required Verify admission.",
+          "command": "test",
+          "options": {
+            "compilationMode": "opt",
+            "remoteDownloadOutputs": "toplevel",
+            "keepGoing": false
+          },
+          "limits": {
+            "timeoutSeconds": 3600,
+            "maxAttempts": 1
+          }
+        }
+      ],
+      "plugins": [
+        {
+          "id": "bep",
+          "version": "1",
+          "name": "Build event evidence",
+          "description": "Collect Bazel Build Event Protocol evidence from the runner.",
+          "stage": "evidence",
+          "required": true
+        },
+        {
+          "id": "profile",
+          "version": "1",
+          "name": "Build profile",
+          "description": "Retain the actual Bazel execution profile for diagnosis.",
+          "stage": "evidence",
+          "required": false
+        },
+        {
+          "id": "junit",
+          "version": "1",
+          "name": "Test results",
+          "description": "Collect test reports without turning them into an admission receipt.",
+          "stage": "evidence",
+          "required": false
+        },
+        {
+          "id": "artifact-manifest",
+          "version": "1",
+          "name": "Artifact manifest",
+          "description": "Register immutable output digests and their producing inputs.",
+          "stage": "artifacts",
+          "required": true
+        }
+      ],
+      "defaultProfileId": "balanced",
+      "defaultTargets": [
+        "//..."
+      ],
+      "defaultPlugins": [
+        "bep",
+        "profile",
+        "junit",
+        "artifact-manifest"
+      ],
+      "sourceLimits": {
+        "files": 512,
+        "totalBytes": 4194304,
+        "fileBytes": 262144,
+        "utf8Only": true,
+        "requireComplete": true
+      },
+      "defaultsSource": "bundled-presets",
+      "defaultsVerified": false,
+      "defaultsNote": "Bundled provisional presets. Native runtime defaults and immutable build inputs have not been observed.",
+      "connection": {
+        "configured": false,
+        "status": "not_connected",
+        "available": false,
+        "capabilities": {
+          "plan": true,
+          "start": false,
+          "prewarm": false,
+          "cancel": false,
+          "retry": false,
+          "events": false
+        },
+        "missingConfiguration": [
+          "BUILD_RUNTIME_URL",
+          "BUILD_RUNTIME_TOKEN",
+          "BUILD_RUNTIME_WORKSPACE_ID"
+        ],
+        "message": "Connect an authenticated native BuildDO runtime to execute and inspect remote builds."
+      },
+      "ownership": {
+        "source": "Source",
+        "execution": "Flightdeck BuildDO",
+        "verification": "Verify"
+      },
+      "mcp": {
+        "protocolVersion": "2026-07-28",
+        "extensions": [],
+        "endpoint": "/mcp"
+      }
+    }
+  },
+  "source": {
+    "observationMethod": "authenticated source_runtime_status connector call",
+    "synthetic": false,
+    "observedAt": "2026-12-07T06:24:26.264Z",
+    "provenance": "caller-owned-source-runtime",
+    "productionQualified": false,
+    "data": {
+      "mode": "bounded-live",
+      "storage": {
+        "metadata": "D1",
+        "objects": "R2",
+        "authority": "owner-private reference runtime"
+      },
+      "limits": {
+        "maxFiles": 512,
+        "maxSnapshotBytes": 4194304,
+        "maxFileBytes": 262144,
+        "maxObjectBytes": 1048576,
+        "maxPathBytes": 1024,
+        "maxPathDepth": 64,
+        "maxTreeObjects": 512,
+        "maxManifestBytes": 1048576,
+        "maxMetadataBytes": 1048576,
+        "maxListMetadataBytes": 2097152,
+        "maxOperationMetadataBytes": 4194304,
+        "maxOperationObjectBytes": 8388608,
+        "maxOperationObjects": 2048,
+        "maxPreparedCommits": 16,
+        "maxHistoryWalk": 128,
+        "maxMetadataQueries": 900
+      },
+      "cohortPlanning": {
+        "state": "bounded-metadata-planner",
+        "limits": {
+          "maxMembers": 128,
+          "maxAssignments": 8192,
+          "maxUniqueObjects": 4096,
+          "maxPathsPerMember": 128,
+          "maxMetadataBytes": 2097152
+        },
+        "contentTransfer": "not performed",
+        "swarmExecution": "not configured"
+      },
+      "integrations": [
+        {
+          "id": "commons",
+          "state": "local-context-adapter",
+          "authority": "Source-linked knowledge and evidence context",
+          "repository": "gmackie/commons-ai",
+          "commit": "30b33cea1a85bb589d45ff88f5463d52a03dfe09"
+        },
+        {
+          "id": "verify",
+          "state": "provider-unconfigured",
+          "authority": "Review obligations, evidence applicability and exact-candidate admission"
+        },
+        {
+          "id": "openapproval",
+          "state": "provider-unconfigured",
+          "authority": "Policy acts, independent human decisions and purpose-specific execution permits"
+        },
+        {
+          "id": "flightdeck",
+          "state": "provider-unconfigured",
+          "authority": "Shared build/test execution, artifact provenance and delivery"
+        },
+        {
+          "id": "bob",
+          "state": "provider-unconfigured",
+          "authority": "Intent/task revision and admitted agent attempt"
+        }
+      ],
+      "protectedPublication": "held: trusted Verify and OpenApproval providers are unconfigured",
+      "gitTransport": "not implemented",
+      "largeMonorepoQualification": "not completed"
+    }
+  },
+  "verify": {
+    "observationMethod": "authenticated verify_workspace_get connector call",
+    "observedAt": "2026-12-07T06:24:27.703Z",
+    "schemaVersion": 1,
+    "mode": "live",
+    "policyRevision": 1,
+    "policy": {
+      "minSamples": 20,
+      "recentWindow": 40,
+      "minP95Samples": 40,
+      "maxAgeHours": 72,
+      "verifyBudgetSeconds": 600,
+      "testBudgetSeconds": 300,
+      "latencyGrowthRatio": 0.25,
+      "latencyGrowthSeconds": 30,
+      "countGrowthRatio": 0.25,
+      "countGrowthCases": 100,
+      "smallSuiteGrowthRatio": 1,
+      "smallSuiteGrowthCases": 25,
+      "countDropRatio": 0.2,
+      "countDropCases": 50,
+      "queueGrowthRatio": 0.5,
+      "queueGrowthSeconds": 60,
+      "retryRate": 0.05,
+      "retryMinAttempts": 100,
+      "confirmations": 3,
+      "recoveryConfirmations": 3,
+      "cooldownHours": 168
+    },
+    "limits": {
+      "reportBytes": 1048576,
+      "evidenceBytes": 8388608,
+      "evidenceMaxDays": 30,
+      "pageSize": 50,
+      "cursorMinutes": 15,
+      "baselineMaxRuns": 100,
+      "retainedReportsDays": 90
+    },
+    "capabilities": [
+      "reports",
+      "repository-enrollment",
+      "fixed-baselines",
+      "scoped-credentials",
+      "github-oidc",
+      "in-app-incidents",
+      "event-history",
+      "temporary-evidence",
+      "scheduled-maintenance"
+    ],
+    "collector": {
+      "version": "0.3.1",
+      "sha256": "c988e65c09bd1edb7bd4ad89d8044d7d86d9a7729aca345fdb5cb4705d207bf5"
+    },
+    "qualificationBoundary": "Live reports and workspace capabilities do not establish the proposed build-specific applicability/admission bridge."
+  },
+  "validationBaseline": {
+    "commit": "02fa114b41c45ad7061e8e6ad0943e74cdad1937",
+    "nativeContracts": {
+      "runtime": 30,
+      "gateway": 15,
+      "total": 45,
+      "harness": "Node shims for Cloudflare base classes and storage"
+    },
+    "siteChecks": {
+      "addedIncludingAssetFidelity": 49,
+      "retainedRoutingAndIntegration": 29
+    },
+    "githubWorkflows": [
+      {
+        "name": "builds",
+        "runId": 47761967574,
+        "conclusion": "success"
+      },
+      {
+        "name": "delivery",
+        "runId": 47761967628,
+        "conclusion": "success"
+      },
+      {
+        "name": "ci",
+        "runId": 47761967676,
+        "conclusion": "success"
+      }
+    ],
+    "qualificationBoundary": "Prior increment checks; not native workerd/DO or real Bazel integration qualification."
+  },
+  "notEstablished": [
+    "Native BuildDO/runner deployment",
+    "Actual remote Bazel execution",
+    "Binary or large-monorepo Source qualification",
+    "Source cohort content transfer or swarm execution",
+    "Trusted shared AC/CAS",
+    "Private tiered byte cache qualification",
+    "Live Bazel daemon reuse or warm fleet",
+    "Shared physical execution",
+    "Build-specific Verify applicability and final admission",
+    "End-to-end native delivery build-leg integration",
+    "MCP Tasks, Events, or Apps extension conformance"
+  ],
+  "precedence": "Fresh capability observations supersede historical deployment-status tables in older design documents. Proposed architecture contracts remain proposals until their phase gates pass."
+}

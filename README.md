@@ -8,6 +8,10 @@ The additive delivery product lives in [`apps/delivery`](apps/delivery/README.md
 
 See the [delivery setup and validation guide](apps/delivery/README.md) for the current scope, provider contracts and live integration gates. The analytics code, SDKs and deployed resources below remain in place; their Dataflare ownership transfer is a separate migration.
 
+## Remote build platform plan
+
+The [full remote-build platform plan](docs/plans/remote-build-platform/README.md) connects Source, Flightdeck, Verify, agent orchestration, customer-owned Cloudflare execution, private caches, warm runners, MCP, and the responsive build experience. It includes phased qualification gates and a [dependency-linked implementation backlog](docs/plans/remote-build-platform/backlog.json). The plan distinguishes the published control surface from the adapters and production capabilities still to qualify.
+
 ## Layout
 
 Design and implementation plans live in [`docs/plans/`](docs/plans/). RFCs live in [`docs/rfcs/`](docs/rfcs/); the lifecycle intelligence RFC (draft) is [`docs/rfcs/lifecycle-intelligence/`](docs/rfcs/lifecycle-intelligence/README.md).
