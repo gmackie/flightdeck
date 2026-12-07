@@ -1,0 +1,103 @@
+{
+  "description": "Conformance fixture only; generated from Flightdeck and checked by Verify.",
+  "verifyPolicy": {
+    "workspaceId": "contract-check",
+    "id": "delivery-policy",
+    "name": "Delivery contract",
+    "checks": [
+      {
+        "id": "unit",
+        "name": "Unit",
+        "producerIds": ["ci"],
+        "freshnessMs": 60000,
+        "allowWaiver": false
+      }
+    ],
+    "maxVerdictAgeMs": 30000,
+    "revision": "sha256:5ba1460647e17debc15c64fcb563cac377b052ce5bc69c9bbc50ae7dbc14ae6e",
+    "createdAt": 1800000000000,
+    "createdBy": {
+      "issuer": "https://nathan.example/api/auth",
+      "subject": "owner"
+    }
+  },
+  "subject": {
+    "schemaVersion": 1,
+    "workspaceId": "contract-check",
+    "runId": "contract-flight",
+    "plan": {
+      "id": "release",
+      "revision": "sha256:d33891c77ca80abd6b9bf965a479db2a1649528e8f9b0b13d406f1ec4e92c04c"
+    },
+    "leg": {
+      "id": "deploy",
+      "attempt": 1,
+      "kind": "deploy",
+      "adapter": {
+        "id": "fixture-executor",
+        "revision": "v1"
+      }
+    },
+    "specification": {
+      "workspaceId": "contract-check",
+      "authority": "kanbanger",
+      "kind": "specification",
+      "id": "spec-1",
+      "revision": "r1"
+    },
+    "candidate": {
+      "repositoryId": "repository-1",
+      "baseRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "headRevision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "treeDigest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "artifact": {
+      "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "buildRecipeDigest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "sourceTreeDigest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "manifestRef": {
+        "workspaceId": "contract-check",
+        "authority": "flightdeck",
+        "kind": "artifact",
+        "id": "artifact-1",
+        "revision": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    "configurationDigest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "environment": {
+      "id": "staging",
+      "epoch": 7
+    },
+    "predecessors": [],
+    "policy": {
+      "mode": "auto",
+      "requiredApprovals": 0,
+      "policyRevision": "sha256:5ba1460647e17debc15c64fcb563cac377b052ce5bc69c9bbc50ae7dbc14ae6e",
+      "maxAgeSeconds": 60
+    },
+    "requiredChecks": ["unit"]
+  },
+  "subjectDigest": "sha256:c9ef8d5486780defe9335eb8ca4223eade39536a58717cf02eb88298a454809d",
+  "verdict": {
+    "authority": "verify",
+    "checks": [
+      {
+        "evidenceRef": {
+          "authority": "verify",
+          "id": "contract-5",
+          "kind": "evidence",
+          "revision": "sha256:aa0513c91a6ad3cc1eeae5deb87097b2f8f20d4e1762a7b088e970794d5f4d45",
+          "workspaceId": "contract-check"
+        },
+        "id": "unit",
+        "status": "pass"
+      }
+    ],
+    "expiresAt": 1800000030000,
+    "id": "contract-7",
+    "issuedAt": 1800000000000,
+    "status": "pass",
+    "subjectDigest": "sha256:c9ef8d5486780defe9335eb8ca4223eade39536a58717cf02eb88298a454809d",
+    "workspaceId": "contract-check"
+  }
+}

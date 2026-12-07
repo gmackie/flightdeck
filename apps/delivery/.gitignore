@@ -1,0 +1,5 @@
+/build/
+/worker-configuration.d.ts
+/.wrangler/
+/node_modules/
+/.dev.vars*

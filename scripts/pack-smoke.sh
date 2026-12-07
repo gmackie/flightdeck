@@ -14,8 +14,9 @@ TARBALLS=$WORK/tarballs
 APP=$WORK/app
 mkdir -p "$TARBALLS" "$APP/src"
 
-# prepack builds each package's dist.
-pnpm -r pack --pack-destination "$TARBALLS" >/dev/null
+# prepack builds each package's dist. The internal delivery runtime is source-only;
+# keep the existing private lifecycle libraries in this distribution smoke test.
+pnpm --filter '!@flightdeckhq/delivery' -r pack --pack-destination "$TARBALLS" >/dev/null
 ls "$TARBALLS"
 
 # Only dist, README, LICENSE and package.json may ship.

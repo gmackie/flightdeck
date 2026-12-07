@@ -1,0 +1,64 @@
+digraph architecture {
+      graph [rankdir=TB, bgcolor="#0e1922", pad="0.45", nodesep="0.38", ranksep="0.65", splines=polyline, fontname="DejaVu Sans", fontsize=18, fontcolor="#edf5f8", labelloc=t, labeljust=l];
+      node [shape=box, style="rounded,filled", fillcolor="#182a36", color="#3a5363", fontcolor="#eaf2f7", fontname="DejaVu Sans", fontsize=11, margin="0.17,0.12", penwidth=1.2];
+      edge [color="#668296", fontcolor="#adc0ce", fontname="DejaVu Sans", fontsize=9, arrowsize=0.65, penwidth=1.2];
+    
+label="10  /  Native delivery and migration bridges\nPlanned full replacement: Flightdeck compiler, planner, state and reconciliation";
+
+  spec [label="Typed SystemSpec
+Components + desired resources
+Effect Schema / versioned inputs",fillcolor="#213951",color="#739bd1"];
+  compiler [label="Flightdeck compiler
+Desired-state IR + dependency graph
+Replaces the cdk8s frontend role"];
+  rust [label="Optional Rust compute kernels
+Canonical hashes / graph validation
+Streaming data + artifact transforms"];
+  artifacts [label="ArtifactDO + R2
+Immutable release objects + provenance
+Compiler / inputs / schema digests"];
+  plan [label="PlanDO
+Refresh + diff + policy
+Exact approval / expected state versions",fillcolor="#193c34",color="#68bd9e"];
+  state [label="StateDomainDO
+Native state / lineage / ownership
+Locks / fencing / drift / handover",fillcolor="#193c34",color="#68bd9e"];
+  orchestrator [label="Effect services + Workflows
+Scoped runtime / typed failures
+Durable checkpoints + provider budgets"];
+  operation [label="OperationDO
+Intent / steps / receipts / unknown
+Reconcile before retry or takeover",fillcolor="#193c34",color="#68bd9e"];
+  native [label="Flightdeck native reconcilers
+Cloudflare / Kubernetes / AWS / Vercel
+Qualified resource + field semantics"];
+  bridges [label="Migration + interoperability bridges
+Terraform / OpenTofu / cdk8s / CDK
+Alchemy / Helm / Pulumi / Wrangler
+Legacy owner until explicit transfer",fillcolor="#352c21",color="#bfa16e"];
+  go [label="Go executor + observers
+Private APIs / SDKs / pinned CLI jobs
+Credential broker / durable recovery spool"];
+  api [label="Provider APIs + declared controllers
+Resources / readiness / traffic / effects
+One declared writer per resource or field"];
+  {rank=same; compiler; rust;}
+  {rank=same; plan; state;}
+  {rank=same; native; bridges;}
+  spec -> compiler -> artifacts -> plan;
+  compiler -> rust [label="bounded pure work",style=dashed,constraint=false];
+  rust -> artifacts [label="verified output",style=dashed];
+  state -> plan [label="observed versions",constraint=false];
+  plan -> orchestrator [label="approved digest"];
+  orchestrator -> operation [label="persist intent"];
+  operation -> native [label="native authority"];
+  operation -> bridges [label="bridge authority only"];
+  native -> api [label="direct provider API"];
+  native -> go [label="private / native jobs"];
+  bridges -> go [label="engine + original state"];
+  bridges -> artifacts [label="admitted bridge output",style=dashed,constraint=false];
+  go -> api [label="scoped mutation + observe"];
+  api -> operation [label="known / unknown receipts",style=dashed,constraint=false];
+  operation -> state [label="commit or quarantine",style=dashed,constraint=false];
+
+}
