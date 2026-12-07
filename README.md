@@ -31,6 +31,8 @@ The mobile/tablet prototype now includes desired/live resource comparisons, exac
 
 The [replacement gap analysis](docs/plans/2026-12-06-flightdeck-replacement-gap-analysis.md) compares the pinned implementation with Argo CD, Argo Rollouts, Kargo, Atlantis and Terraform/OpenTofu. It records missing capabilities, the proposed Effect/Go/Rust service boundaries, Cloudflare preview constraints, and acceptance gates for replacing each layer.
 
+The [deprecation assurance plan](docs/plans/2026-12-06-flightdeck-deprecation-assurance-plan.md) turns the Atlantis/Terraform gaps into separate controller and resource-engine retirement tracks. It defines trusted policy, physical ownership, exact plan execution, partial-state recovery, customer installation, and shared UI/MCP behavior, with four system/state diagrams. Its [qualification ledger](docs/plans/flightdeck-deprecation-qualification.json) contains 28 proposed gates and explicit future evidence cases; all remain unqualified. The proposal does not activate production execution or merge the draft backend.
+
 Run the reference checks from the repository root:
 
 ```sh

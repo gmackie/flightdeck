@@ -1,0 +1,1684 @@
+{
+  "schemaVersion": 1,
+  "kind": "FlightdeckDeprecationQualification",
+  "researchDate": "2026-12-06",
+  "researchTimezone": "America/Detroit",
+  "status": "proposed",
+  "executablePolicy": false,
+  "purpose": "Proposed retirement requirements and future evidence cases. This document does not authorize execution, certify a provider, or assert that any retirement gate has passed.",
+  "audit": {
+    "repository": "https://github.com/gmackie/flightdeck",
+    "main": {
+      "ref": "main",
+      "commit": "d0184d4c36ded0e426714ed8bb8d67f8a2e76636",
+      "deliveryBackendPresent": false
+    },
+    "draft": {
+      "pullRequest": 69,
+      "url": "https://github.com/gmackie/flightdeck/pull/69",
+      "commit": "08e8c2d23377120e9fc04f940b1da3bf3d1c995a",
+      "status": "open_draft"
+    },
+    "implementationAssessmentScope": "Main supplies a browser-local design prototype. Partial draft means code exists in PR69, not that it is merged, deployed, or provider-qualified. No Go/Rust delivery executor or native resource engine is supplied by the audited delivery app/package."
+  },
+  "definitions": {
+    "implementation": {
+      "partial_draft": "A relevant subset exists in the pinned draft controller, with the limitations recorded on the gate. This is not gate completion.",
+      "modeled_only": "Relevant behavior is depicted in the browser-local prototype, without a production implementation of this gate.",
+      "missing": "The audited delivery implementation does not supply the capability required by this gate; written contracts or adjacent services do not count as implementation."
+    },
+    "qualification": "All entries are unqualified. Source code, green CI, mocked upstream integration tests, and UI demonstrations are implementation evidence, not production qualification evidence.",
+    "requirementClass": {
+      "baseline_parity": "Preserve applicable behavior and controls of the exact installed workflow or engine being retired. This is not a claim that every upstream installation provides the same controls.",
+      "flightdeck_extension": "A proposed Flightdeck product or safety requirement beyond historical Atlantis/Terraform guarantees.",
+      "mixed": "Combines installed-baseline parity with explicitly proposed Flightdeck extensions."
+    },
+    "requiredEvidence": "Each entry is a future scenario and acceptance result, not an observed result. Case IDs identify requirements only.",
+    "blockers": "Empty means no separate blocker record has been entered; it does not mean that the gate has passed or that required implementation is available."
+  },
+  "retirementRules": {
+    "atlantis": "Retire Atlantis only for an explicitly inventoried project/target scope after all applicable A gates have independent evidence and an authorized cutover decision. Existing Terraform/OpenTofu and its state backend may remain.",
+    "engine": "Retire the existing resource engine only for declared resource families/versions after all applicable A gates plus applicable E gates have independent evidence and an authorized per-target cutover decision.",
+    "unsupported": "Unsupported resources, operations, lifecycle semantics, protocols, or migrations remain denied or on an explicitly owned bridge. An integration logo or a successful deploy command is not qualification.",
+    "conditionalGates": "Resolve applicability explicitly before qualification. A14 is required when claiming health-gated delivery; it is not a historical Atlantis guarantee. A documented non-applicability decision cannot silently weaken an advertised Flightdeck capability.",
+    "qualificationEvidence": "Future evidence must identify exact code/build, engine/provider/adapter versions, target identities, state/backend scope, policy revision, test environment, observation timestamps, failure injection, redacted immutable receipts, and acceptance result. Scope must be invalidated or requalified after material changes."
+  },
+  "gates": [
+    {
+      "id": "A01",
+      "retirementTrack": "atlantis",
+      "title": "Installed baseline and SCM/dependency parity",
+      "relatedGapIds": [
+        "FD-G06",
+        "FD-G11"
+      ],
+      "implementation": "partial_draft",
+      "implementationAssessment": "Draft pins repository/base/head/tree digests and flight dependencies; no SCM ingress, installed-baseline importer, affected-project resolver, or repository event qualification exists.",
+      "qualification": "unqualified",
+      "requirementClass": "baseline_parity",
+      "applicability": {
+        "tracks": [
+          "atlantis",
+          "engine"
+        ],
+        "when": "Every project and dependency set whose Atlantis workflow is being retired; engine retirement also retains the applicable delivery baseline."
+      },
+      "ownerBoundary": "scm_ingress_and_project_resolver",
+      "invariant": "Every accepted source event selects the exact authorized projects, dependencies, source revisions, and execution policy recorded in the installed baseline.",
+      "requiredEvidence": [
+        {
+          "caseId": "A01.01",
+          "evidenceType": "installed_baseline",
+          "scenario": "Inventory installed Atlantis version, server/repository configuration, checkout mode, project/workspace mappings, engine/backend versions, custom hooks, approval rules, merge protections and dependency ordering.",
+          "acceptanceResult": "An immutable reviewed inventory maps every used feature to supported behavior, an explicit replacement, or a cutover blocker; no implicit feature loss."
+        },
+        {
+          "caseId": "A01.02",
+          "evidenceType": "security_integration",
+          "scenario": "Deliver a forged webhook, wrong installation/repository binding, replayed or out-of-order valid delivery, stale ref event, changed PR head, and an event whose actor loses permission before admission.",
+          "acceptanceResult": "Authentication and immutable repository binding reject forged/misbound events; trusted API resolution supplies current source and actor facts. Duplicates do not duplicate work, old revisions cannot supersede current ones, and revoked actors cannot dispatch."
+        },
+        {
+          "caseId": "A01.03",
+          "evidenceType": "deterministic_fault",
+          "scenario": "Change a local module used by multiple monorepo projects, rename a project path, and change a transitive multi-repository dependency.",
+          "acceptanceResult": "Every affected project under the declared resolver contract is selected; conservative extra selections are explicit. Dependencies execute in the declared order and unresolved dynamic impact is reported rather than silently omitted."
+        },
+        {
+          "caseId": "A01.04",
+          "evidenceType": "disposable_real_account",
+          "scenario": "Replay representative installed workflows against disposable targets, including a configured custom hook and parallel project failure.",
+          "acceptanceResult": "Observed behavior matches the reviewed baseline or an explicit approved change; no unsupported hook silently executes with broader privileges."
+        }
+      ],
+      "sourceUrls": [
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/plan.ts",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/service.ts",
+        "https://www.runatlantis.io/docs/autoplanning",
+        "https://www.runatlantis.io/docs/repo-level-atlantis-yaml",
+        "https://www.runatlantis.io/docs/server-side-repo-config",
+        "https://www.runatlantis.io/docs/webhook-secrets"
+      ],
+      "evidenceRuns": [],
+      "blockers": []
+    },
+    {
+      "id": "A02",
+      "retirementTrack": "atlantis",
+      "title": "Trusted policy and action/target authorization",
+      "relatedGapIds": [
+        "FD-G03",
+        "FD-G10"
+      ],
+      "implementation": "partial_draft",
+      "implementationAssessment": "Nathan grants, Gatekeeper action checks, workspace-scoped policy mapping and exact proof bindings exist. Trusted environment minimums and finer action/target authorization are not implemented.",
+      "qualification": "unqualified",
+      "requirementClass": "mixed",
+      "applicability": {
+        "tracks": [
+          "atlantis",
+          "engine"
+        ],
+        "when": "Every read, mutation, approval, emergency action, and background dispatch in a claimed retirement scope."
+      },
+      "ownerBoundary": "admission_policy_and_identity",
+      "invariant": "Server-owned policy and current action/physical-target authorization constrain submitted plans; a repository or agent cannot approve its own relaxation of policy.",
+      "requiredEvidence": [
+        {
+          "caseId": "A02.01",
+          "evidenceType": "security_integration",
+          "scenario": "Submit a plan that reduces production checks or quorum, substitutes a permissive policy revision, or changes the runner/adapter while authorized only to propose application changes.",
+          "acceptanceResult": "Server-owned environment policy rejects the relaxation before execution; the denial identifies the governed requirement without disclosing unauthorized evidence."
+        },
+        {
+          "caseId": "A02.02",
+          "evidenceType": "security_integration",
+          "scenario": "Use valid credentials for a different workspace, environment, action, or target; inject actor/issuer/time/receipt fields through UI, HTTP and MCP.",
+          "acceptanceResult": "Every path rejects the request before protected data or credentials are released; actor and time remain server-derived."
+        },
+        {
+          "caseId": "A02.03",
+          "evidenceType": "security_integration",
+          "scenario": "Change actor permissions, reviewer eligibility or trusted policy after clearance creation but before mutation admission.",
+          "acceptanceResult": "The old clearance cannot authorize the changed subject; a fresh authorized decision and applicable reviewers are required."
+        },
+        {
+          "caseId": "A02.04",
+          "evidenceType": "deterministic_fault",
+          "scenario": "Return PDP deny, timeout, malformed response, allow with unfulfilled obligations, stale Verify evidence or a repeated/self reviewer.",
+          "acceptanceResult": "No mutation is admitted; audit records distinguish unavailable evidence from failed checks and policy denial."
+        },
+        {
+          "caseId": "A02.05",
+          "evidenceType": "security_integration",
+          "scenario": "Attempt to use a delegated agent identity as a human approval or cross the registered environment policy boundary through an alias.",
+          "acceptanceResult": "Identity type and approval authority remain explicit; no impersonation or alias-based policy bypass succeeds."
+        }
+      ],
+      "sourceUrls": [
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/apps/delivery/src/auth.ts",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/plan.ts",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/runtime.ts",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/service.ts",
+        "https://www.runatlantis.io/docs/command-requirements",
+        "https://www.runatlantis.io/docs/server-side-repo-config"
+      ],
+      "evidenceRuns": [],
+      "blockers": []
+    },
+    {
+      "id": "A03",
+      "retirementTrack": "atlantis",
+      "title": "Canonical physical ownership and mutation fencing",
+      "relatedGapIds": [
+        "FD-G01",
+        "FD-G10"
+      ],
+      "implementation": "partial_draft",
+      "implementationAssessment": "Workspace-local logical environment locks and executor fencing obligations exist. Canonical physical authority, cross-workspace arbitration and provider-boundary enforcement are missing.",
+      "qualification": "unqualified",
+      "requirementClass": "mixed",
+      "applicability": {
+        "tracks": [
+          "atlantis",
+          "engine"
+        ],
+        "when": "Every physical target that any supported adapter, bridge, runner, manual tool, or background controller can mutate."
+      },
+      "ownerBoundary": "target_authority_and_credential_broker",
+      "invariant": "Only the currently authorized owner can initiate new mutation of a canonical physical target; unresolved older effects prevent unsafe authority handoff.",
+      "requiredEvidence": [
+        {
+          "caseId": "A03.01",
+          "evidenceType": "disposable_real_account",
+          "scenario": "Race two independently named state cells/workspaces against one physical resource through different aliases; also race parent/account-wide and child/resource claims and two creates reserving the same name before an object ID exists.",
+          "acceptanceResult": "All potentially conflicting claims reach one canonical authoritative conflict domain independent of caller-selected IDs; at most one incompatible mutation is admitted. D1 discovery is not the arbiter, and cross-installation shared ownership requires an enforced shared boundary."
+        },
+        {
+          "caseId": "A03.02",
+          "evidenceType": "deterministic_fault",
+          "scenario": "Pause a runner, expire or transfer its lease, then resume it after a new ownership generation exists.",
+          "acceptanceResult": "The old runner cannot obtain new credentials or initiate new mutations; generation checks occur at the actual enforcement boundary."
+        },
+        {
+          "caseId": "A03.03",
+          "evidenceType": "disposable_real_account",
+          "scenario": "Lose the provider response after a request is accepted, then attempt ownership transfer or a new writer.",
+          "acceptanceResult": "Readback resolves or explicitly retains the old uncertainty before handoff; no assumed lease expiry erases an in-flight effect."
+        },
+        {
+          "caseId": "A03.04",
+          "evidenceType": "security_integration",
+          "scenario": "Attempt mutation through an alternate direct credential, legacy controller or unregistered adapter.",
+          "acceptanceResult": "The declared sole-writer boundary rejects or explicitly detects/excludes the path; certification cannot claim fencing if unrestricted competing credentials remain."
+        }
+      ],
+      "sourceUrls": [
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/store.ts",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/types.ts",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/apps/delivery/docs/executor-contract.md",
+        "https://www.runatlantis.io/docs/locking",
+        "https://developer.hashicorp.com/terraform/language/state/locking"
+      ],
+      "evidenceRuns": [],
+      "blockers": []
+    },
+    {
+      "id": "A04",
+      "retirementTrack": "atlantis",
+      "title": "Exact plan and artifact integrity",
+      "relatedGapIds": [
+        "FD-G02",
+        "FD-G03",
+        "FD-G11"
+      ],
+      "implementation": "partial_draft",
+      "implementationAssessment": "Clearance hashes metadata and receipt bodies, and promotion checks exact artifact references. No immutable artifact/plan storage or byte-level verification is supplied.",
+      "qualification": "unqualified",
+      "requirementClass": "mixed",
+      "applicability": {
+        "tracks": [
+          "atlantis",
+          "engine"
+        ],
+        "when": "Every bridge apply, native resource plan, build promotion and deployment artifact in the retirement scope."
+      },
+      "ownerBoundary": "artifact_store_and_plan_admission",
+      "invariant": "Execution uses the exact reviewed bytes and state preconditions; any changed source, configuration, dependency, provider, policy or admitted plan invalidates prior clearance.",
+      "requiredEvidence": [
+        {
+          "caseId": "A04.01",
+          "evidenceType": "security_integration",
+          "scenario": "Alter one byte of a saved plan, deployment archive, manifest, provider binary or dependency lock after review.",
+          "acceptanceResult": "Execution rejects the changed digest before credentials or mutation authority are issued; substituted bytes are never applied."
+        },
+        {
+          "caseId": "A04.02",
+          "evidenceType": "deterministic_fault",
+          "scenario": "Change state lineage/serial, configuration, source revision, provider version or policy after plan approval.",
+          "acceptanceResult": "Admission rejects stale evidence and requires a newly reviewed exact subject; it does not silently re-plan and apply."
+        },
+        {
+          "caseId": "A04.03",
+          "evidenceType": "deterministic_fault",
+          "scenario": "Make an artifact missing, truncated, overwritten or unreadable; race garbage collection against a verified but not yet committed snapshot and an eligible pending upload pin.",
+          "acceptanceResult": "Missing/corrupt bytes block operation; committed and eligible pending references prevent GC. Conditional pointer commit cannot publish a missing snapshot and orphan reclamation waits for authoritative pin resolution."
+        },
+        {
+          "caseId": "A04.04",
+          "evidenceType": "disposable_real_account",
+          "scenario": "Apply a saved bridge plan and compare the emitted provider operation, immutable plan digest and resulting state with the reviewed subject.",
+          "acceptanceResult": "Independently verified artifact digests, trusted runner receipts and resulting state establish the approved execution subject within the qualified trust boundary. Custom workflows are separately qualified; artifact hashing alone does not prove a compromised provider issued only planned calls."
+        }
+      ],
+      "sourceUrls": [
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/runtime.ts",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/types.ts",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/apps/delivery/src/providers.ts",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/apps/delivery/docs/executor-contract.md",
+        "https://www.runatlantis.io/docs/custom-workflows.html#plan-file-integrity",
+        "https://developer.hashicorp.com/terraform/cli/commands/plan",
+        "https://developer.hashicorp.com/terraform/cli/commands/apply"
+      ],
+      "evidenceRuns": [],
+      "blockers": []
+    },
+    {
+      "id": "A05",
+      "retirementTrack": "atlantis",
+      "title": "Isolated runners, credentials, egress and secrecy",
+      "relatedGapIds": [
+        "FD-G02",
+        "FD-G10"
+      ],
+      "implementation": "missing",
+      "implementationAssessment": "The executor contract declares isolation and credential obligations, but no runner, credential broker, egress control or provider mutation implementation is supplied.",
+      "qualification": "unqualified",
+      "requirementClass": "mixed",
+      "applicability": {
+        "tracks": [
+          "atlantis",
+          "engine"
+        ],
+        "when": "Every execution of repository code, engine/provider plugin, build command, deployment tool or customer-network adapter."
+      },
+      "ownerBoundary": "execution_agent_and_credential_broker",
+      "invariant": "Untrusted work cannot read another tenant's secrets or gain broader target authority; secrets and sensitive plans/state do not escape through artifacts, logs, network or reuse.",
+      "requiredEvidence": [
+        {
+          "caseId": "A05.01",
+          "evidenceType": "security_integration",
+          "scenario": "Run hostile PR/build/provider fixtures that read environment variables, neighboring workspaces, process metadata, caches and prior-run files, and issue an unplanned mutation inside the otherwise permitted account/namespace.",
+          "acceptanceResult": "Isolation denies cross-run and cross-tenant access. The profile records enforcement by IAM, gateway, conditional API or trusted executor, and residual provider trust. A claimed exact write boundary that cannot prevent the unplanned operation remains unqualified."
+        },
+        {
+          "caseId": "A05.02",
+          "evidenceType": "security_integration",
+          "scenario": "Attempt secret exfiltration through DNS/HTTP, logs, error messages, generated artifacts and the MCP result body.",
+          "acceptanceResult": "Declared egress restrictions and output controls prevent prohibited disclosure; scans inspect retained outputs without storing the secret in evidence."
+        },
+        {
+          "caseId": "A05.03",
+          "evidenceType": "disposable_real_account",
+          "scenario": "Issue credentials for one account/environment/action, then use them on a different target and after expiry/revocation.",
+          "acceptanceResult": "Wrong-target and expired grants fail at the qualified enforcement boundary; the broker stops new grants on revocation. Provider revocation propagation and previously issued requests are observed/held according to the declared limit, with each grant attributable to one operation."
+        },
+        {
+          "caseId": "A05.04",
+          "evidenceType": "deterministic_fault",
+          "scenario": "Crash or recycle a runner after credential acquisition and before cleanup, then allocate the same worker capacity to another tenant.",
+          "acceptanceResult": "No reusable secret or sensitive filesystem residue survives; uncertain operations retain durable identity for reconciliation."
+        }
+      ],
+      "sourceUrls": [
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/apps/delivery/docs/executor-contract.md",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/apps/delivery/src/providers.ts",
+        "https://www.runatlantis.io/docs/security.html",
+        "https://developer.hashicorp.com/terraform/language/manage-sensitive-data"
+      ],
+      "evidenceRuns": [],
+      "blockers": []
+    },
+    {
+      "id": "A06",
+      "retirementTrack": "atlantis",
+      "title": "Locks, global stop and revocation",
+      "relatedGapIds": [
+        "FD-G01",
+        "FD-G04",
+        "FD-G10"
+      ],
+      "implementation": "partial_draft",
+      "implementationAssessment": "Logical locks, per-flight hold/cancel and short-lived dispatch authorization exist. There is no fleet stop, target quarantine or fully enforced in-flight revocation boundary.",
+      "qualification": "unqualified",
+      "requirementClass": "mixed",
+      "applicability": {
+        "tracks": [
+          "atlantis",
+          "engine"
+        ],
+        "when": "Every scope advertised as pausable, revocable or protected by locks, including production emergency operations."
+      },
+      "ownerBoundary": "operations_control_and_target_authority",
+      "invariant": "Stops and revocations prevent new effects at the declared boundary while preserving observation and recovery of effects already in flight.",
+      "requiredEvidence": [
+        {
+          "caseId": "A06.01",
+          "evidenceType": "security_integration",
+          "scenario": "Activate workspace/account/global stop after approval but before runner claim or credential issuance.",
+          "acceptanceResult": "New mutations in the stopped scope are rejected; reads, audit delivery and allowed recovery remain available."
+        },
+        {
+          "caseId": "A06.02",
+          "evidenceType": "disposable_real_account",
+          "scenario": "Revoke actor or runner authority while a provider request is already in flight.",
+          "acceptanceResult": "No new authorized writes begin after the enforcement point; the accepted request remains visible until readback determines its outcome."
+        },
+        {
+          "caseId": "A06.03",
+          "evidenceType": "deterministic_fault",
+          "scenario": "Attempt forced unlock with an active or uncertain owner, and attempt unlock from the wrong workspace or with an old lock identity.",
+          "acceptanceResult": "Unlock is denied unless an explicit protected recovery procedure establishes safe ownership transfer; lock expiry alone cannot erase uncertainty."
+        },
+        {
+          "caseId": "A06.04",
+          "evidenceType": "restore_drill",
+          "scenario": "Restore coordinator data from before an incident stop or credential revocation.",
+          "acceptanceResult": "Independent stop/revocation state prevents stale restored work from regaining authority; operator action and reconciliation are audited."
+        }
+      ],
+      "sourceUrls": [
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/runtime.ts",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/store.ts",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/apps/delivery/src/objects.ts",
+        "https://www.runatlantis.io/docs/locking",
+        "https://developer.hashicorp.com/terraform/cli/commands/force-unlock"
+      ],
+      "evidenceRuns": [],
+      "blockers": []
+    },
+    {
+      "id": "A07",
+      "retirementTrack": "atlantis",
+      "title": "Durable effects, uncertain outcomes and cancellation",
+      "relatedGapIds": [
+        "FD-G01",
+        "FD-G04"
+      ],
+      "implementation": "partial_draft",
+      "implementationAssessment": "Durable intent/claim, controller POST-once then GET-readback behavior, unknown holds and confirmed no-effect retries exist; real executor guarantees and cancellation behavior are unqualified.",
+      "qualification": "unqualified",
+      "requirementClass": "mixed",
+      "applicability": {
+        "tracks": [
+          "atlantis",
+          "engine"
+        ],
+        "when": "Every provider operation whose response may be lost, delayed, retried, cancelled or recovered after restart."
+      },
+      "ownerBoundary": "operation_journal_and_executor",
+      "invariant": "An accepted operation retains stable identity and honest outcome; uncertainty never becomes permission for a blind duplicate mutation.",
+      "requiredEvidence": [
+        {
+          "caseId": "A07.01",
+          "evidenceType": "deterministic_fault",
+          "scenario": "Crash before claim, after claim, after provider acceptance and before response persistence; replay the same command at each point.",
+          "acceptanceResult": "Intent and idempotency survive; the controller/executor reconcile the same operation identity and do not blindly duplicate creates or applies."
+        },
+        {
+          "caseId": "A07.02",
+          "evidenceType": "disposable_real_account",
+          "scenario": "Drop a successful provider response and force readback to be temporarily unavailable or eventually consistent.",
+          "acceptanceResult": "Status remains unknown/held until sufficient observation exists; the UI and MCP do not report success or safe retry prematurely."
+        },
+        {
+          "caseId": "A07.03",
+          "evidenceType": "deterministic_fault",
+          "scenario": "Cancel before dispatch, during an accepted operation and after partial completion.",
+          "acceptanceResult": "Unstarted work is prevented; in-flight and completed effects remain tracked; cancellation never falsely promises undo."
+        },
+        {
+          "caseId": "A07.04",
+          "evidenceType": "security_integration",
+          "scenario": "Submit a receipt for the wrong operation, subject digest, workspace, attempt, adapter revision or environment epoch.",
+          "acceptanceResult": "The receipt is rejected without mutating authoritative state or releasing ownership."
+        }
+      ],
+      "sourceUrls": [
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/store.ts",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/runtime.ts",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/apps/delivery/src/objects.ts",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/apps/delivery/docs/executor-contract.md",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/apps/delivery/test/worker.integration.ts",
+        "https://developer.hashicorp.com/terraform/cli/commands/apply"
+      ],
+      "evidenceRuns": [],
+      "blockers": []
+    },
+    {
+      "id": "A08",
+      "retirementTrack": "atlantis",
+      "title": "Backend state persistence failure and emergency capture",
+      "relatedGapIds": [
+        "FD-G03",
+        "FD-G04",
+        "FD-G10"
+      ],
+      "implementation": "missing",
+      "implementationAssessment": "The draft persists flight intent but provides no Terraform/OpenTofu backend integration, emergency state capture, or native resource-state persistence recovery.",
+      "qualification": "unqualified",
+      "requirementClass": "baseline_parity",
+      "applicability": {
+        "tracks": [
+          "atlantis",
+          "engine"
+        ],
+        "when": "Every engine/backend combination and native state store capable of producing effects before the next state checkpoint is durable."
+      },
+      "ownerBoundary": "state_gateway_and_execution_agent",
+      "invariant": "Successful or partial provider effects cannot become untracked because state persistence fails; emergency state is protected, attributable and recoverable before another apply.",
+      "requiredEvidence": [
+        {
+          "caseId": "A08.01",
+          "evidenceType": "disposable_real_account",
+          "scenario": "Let a provider create/update succeed, then deny or time out the configured state backend write.",
+          "acceptanceResult": "The run is not reported fully successful; complete recoverable state and resource identities are captured securely and ownership remains held."
+        },
+        {
+          "caseId": "A08.02",
+          "evidenceType": "deterministic_fault",
+          "scenario": "Crash the runner after emergency state capture but before reporting its location to the controller.",
+          "acceptanceResult": "The capture is discoverable by stable operation identity and digest after restart; it is not stranded only on ephemeral disk."
+        },
+        {
+          "caseId": "A08.03",
+          "evidenceType": "security_integration",
+          "scenario": "Attempt to read or publish an emergency state file through ordinary logs, UI links, artifacts or another workspace.",
+          "acceptanceResult": "Sensitive state remains encrypted and access-controlled; a redacted diagnostic reference is sufficient for normal operators."
+        },
+        {
+          "caseId": "A08.04",
+          "evidenceType": "restore_drill",
+          "scenario": "Reconcile the backend with an emergency state checkpoint while a stale state upload is retried.",
+          "acceptanceResult": "Lineage/serial and operation ownership prevent overwrite by stale state; resumed execution uses the reconciled authoritative snapshot."
+        }
+      ],
+      "sourceUrls": [
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/store.ts",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/apps/delivery/docs/executor-contract.md",
+        "https://developer.hashicorp.com/terraform/language/backend",
+        "https://developer.hashicorp.com/terraform/cli/commands/state/push"
+      ],
+      "evidenceRuns": [],
+      "blockers": []
+    },
+    {
+      "id": "A09",
+      "retirementTrack": "atlantis",
+      "title": "Effectful recovery and desired-state rollback",
+      "relatedGapIds": [
+        "FD-G04",
+        "FD-G07",
+        "FD-G08"
+      ],
+      "implementation": "modeled_only",
+      "implementationAssessment": "The prototype models separately authorized recovery. The draft holds effectful failures but supplies no recovery primitive or desired-state rollback controller.",
+      "qualification": "unqualified",
+      "requirementClass": "mixed",
+      "applicability": {
+        "tracks": [
+          "atlantis",
+          "engine"
+        ],
+        "when": "Every supported effectful failure; desired-state and traffic recovery requirements apply when those controllers are included in the claimed deployment path."
+      },
+      "ownerBoundary": "recovery_planner_and_target_reconciler",
+      "invariant": "Recovery is a newly admitted operation based on observed residual state; restoration cannot be undone by a competing desired-state controller or an incompatible data rollback.",
+      "requiredEvidence": [
+        {
+          "caseId": "A09.01",
+          "evidenceType": "disposable_real_account",
+          "scenario": "Fail after several resources change, retain created identities, and request recovery without editing control-plane database rows.",
+          "acceptanceResult": "A separately authorized forward repair or compensation converges from observed state; original failure and residual effects remain auditable."
+        },
+        {
+          "caseId": "A09.02",
+          "evidenceType": "disposable_real_account",
+          "scenario": "Restore the previous release while an automated reconciler still considers the failed candidate desired.",
+          "acceptanceResult": "The recovery decision updates or pins authoritative desired state; the failed candidate is not automatically reinstalled."
+        },
+        {
+          "caseId": "A09.03",
+          "evidenceType": "deterministic_fault",
+          "scenario": "Attempt application rollback after a backward-incompatible schema/data change or after the retained baseline has expired.",
+          "acceptanceResult": "Rollback is blocked or an explicitly compatible repair is selected; the system does not infer database reversibility from application versions."
+        },
+        {
+          "caseId": "A09.04",
+          "evidenceType": "disposable_real_account",
+          "scenario": "Lose the response from recovery, interrupt it halfway, then retry the user command.",
+          "acceptanceResult": "Recovery retains its own operation identity and reconciles progress; ownership is released only after observed completion or an explicit audited transfer."
+        }
+      ],
+      "sourceUrls": [
+        "https://github.com/gmackie/flightdeck/blob/d0184d4c36ded0e426714ed8bb8d67f8a2e76636/docs/prototypes/flightdeck/docs/control-store-contract.md",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/runtime.ts",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/apps/delivery/src/objects.ts",
+        "https://developer.hashicorp.com/terraform/cli/commands/apply",
+        "https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/",
+        "https://argoproj.github.io/argo-rollouts/features/analysis/"
+      ],
+      "evidenceRuns": [],
+      "blockers": []
+    },
+    {
+      "id": "A10",
+      "retirementTrack": "atlantis",
+      "title": "Evidence, supply chain and ADLC provenance",
+      "relatedGapIds": [
+        "FD-G02",
+        "FD-G03",
+        "FD-G11"
+      ],
+      "implementation": "partial_draft",
+      "implementationAssessment": "Exact source/specification/artifact references and Verify/OpenApproval proof resolution exist. Authoritative specification acceptance, end-to-end build provenance and supply-chain qualification are missing.",
+      "qualification": "unqualified",
+      "requirementClass": "mixed",
+      "applicability": {
+        "tracks": [
+          "atlantis",
+          "engine"
+        ],
+        "when": "Every claimed approved build/deployment; additional ADLC/specification and supply-chain requirements apply to the advertised ecosystem integration."
+      },
+      "ownerBoundary": "evidence_resolver_and_artifact_registry",
+      "invariant": "Evidence identifies the exact source, accepted specification, build recipe, dependencies, artifact, policy and actor/delegation chain that produced the admitted change.",
+      "requiredEvidence": [
+        {
+          "caseId": "A10.01",
+          "evidenceType": "security_integration",
+          "scenario": "Replace an artifact with a same-name different digest, forge a provenance reference, or use a build from a different source tree.",
+          "acceptanceResult": "Integrity, trusted-producer and exact-subject checks reject the substitution before deployment; a digest alone is not treated as a signature."
+        },
+        {
+          "caseId": "A10.02",
+          "evidenceType": "deterministic_fault",
+          "scenario": "Supersede the accepted specification, source candidate or required verification policy after checks have passed.",
+          "acceptanceResult": "The evidence chain becomes stale for the new subject; promotion requires re-evaluation under explicitly governed freshness rules."
+        },
+        {
+          "caseId": "A10.03",
+          "evidenceType": "security_integration",
+          "scenario": "Submit a passing check from another artifact/workspace, an expired approval, an unauthorized reviewer or fabricated agent evidence.",
+          "acceptanceResult": "The resolver rejects it using current authority and exact subject identity; model-generated assertions cannot become trusted evidence."
+        },
+        {
+          "caseId": "A10.04",
+          "evidenceType": "disposable_real_account",
+          "scenario": "Build once from declared monorepo/multi-repository inputs, promote through several targets, then reconstruct the release record from retained evidence.",
+          "acceptanceResult": "The same immutable artifact is attributable to all declared inputs and policy decisions; rebuilds cannot silently stand in for promotion."
+        }
+      ],
+      "sourceUrls": [
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/types.ts",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/runtime.ts",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/service.ts",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/apps/delivery/src/providers.ts",
+        "https://slsa.dev/spec/v1.2/provenance",
+        "https://www.runatlantis.io/docs/command-requirements"
+      ],
+      "evidenceRuns": [],
+      "blockers": []
+    },
+    {
+      "id": "A11",
+      "retirementTrack": "atlantis",
+      "title": "Fair scheduling, bounded records and independent events",
+      "relatedGapIds": [
+        "FD-G05",
+        "FD-G12"
+      ],
+      "implementation": "partial_draft",
+      "implementationAssessment": "Transactional outbox and replay exist. The oldest-20 sequential operation pump can starve later operations; bounded history, independent event delivery and fleet subscriptions are missing.",
+      "qualification": "unqualified",
+      "requirementClass": "mixed",
+      "applicability": {
+        "tracks": [
+          "atlantis",
+          "engine"
+        ],
+        "when": "Every claimed fleet/workspace capacity and reconnect/retention window; baseline throughput requirements must be inventoried and measured."
+      },
+      "ownerBoundary": "scheduler_outbox_and_realtime_gateway",
+      "invariant": "Unresolved operations cannot indefinitely starve independent work or audit delivery, and retained records remain within explicit limits without hiding authoritative outcomes.",
+      "requiredEvidence": [
+        {
+          "caseId": "A11.01",
+          "evidenceType": "deterministic_fault",
+          "scenario": "Keep the oldest twenty operations permanently unknown or slow, then enqueue an independent twenty-first operation.",
+          "acceptanceResult": "Later eligible work and audit events proceed within a declared measured bound; no starvation caused by fixed oldest-first selection."
+        },
+        {
+          "caseId": "A11.02",
+          "evidenceType": "deterministic_fault",
+          "scenario": "Make the executor slow while the event sink is healthy, then make the event sink unavailable while execution is healthy.",
+          "acceptanceResult": "Execution reconciliation and outbox delivery make independent bounded progress; retries do not duplicate user actions."
+        },
+        {
+          "caseId": "A11.03",
+          "evidenceType": "deterministic_fault",
+          "scenario": "Generate long-lived flights, repeated retries and large histories beyond normal retention thresholds.",
+          "acceptanceResult": "State size, command receipts, logs and event retention remain bounded under explicit policy; required audit and pending-operation references remain recoverable."
+        },
+        {
+          "caseId": "A11.04",
+          "evidenceType": "protocol_conformance",
+          "scenario": "Reconnect UI/MCP after lost, duplicate and out-of-order events; expire the replay window or revoke subscription access.",
+          "acceptanceResult": "Consumers deduplicate by identity, recover from a snapshot plus watermark when needed, and stop unauthorized delivery without inventing intermediate success."
+        }
+      ],
+      "sourceUrls": [
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/store.ts",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/apps/delivery/src/objects.ts",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/apps/delivery/src/mcp.ts",
+        "https://developers.cloudflare.com/durable-objects/platform/limits/",
+        "https://modelcontextprotocol.io/specification/2026-07-28"
+      ],
+      "evidenceRuns": [],
+      "blockers": []
+    },
+    {
+      "id": "A12",
+      "retirementTrack": "atlantis",
+      "title": "Import, forget, destroy, unlock and state administration",
+      "relatedGapIds": [
+        "FD-G03",
+        "FD-G07",
+        "FD-G10"
+      ],
+      "implementation": "missing",
+      "implementationAssessment": "The delivery domain has no protected resource-state administration API; these operations are neither qualified native features nor a supplied bridge workflow.",
+      "qualification": "unqualified",
+      "requirementClass": "mixed",
+      "applicability": {
+        "tracks": [
+          "atlantis",
+          "engine"
+        ],
+        "when": "Every administrative command available in the installed baseline or exposed by Flightdeck, including bypass and emergency paths."
+      },
+      "ownerBoundary": "state_administration_and_emergency_access",
+      "invariant": "State administration is a distinct authorized, auditable operation whose semantics cannot be confused with provider deletion or ordinary deployment.",
+      "requiredEvidence": [
+        {
+          "caseId": "A12.01",
+          "evidenceType": "security_integration",
+          "scenario": "Attempt import, state push/replace, forget/detach, destroy or force-unlock using a deploy-only identity.",
+          "acceptanceResult": "Each action requires its explicit scope and exact target; generic deployment permission cannot authorize state surgery."
+        },
+        {
+          "caseId": "A12.02",
+          "evidenceType": "disposable_real_account",
+          "scenario": "Detach a resource, destroy a resource, and import an existing resource through separately reviewed commands.",
+          "acceptanceResult": "Observed outcomes distinguish relinquishing management, deleting infrastructure and adopting identity; no command silently substitutes one for another."
+        },
+        {
+          "caseId": "A12.03",
+          "evidenceType": "deterministic_fault",
+          "scenario": "Use a stale state snapshot, wrong lineage/serial or old ownership token during state push or unlock.",
+          "acceptanceResult": "The operation is rejected until current authoritative state and ownership are reconciled."
+        },
+        {
+          "caseId": "A12.04",
+          "evidenceType": "restore_drill",
+          "scenario": "Perform the declared emergency procedure when normal identity/policy services are unavailable.",
+          "acceptanceResult": "Independent emergency access remains narrowly bounded, recorded and reviewed; it does not provide an unlogged general-purpose bypass."
+        }
+      ],
+      "sourceUrls": [
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/types.ts",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/service.ts",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/apps/delivery/docs/executor-contract.md",
+        "https://developer.hashicorp.com/terraform/cli/commands/state",
+        "https://developer.hashicorp.com/terraform/cli/commands/force-unlock",
+        "https://developer.hashicorp.com/terraform/cli/commands/import"
+      ],
+      "evidenceRuns": [],
+      "blockers": []
+    },
+    {
+      "id": "A13",
+      "retirementTrack": "atlantis",
+      "title": "UI/MCP authorization, parity and protocol compatibility",
+      "relatedGapIds": [
+        "FD-G10",
+        "FD-G12"
+      ],
+      "implementation": "partial_draft",
+      "implementationAssessment": "HTTP and eleven MCP tools share DeliveryService. Delivery tests use protocol 2025-11-25 with SDK 2.4.0; 2026-07-28 delivery conformance, Tasks/subscriptions and generic-client dual-token onboarding are unqualified.",
+      "qualification": "unqualified",
+      "requirementClass": "flightdeck_extension",
+      "applicability": {
+        "tracks": [
+          "atlantis",
+          "engine"
+        ],
+        "when": "Every advertised UI/HTTP/MCP action and supported client/protocol pair. Optional Tasks or subscriptions apply only when negotiated and advertised."
+      },
+      "ownerBoundary": "delivery_api_mcp_and_operations_ui",
+      "invariant": "All interfaces enforce the same authority, exact subject and idempotency; protocol compatibility and task cancellation semantics are explicit and tested.",
+      "requiredEvidence": [
+        {
+          "caseId": "A13.01",
+          "evidenceType": "protocol_conformance",
+          "scenario": "Run supported official clients against the declared current protocol and any supported legacy mode; probe unsupported versions and extension methods.",
+          "acceptanceResult": "Compatibility matches a published matrix; unsupported methods/versions fail clearly and extensions are not falsely advertised."
+        },
+        {
+          "caseId": "A13.02",
+          "evidenceType": "security_integration",
+          "scenario": "Perform the same allowed and denied action through mobile UI, desktop UI, HTTP and MCP; submit fabricated actors/evidence or omit the required independent grant.",
+          "acceptanceResult": "Every surface reaches the same server-derived authorization and command checks; custom dual-token requirements are documented or replaced with a qualified onboarding flow."
+        },
+        {
+          "caseId": "A13.03",
+          "evidenceType": "protocol_conformance",
+          "scenario": "Disconnect after submitting a command, reconnect and repeat it with the same or a conflicting idempotency key.",
+          "acceptanceResult": "The original durable operation can be resumed without duplicate mutation; conflicting reuse is rejected with actionable diagnostics."
+        },
+        {
+          "caseId": "A13.04",
+          "evidenceType": "protocol_conformance",
+          "scenario": "When Tasks is enabled, negotiate io.modelcontextprotocol/tasks and exercise tasks/get, tasks/update and tasks/cancel; cancel after provider acceptance.",
+          "acceptanceResult": "Task status and final result remain tied to the Flightdeck operation; task cancellation does not imply rollback of provider effects."
+        },
+        {
+          "caseId": "A13.05",
+          "evidenceType": "security_integration",
+          "scenario": "Revoke access while streaming events/logs or while an MCP client polls a long-running operation.",
+          "acceptanceResult": "No further unauthorized data is disclosed; the operation's safe observation/recovery continues under server authority."
+        }
+      ],
+      "sourceUrls": [
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/apps/delivery/src/mcp.ts",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/apps/delivery/test/protocols.test.ts",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/apps/delivery/src/auth.ts",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/service.ts",
+        "https://modelcontextprotocol.io/specification/2026-07-28",
+        "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks"
+      ],
+      "evidenceRuns": [],
+      "blockers": []
+    },
+    {
+      "id": "A14",
+      "retirementTrack": "atlantis",
+      "title": "Production rollout telemetry and freshness gates",
+      "relatedGapIds": [
+        "FD-G08"
+      ],
+      "implementation": "modeled_only",
+      "implementationAssessment": "The prototype depicts active rollouts, metrics and recovery. The draft has an observe leg kind but no production metric analyzer, traffic controller or Dataflare health-gate implementation.",
+      "qualification": "unqualified",
+      "requirementClass": "flightdeck_extension",
+      "applicability": {
+        "tracks": [
+          "atlantis",
+          "engine"
+        ],
+        "when": "Required when claiming health-gated, blue/green, canary, regional or automated rollback delivery. This is not a historical Atlantis guarantee."
+      },
+      "ownerBoundary": "rollout_controller_and_telemetry_evaluator",
+      "invariant": "Only fresh, correctly scoped and sufficiently covered candidate/control measurements can authorize rollout expansion; unknown or stale telemetry cannot become a pass.",
+      "requiredEvidence": [
+        {
+          "caseId": "A14.01",
+          "evidenceType": "disposable_real_account",
+          "scenario": "Shift declared traffic to a candidate and compare configured weights with provider/readback and observed request attribution.",
+          "acceptanceResult": "Gate calculations use the actual candidate/control cohorts and observed traffic; configured intent alone cannot establish exposure."
+        },
+        {
+          "caseId": "A14.02",
+          "evidenceType": "deterministic_fault",
+          "scenario": "Return missing, stale, NaN, low-volume or low-coverage measurements and delayed ingestion for a candidate.",
+          "acceptanceResult": "The gate returns explicit insufficient evidence/hold or policy-defined failure; it never defaults to pass."
+        },
+        {
+          "caseId": "A14.03",
+          "evidenceType": "disposable_real_account",
+          "scenario": "Inject a candidate regression in error rate/latency/business checks while controls remain healthy.",
+          "acceptanceResult": "The declared metric policy stops expansion and triggers only the authorized recovery action with linked Dataflare/Verify evidence."
+        },
+        {
+          "caseId": "A14.04",
+          "evidenceType": "deterministic_fault",
+          "scenario": "Reuse healthy samples from an older deployment generation, switch metric selectors, or alter the analysis window after approval.",
+          "acceptanceResult": "Evidence identity changes invalidate the gate; old-generation health cannot approve the new candidate."
+        },
+        {
+          "caseId": "A14.05",
+          "evidenceType": "disposable_real_account",
+          "scenario": "Complete rollback while an incident pin exists and another candidate waits, then restore telemetry.",
+          "acceptanceResult": "Fresh post-recovery observation proves restoration; incident pins persist and queued candidates cannot silently resume expansion."
+        }
+      ],
+      "sourceUrls": [
+        "https://github.com/gmackie/flightdeck/blob/d0184d4c36ded0e426714ed8bb8d67f8a2e76636/docs/prototypes/flightdeck/docs/control-store-contract.md",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/types.ts",
+        "https://argoproj.github.io/argo-rollouts/features/analysis/",
+        "https://developers.cloudflare.com/workers/versions-and-deployments/gradual-deployments/"
+      ],
+      "evidenceRuns": [],
+      "blockers": []
+    },
+    {
+      "id": "A15",
+      "retirementTrack": "atlantis",
+      "title": "Customer install, upgrade, restore and audit retention",
+      "relatedGapIds": [
+        "FD-G10",
+        "FD-G12"
+      ],
+      "implementation": "missing",
+      "implementationAssessment": "Draft Wrangler bindings and encrypted session records exist, but no customer installer, upgrade/restore qualification, protected audit retention or complete disaster-recovery workflow is supplied.",
+      "qualification": "unqualified",
+      "requirementClass": "mixed",
+      "applicability": {
+        "tracks": [
+          "atlantis",
+          "engine"
+        ],
+        "when": "Every customer Cloudflare account topology, upgrade path, retention policy and recovery objective advertised as supported."
+      },
+      "ownerBoundary": "customer_installer_and_recovery_operations",
+      "invariant": "Installation grants only declared authority; upgrades and restores preserve protected resources, pending outcomes, ownership generations and independently retained audit.",
+      "requiredEvidence": [
+        {
+          "caseId": "A15.01",
+          "evidenceType": "disposable_real_account",
+          "scenario": "Install into a minimally privileged disposable account and into an account with missing scopes, conflicting names or existing protected resources.",
+          "acceptanceResult": "Preflight reports exact blockers; no broad privilege escalation or accidental adoption/deletion occurs, and the resulting resource inventory is attributable."
+        },
+        {
+          "caseId": "A15.02",
+          "evidenceType": "restore_drill",
+          "scenario": "Upgrade schema/code with running and unknown operations, interrupt installation, and exercise failed upgrade, supported rollback and separately authenticated control-plane recovery.",
+          "acceptanceResult": "Versioned release and migration contracts preserve operation identity and authority; unsupported downgrade is denied. A broken control plane is not its sole repair authority, and bootstrap/recovery privilege is narrow and audited."
+        },
+        {
+          "caseId": "A15.03",
+          "evidenceType": "restore_drill",
+          "scenario": "Restore an older DO/state/artifact checkpoint after later provider mutations and credential revocations.",
+          "acceptanceResult": "Restore begins quarantined. A non-restored authority recognizes a new installation generation, or prior writer credentials are quiesced/revoked and in-flight effects reconciled before admission. Incrementing an epoch in the restored database cannot authorize stale intent replay."
+        },
+        {
+          "caseId": "A15.04",
+          "evidenceType": "security_integration",
+          "scenario": "Attempt to delete or alter audit/evidence before retention expiry using application/runner credentials, alter bucket-lock policy through the same identity, and exercise declared tenant export/deletion and key recovery procedures.",
+          "acceptanceResult": "Retention changes require an independently governed administrative boundary; ordinary app/runner credentials cannot disable protection. Access and authorized deletion are explicit and auditable. Mutable bucket-lock configuration alone is not claimed to protect against every account administrator."
+        },
+        {
+          "caseId": "A15.05",
+          "evidenceType": "disposable_real_account",
+          "scenario": "Uninstall with retained databases, buckets, keys and partially cleaned preview resources.",
+          "acceptanceResult": "Protected resources and residuals are reported precisely; uninstall cannot claim completion while tracked destructive work remains unresolved."
+        }
+      ],
+      "sourceUrls": [
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/apps/delivery/wrangler.jsonc",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/apps/delivery/src/objects.ts",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/apps/delivery/docs/executor-contract.md",
+        "https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/",
+        "https://developers.cloudflare.com/r2/buckets/object-lifecycles/",
+        "https://developers.cloudflare.com/r2/buckets/bucket-locks/"
+      ],
+      "evidenceRuns": [],
+      "blockers": []
+    },
+    {
+      "id": "A16",
+      "retirementTrack": "atlantis",
+      "title": "Per-target single-writer migration and certification",
+      "relatedGapIds": [
+        "FD-G01",
+        "FD-G03",
+        "FD-G07",
+        "FD-G10"
+      ],
+      "implementation": "missing",
+      "implementationAssessment": "There is no migration controller, ownership transfer certificate or qualified cutover from an installed Atlantis/engine deployment.",
+      "qualification": "unqualified",
+      "requirementClass": "mixed",
+      "applicability": {
+        "tracks": [
+          "atlantis",
+          "engine"
+        ],
+        "when": "Every individual project, state scope and canonical physical target being moved off Atlantis or an existing engine."
+      },
+      "ownerBoundary": "migration_coordinator_and_qualification_registry",
+      "invariant": "Cutover transfers exactly one writer for an explicitly certified scope; rollback never leaves two controllers owning the same physical resource.",
+      "requiredEvidence": [
+        {
+          "caseId": "A16.01",
+          "evidenceType": "installed_baseline",
+          "scenario": "Create a retirement inventory listing project, physical targets, engine/provider/backend versions, workflows, exclusions, remaining bridge ownership and every state location, including unexplained or orphaned state.",
+          "acceptanceResult": "The certificate covers only inventoried combinations and applicable gates. No unexplained active writers/state locations remain; restricted quarantine and explicit ownership/retention disposition preserve unresolved state. Deleting unexplained state cannot manufacture inventory closure."
+        },
+        {
+          "caseId": "A16.02",
+          "evidenceType": "disposable_real_account",
+          "scenario": "Run read-only shadow comparison, freeze new legacy writes, reconcile pending operations and transfer one target to Flightdeck.",
+          "acceptanceResult": "No unexpected resource changes occur during adoption; the old writer cannot mutate after transfer and the new owner has complete current state."
+        },
+        {
+          "caseId": "A16.03",
+          "evidenceType": "restore_drill",
+          "scenario": "Abort cutover before transfer and after transfer, including when an operation outcome is unknown.",
+          "acceptanceResult": "Ownership remains singular throughout; rollback follows an observed, authorized transfer and does not reactivate both writers."
+        },
+        {
+          "caseId": "A16.04",
+          "evidenceType": "security_integration",
+          "scenario": "Change adapter/provider/engine version, state backend, policy or target ownership after certification.",
+          "acceptanceResult": "Material scope changes invalidate or require review of qualification; a stale certificate cannot authorize broader deployment."
+        }
+      ],
+      "sourceUrls": [
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/store.ts",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/apps/delivery/docs/executor-contract.md",
+        "https://github.com/gmackie/flightdeck/blob/d0184d4c36ded0e426714ed8bb8d67f8a2e76636/docs/plans/2026-12-06-flightdeck-replacement-gap-analysis.md",
+        "https://www.runatlantis.io/docs/locking",
+        "https://developer.hashicorp.com/terraform/language/state"
+      ],
+      "evidenceRuns": [],
+      "blockers": []
+    },
+    {
+      "id": "E01",
+      "retirementTrack": "engine",
+      "title": "Typed resource IR, null, unknown and sensitive values",
+      "relatedGapIds": [
+        "FD-G03",
+        "FD-G07"
+      ],
+      "implementation": "missing",
+      "implementationAssessment": "Delivery types represent flights and artifact references; no native resource IR or evaluator distinguishes unknown, null, absent and sensitive resource values.",
+      "qualification": "unqualified",
+      "requirementClass": "baseline_parity",
+      "applicability": {
+        "tracks": [
+          "engine"
+        ],
+        "when": "Every resource schema and input language admitted to native engine execution; complete HCL compatibility is required only if advertised."
+      },
+      "ownerBoundary": "resource_ir_and_evaluator",
+      "invariant": "Resource evaluation preserves schema types and value-state distinctions without materializing unknowns or exposing sensitive values as ordinary data.",
+      "requiredEvidence": [
+        {
+          "caseId": "E01.01",
+          "evidenceType": "protocol_conformance",
+          "scenario": "Evaluate nested collections containing absent, null, known and unknown values under provider schemas with optional/computed attributes.",
+          "acceptanceResult": "Known non-null, null and typed unknown states follow provider-schema semantics; absence is normalized only as specified by the frontend/schema. Default/computation provenance and sensitivity remain separate metadata. Unknowns do not become invented zero/empty/null values, and provider-compatible final resource state has no unknown values."
+        },
+        {
+          "caseId": "E01.02",
+          "evidenceType": "security_integration",
+          "scenario": "Propagate a sensitive value through expressions, outputs, diffs, logs, UI, MCP and serialized plan/state.",
+          "acceptanceResult": "Sensitivity metadata survives transformations and outputs enforce the declared access/redaction policy; serialization does not accidentally leak secrets."
+        },
+        {
+          "caseId": "E01.03",
+          "evidenceType": "protocol_conformance",
+          "scenario": "Evaluate a dependency whose output becomes known only after apply, including a nested collection key or cardinality that cannot yet be determined.",
+          "acceptanceResult": "The engine represents or rejects the uncertainty explicitly under documented semantics; it does not invent resource addresses or apply an incomplete plan."
+        },
+        {
+          "caseId": "E01.04",
+          "evidenceType": "deterministic_fault",
+          "scenario": "Submit a malformed type, unsupported expression/schema feature or nondeterministic input during plan reconstruction.",
+          "acceptanceResult": "Admission fails with a bounded diagnostic before provider mutation; identical declared inputs produce the same canonical IR identity."
+        }
+      ],
+      "sourceUrls": [
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/types.ts",
+        "https://github.com/gmackie/flightdeck/blob/d0184d4c36ded0e426714ed8bb8d67f8a2e76636/docs/plans/2026-12-06-flightdeck-replacement-gap-analysis.md",
+        "https://developer.hashicorp.com/terraform/plugin/framework/handling-data/types",
+        "https://developer.hashicorp.com/terraform/language/expressions/types",
+        "https://developer.hashicorp.com/terraform/language/manage-sensitive-data"
+      ],
+      "evidenceRuns": [],
+      "blockers": []
+    },
+    {
+      "id": "E02",
+      "retirementTrack": "engine",
+      "title": "Provider plan refinement and consistency",
+      "relatedGapIds": [
+        "FD-G03",
+        "FD-G07"
+      ],
+      "implementation": "missing",
+      "implementationAssessment": "No native provider planning/refinement implementation exists; FlightPlan is a stage DAG, not a provider resource change plan.",
+      "qualification": "unqualified",
+      "requirementClass": "baseline_parity",
+      "applicability": {
+        "tracks": [
+          "engine"
+        ],
+        "when": "Every resource/provider protocol combination for which native planning or Terraform-provider compatibility is claimed."
+      },
+      "ownerBoundary": "resource_planner_and_provider_bridge",
+      "invariant": "Planning honors provider schema/default/refinement/replacement semantics, and apply results cannot silently violate the approved known values.",
+      "requiredEvidence": [
+        {
+          "caseId": "E02.01",
+          "evidenceType": "protocol_conformance",
+          "scenario": "Exercise computed defaults, plan modifiers, replacement requirements and unknown refinement with the exact supported provider version.",
+          "acceptanceResult": "The planned result matches declared provider semantics and replacement decisions; provider-private plan data is retained."
+        },
+        {
+          "caseId": "E02.02",
+          "evidenceType": "protocol_conformance",
+          "scenario": "Have a provider change a previously known planned value unexpectedly during apply.",
+          "acceptanceResult": "The engine rejects or reports the inconsistency as an effectful failure while preserving observed identities/state; it does not rewrite approved intent silently."
+        },
+        {
+          "caseId": "E02.03",
+          "evidenceType": "deterministic_fault",
+          "scenario": "Return malformed, contradictory or nondeterministic provider plans for the same prior state/configuration.",
+          "acceptanceResult": "The plan fails validation or becomes explicitly unstable/unqualified; it cannot receive ordinary clearance."
+        },
+        {
+          "caseId": "E02.04",
+          "evidenceType": "security_integration",
+          "scenario": "Change provider binary/schema or planning configuration between review and apply.",
+          "acceptanceResult": "Pinned planning identity and state preconditions invalidate prior approval before mutation."
+        }
+      ],
+      "sourceUrls": [
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/plan.ts",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/types.ts",
+        "https://developer.hashicorp.com/terraform/plugin/framework/resources/plan-modification",
+        "https://developer.hashicorp.com/terraform/plugin/terraform-plugin-protocol"
+      ],
+      "evidenceRuns": [],
+      "blockers": []
+    },
+    {
+      "id": "E03",
+      "retirementTrack": "engine",
+      "title": "Resource operation DAG, ordering and rate limits",
+      "relatedGapIds": [
+        "FD-G03",
+        "FD-G05",
+        "FD-G07"
+      ],
+      "implementation": "missing",
+      "implementationAssessment": "Flight leg dependencies exist, but there is no native create/update/delete/replacement resource operation graph or provider-aware resource scheduler.",
+      "qualification": "unqualified",
+      "requirementClass": "baseline_parity",
+      "applicability": {
+        "tracks": [
+          "engine"
+        ],
+        "when": "Every native plan containing dependent, replacement or concurrent resource operations and every advertised provider quota/rate behavior."
+      },
+      "ownerBoundary": "resource_graph_and_provider_scheduler",
+      "invariant": "Execution orders physical operations according to dependency and lifecycle constraints while respecting provider limits and preserving independent progress.",
+      "requiredEvidence": [
+        {
+          "caseId": "E03.01",
+          "evidenceType": "protocol_conformance",
+          "scenario": "Plan a graph with creation dependencies, reverse deletion dependencies and replacement old/new instances; include a cycle.",
+          "acceptanceResult": "Valid operations have correct ordering and identities; cycles fail before any mutation."
+        },
+        {
+          "caseId": "E03.02",
+          "evidenceType": "disposable_real_account",
+          "scenario": "Execute dependent resources where readiness lags API acceptance and outputs are required downstream.",
+          "acceptanceResult": "Dependents start only after the declared readiness/identity preconditions are observed, not merely after an HTTP success response."
+        },
+        {
+          "caseId": "E03.03",
+          "evidenceType": "deterministic_fault",
+          "scenario": "Return throttling/retry-after responses and keep one provider operation slow while independent work is ready.",
+          "acceptanceResult": "Concurrency/rate limits and backoff are honored; eligible independent work progresses without changing operation identity."
+        },
+        {
+          "caseId": "E03.04",
+          "evidenceType": "deterministic_fault",
+          "scenario": "Fail one branch of a graph after effects and continue or stop siblings under the selected policy.",
+          "acceptanceResult": "The engine preserves partial state and applies the declared failure policy; no dependency executes with fabricated outputs."
+        }
+      ],
+      "sourceUrls": [
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/plan.ts",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/store.ts",
+        "https://github.com/gmackie/flightdeck/blob/d0184d4c36ded0e426714ed8bb8d67f8a2e76636/docs/plans/2026-12-06-flightdeck-replacement-gap-analysis.md",
+        "https://developer.hashicorp.com/terraform/internals/graph",
+        "https://developer.hashicorp.com/terraform/cli/commands/apply"
+      ],
+      "evidenceRuns": [],
+      "blockers": []
+    },
+    {
+      "id": "E04",
+      "retirementTrack": "engine",
+      "title": "Complete state, provider-private bytes and schema migration",
+      "relatedGapIds": [
+        "FD-G03",
+        "FD-G07",
+        "FD-G10"
+      ],
+      "implementation": "missing",
+      "implementationAssessment": "The draft stores flight/run state only; it has no resource state lineage, provider-private bytes, instance generations or schema migration engine.",
+      "qualification": "unqualified",
+      "requirementClass": "baseline_parity",
+      "applicability": {
+        "tracks": [
+          "engine"
+        ],
+        "when": "Every native resource type, provider schema version and supported state import/export or migration path."
+      },
+      "ownerBoundary": "resource_state_authority",
+      "invariant": "Authoritative state preserves complete identity and provider-owned information with versioned atomic checkpoints; no upgrade silently drops data needed for future operations.",
+      "requiredEvidence": [
+        {
+          "caseId": "E04.01",
+          "evidenceType": "protocol_conformance",
+          "scenario": "Round-trip state with logical addresses, target account/location, provider package/version and configuration aliases, resource identity and identity schema versions, resource schema versions, opaque private bytes, outputs, dependencies, sensitive marks, tainted/deposed instances, and identical-looking resource IDs in two accounts.",
+          "acceptanceResult": "Complete supported state survives with lineage/revision and exact provider configuration binding. Import cannot silently rebind an object to the default provider or another account. A different native API adapter requires a qualified conversion and preserves the original opaque source checkpoint for recovery."
+        },
+        {
+          "caseId": "E04.02",
+          "evidenceType": "deterministic_fault",
+          "scenario": "Interrupt checkpoint creation or metadata publication between object storage and authoritative commit; concurrently run GC while a verified snapshot has an eligible pending reference pin.",
+          "acceptanceResult": "Readers see the previous complete or new verified checkpoint. Pending/committed retention prevents GC from removing eligible bytes; incomplete or missing objects never become authoritative."
+        },
+        {
+          "caseId": "E04.03",
+          "evidenceType": "protocol_conformance",
+          "scenario": "Upgrade state across supported provider schemas, then attempt an unsupported downgrade or missing migration step.",
+          "acceptanceResult": "Supported migration preserves identities and private state with auditable versions; unsupported transitions fail before provider writes."
+        },
+        {
+          "caseId": "E04.04",
+          "evidenceType": "restore_drill",
+          "scenario": "Restore a checkpoint with pending partial effects and compare it with the operation journal and provider readback.",
+          "acceptanceResult": "Reconciliation preserves newer observed effects and cannot blindly overwrite them with older state."
+        }
+      ],
+      "sourceUrls": [
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/store.ts",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/types.ts",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/apps/delivery/wrangler.jsonc",
+        "https://developer.hashicorp.com/terraform/language/state",
+        "https://developer.hashicorp.com/terraform/plugin/framework/resources/private-state",
+        "https://developer.hashicorp.com/terraform/plugin/framework/resources/state-upgrade",
+        "https://github.com/hashicorp/terraform/blob/main/docs/plugin-protocol/tfplugin6.proto"
+      ],
+      "evidenceRuns": [],
+      "blockers": []
+    },
+    {
+      "id": "E05",
+      "retirementTrack": "engine",
+      "title": "No-op import, move, detach and ownership transfer",
+      "relatedGapIds": [
+        "FD-G01",
+        "FD-G07"
+      ],
+      "implementation": "missing",
+      "implementationAssessment": "The native engine and these state operations are absent; prototype resource identity fields are not a working adoption/migration implementation.",
+      "qualification": "unqualified",
+      "requirementClass": "mixed",
+      "applicability": {
+        "tracks": [
+          "engine"
+        ],
+        "when": "Every resource type and migration operation advertised as adoptable or transferable without recreation."
+      },
+      "ownerBoundary": "resource_adoption_and_state_migration",
+      "invariant": "Identity-preserving administration does not accidentally create, delete or recreate infrastructure; ownership transfer remains singular and explicit.",
+      "requiredEvidence": [
+        {
+          "caseId": "E05.01",
+          "evidenceType": "disposable_real_account",
+          "scenario": "Import existing resources with matching desired configuration and perform refresh/plan.",
+          "acceptanceResult": "The plan is no-op for provider mutations, preserves physical IDs and captures complete state; unsupported importer behavior is declared."
+        },
+        {
+          "caseId": "E05.02",
+          "evidenceType": "disposable_real_account",
+          "scenario": "Rename/move resource addresses or module locations while retaining the same target identity.",
+          "acceptanceResult": "Only the state address changes; no unexpected replacement, duplicate create or loss of provider-private state occurs."
+        },
+        {
+          "caseId": "E05.03",
+          "evidenceType": "disposable_real_account",
+          "scenario": "Prepare a two-sided transfer manifest, freeze affected writers, then interrupt before/after source non-destructive detachment, source configuration update, destination adoption and ownership activation. Rehearse the supported reverse transfer.",
+          "acceptanceResult": "Each checkpoint resumes under quarantine with one authorized writer. Both destination no-op and remaining legacy plan/outputs are verified; old configuration cannot recreate detached resources. Physical resources remain intact; reverse conversion is allowed only where state fidelity is qualified."
+        },
+        {
+          "caseId": "E05.04",
+          "evidenceType": "security_integration",
+          "scenario": "Attempt duplicate import of a target already owned elsewhere, or use stale ownership/state references in a transfer.",
+          "acceptanceResult": "Canonical authority rejects the conflict; adoption cannot bypass ownership or protected state administration."
+        }
+      ],
+      "sourceUrls": [
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/types.ts",
+        "https://github.com/gmackie/flightdeck/blob/d0184d4c36ded0e426714ed8bb8d67f8a2e76636/docs/plans/2026-12-06-flightdeck-replacement-gap-analysis.md",
+        "https://github.com/gmackie/flightdeck/blob/d0184d4c36ded0e426714ed8bb8d67f8a2e76636/docs/prototypes/flightdeck/docs/control-store-contract.md",
+        "https://developer.hashicorp.com/terraform/cli/commands/import",
+        "https://developer.hashicorp.com/terraform/language/modules/develop/refactoring",
+        "https://developer.hashicorp.com/terraform/language/resources/syntax",
+        "https://developer.hashicorp.com/terraform/language/state/remove",
+        "https://developer.hashicorp.com/terraform/plugin/framework/resources/state-move"
+      ],
+      "evidenceRuns": [],
+      "blockers": []
+    },
+    {
+      "id": "E06",
+      "retirementTrack": "engine",
+      "title": "Drift observation, coverage and conflicts",
+      "relatedGapIds": [
+        "FD-G01",
+        "FD-G03",
+        "FD-G07"
+      ],
+      "implementation": "modeled_only",
+      "implementationAssessment": "The prototype depicts desired/live diffs and drift invalidation. No native refresh, provider observation inventory or continuous drift controller exists.",
+      "qualification": "unqualified",
+      "requirementClass": "mixed",
+      "applicability": {
+        "tracks": [
+          "engine"
+        ],
+        "when": "Refresh/readback is required for every native resource; continuous drift behavior applies when advertised and must state observe/propose/repair policy."
+      },
+      "ownerBoundary": "resource_observer_and_drift_controller",
+      "invariant": "Drift conclusions reflect fresh, scoped observation and its coverage; missing access or partial reads cannot be mistaken for healthy agreement or resource absence.",
+      "requiredEvidence": [
+        {
+          "caseId": "E06.01",
+          "evidenceType": "disposable_real_account",
+          "scenario": "Change a managed resource outside Flightdeck without changing its stored state serial.",
+          "acceptanceResult": "Fresh observation detects the changed fields and invalidates stale plan assumptions according to declared policy."
+        },
+        {
+          "caseId": "E06.02",
+          "evidenceType": "deterministic_fault",
+          "scenario": "Return permission denial, partial pagination, stale cache data, timeout or incomplete list coverage during refresh.",
+          "acceptanceResult": "The observation reports unknown/partial coverage; it does not classify unseen resources as absent or authorize destructive repair."
+        },
+        {
+          "caseId": "E06.03",
+          "evidenceType": "disposable_real_account",
+          "scenario": "Introduce field ownership conflicts with another controller, including Kubernetes managed-field conflicts where supported.",
+          "acceptanceResult": "The conflict is exposed and the configured ownership policy is enforced; the engine does not silently steal fields."
+        },
+        {
+          "caseId": "E06.04",
+          "evidenceType": "disposable_real_account",
+          "scenario": "Leave a flight completed, introduce later drift and exercise observe-only, propose and authorized repair modes.",
+          "acceptanceResult": "The selected ongoing policy is honored; repairs obtain fresh admission and preserve incident/recovery pins."
+        }
+      ],
+      "sourceUrls": [
+        "https://github.com/gmackie/flightdeck/blob/d0184d4c36ded0e426714ed8bb8d67f8a2e76636/docs/prototypes/flightdeck/docs/control-store-contract.md",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/apps/delivery/src/providers.ts",
+        "https://github.com/gmackie/flightdeck/blob/d0184d4c36ded0e426714ed8bb8d67f8a2e76636/docs/plans/2026-12-06-flightdeck-replacement-gap-analysis.md",
+        "https://developer.hashicorp.com/terraform/cli/commands/plan",
+        "https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/",
+        "https://kubernetes.io/docs/reference/using-api/server-side-apply/"
+      ],
+      "evidenceRuns": [],
+      "blockers": []
+    },
+    {
+      "id": "E07",
+      "retirementTrack": "engine",
+      "title": "Lifecycle, replacement instances and permanent protection",
+      "relatedGapIds": [
+        "FD-G04",
+        "FD-G07",
+        "FD-G10"
+      ],
+      "implementation": "modeled_only",
+      "implementationAssessment": "The prototype displays replacement/delete operations and protected resources. No native lifecycle engine, old-instance tracking or durable protection policy exists.",
+      "qualification": "unqualified",
+      "requirementClass": "mixed",
+      "applicability": {
+        "tracks": [
+          "engine"
+        ],
+        "when": "Every advertised lifecycle mode; permanent protection is a Flightdeck extension beyond merely reproducing configuration-local lifecycle flags."
+      },
+      "ownerBoundary": "resource_lifecycle_and_protection_policy",
+      "invariant": "Replacement and deletion preserve all live instance identities and dependencies, while durable protection survives configuration omission and administrative paths.",
+      "requiredEvidence": [
+        {
+          "caseId": "E07.01",
+          "evidenceType": "disposable_real_account",
+          "scenario": "Replace a resource using both supported create-before-destroy and destroy-before-create modes, with downstream dependents and capacity constraints.",
+          "acceptanceResult": "The correct old/new instance identities and dependency order persist through completion; unsupported or unsafe modes fail before mutation."
+        },
+        {
+          "caseId": "E07.02",
+          "evidenceType": "deterministic_fault",
+          "scenario": "Fail after creating the replacement but before switching dependents or deleting the old instance.",
+          "acceptanceResult": "Both instances remain tracked and recovery can safely resume or repair; neither is silently orphaned."
+        },
+        {
+          "caseId": "E07.03",
+          "evidenceType": "security_integration",
+          "scenario": "Remove a protected resource from configuration, rename its address, import/detach it or invoke direct destroy/state administration.",
+          "acceptanceResult": "The separately governed protection policy remains effective; explicit authorized change is required and audited."
+        },
+        {
+          "caseId": "E07.04",
+          "evidenceType": "disposable_real_account",
+          "scenario": "Delete a resource with an external retention rule, blocked finalizer, hook failure or unavailable dependency.",
+          "acceptanceResult": "The operation reports residual/blocked state and retains ownership evidence; cleanup is not marked complete prematurely."
+        }
+      ],
+      "sourceUrls": [
+        "https://github.com/gmackie/flightdeck/blob/d0184d4c36ded0e426714ed8bb8d67f8a2e76636/docs/prototypes/flightdeck/docs/control-store-contract.md",
+        "https://github.com/gmackie/flightdeck/blob/d0184d4c36ded0e426714ed8bb8d67f8a2e76636/docs/plans/2026-12-06-flightdeck-replacement-gap-analysis.md",
+        "https://developer.hashicorp.com/terraform/language/meta-arguments/lifecycle",
+        "https://kubernetes.io/docs/concepts/overview/working-with-objects/finalizers/"
+      ],
+      "evidenceRuns": [],
+      "blockers": []
+    },
+    {
+      "id": "E08",
+      "retirementTrack": "engine",
+      "title": "Provider protocol and capability conformance",
+      "relatedGapIds": [
+        "FD-G02",
+        "FD-G07",
+        "FD-G12"
+      ],
+      "implementation": "modeled_only",
+      "implementationAssessment": "The prototype shows provider capability/preflight matrices, and the draft has an executor registry. No native provider protocol implementation or real provider qualification suite exists.",
+      "qualification": "unqualified",
+      "requirementClass": "mixed",
+      "applicability": {
+        "tracks": [
+          "engine"
+        ],
+        "when": "Every declared provider/version/resource/operation combination. Terraform plugin compatibility applies only where expressly claimed; direct native adapters need their own documented contract."
+      },
+      "ownerBoundary": "provider_bridge_and_capability_registry",
+      "invariant": "Support claims enumerate tested capabilities and ownership mode; an adapter name, schema load or successful command cannot imply complete provider compatibility.",
+      "requiredEvidence": [
+        {
+          "caseId": "E08.01",
+          "evidenceType": "protocol_conformance",
+          "scenario": "Negotiate the exact supported provider protocol and exercise configuration, schema, validation, planning, apply, read, import and state-upgrade operations that are claimed.",
+          "acceptanceResult": "Each advertised capability passes a versioned conformance suite; unsupported operations fail explicitly before mutation."
+        },
+        {
+          "caseId": "E08.02",
+          "evidenceType": "protocol_conformance",
+          "scenario": "Return invalid schema/value/private-state data, protocol errors, diagnostics or an unexpected provider process exit.",
+          "acceptanceResult": "The bridge preserves typed errors and uncertainty without corrupting state or leaking secrets; unsupported semantics are denied."
+        },
+        {
+          "caseId": "E08.03",
+          "evidenceType": "installed_baseline",
+          "scenario": "Classify cdk8s synthesis, Kubernetes resource ownership, Helm rendering versus Helm release ownership, CDK/CloudFormation stack ownership and existing-engine bridges.",
+          "acceptanceResult": "Every integration declares its actual owning controller, allowed operations and limits; compiler/render tools are not represented as complete lifecycle engines."
+        },
+        {
+          "caseId": "E08.04",
+          "evidenceType": "disposable_real_account",
+          "scenario": "Upgrade one provider or adapter version while retaining the same product name and resource family.",
+          "acceptanceResult": "Qualification is evaluated for the new version and capabilities; the previous certificate cannot silently cover changed behavior."
+        }
+      ],
+      "sourceUrls": [
+        "https://github.com/gmackie/flightdeck/blob/d0184d4c36ded0e426714ed8bb8d67f8a2e76636/docs/prototypes/flightdeck/docs/control-store-contract.md",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/apps/delivery/src/providers.ts",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/apps/delivery/docs/executor-contract.md",
+        "https://developer.hashicorp.com/terraform/plugin/terraform-plugin-protocol",
+        "https://cdk8s.io/docs/latest/cli/synth/",
+        "https://argo-cd.readthedocs.io/en/stable/user-guide/helm/",
+        "https://docs.aws.amazon.com/cdk/v2/guide/deploy.html"
+      ],
+      "evidenceRuns": [],
+      "blockers": []
+    },
+    {
+      "id": "E09",
+      "retirementTrack": "engine",
+      "title": "Native failure, reconciliation and partial-state recovery",
+      "relatedGapIds": [
+        "FD-G04",
+        "FD-G07"
+      ],
+      "implementation": "modeled_only",
+      "implementationAssessment": "Prototype recovery/readback is simulated. Draft flight-level uncertainty handling does not implement per-resource native partial-state recovery.",
+      "qualification": "unqualified",
+      "requirementClass": "baseline_parity",
+      "applicability": {
+        "tracks": [
+          "engine"
+        ],
+        "when": "Every native resource operation and multi-resource plan, especially operations that can have effects before returning an error."
+      },
+      "ownerBoundary": "native_operation_journal_and_recovery_planner",
+      "invariant": "All observed resource effects and identities survive partial failure so a new plan can converge from reality without blind recreation or fabricated success.",
+      "requiredEvidence": [
+        {
+          "caseId": "E09.01",
+          "evidenceType": "disposable_real_account",
+          "scenario": "Make a resource creation succeed remotely but return a provider error before the final state response.",
+          "acceptanceResult": "The engine records or discovers the physical identity and reconciles it; rerun cannot create an untracked duplicate."
+        },
+        {
+          "caseId": "E09.02",
+          "evidenceType": "deterministic_fault",
+          "scenario": "Fail the third operation of a multi-resource plan and restart during checkpoint persistence, including failure to upload the partial-state checkpoint.",
+          "acceptanceResult": "Successful effects, uncertain effects and unresolved work retain separate durable records. Emergency state/receipts are preserved and scope is quarantined; recovery reconciles latest valid state plus unresolved effects before admitting a new plan, without reverting to the original snapshot."
+        },
+        {
+          "caseId": "E09.03",
+          "evidenceType": "disposable_real_account",
+          "scenario": "Interrupt delete or replacement, including eventual consistency and retained old instances.",
+          "acceptanceResult": "Readback distinguishes absent, present, pending and unknown; identity is not removed until absence or explicit detachment is established."
+        },
+        {
+          "caseId": "E09.04",
+          "evidenceType": "restore_drill",
+          "scenario": "Recover after runner/control-plane restart with an unavailable provider and then restore provider access.",
+          "acceptanceResult": "Unknown outcomes remain visible and fenced; recovery resumes from durable journals and observed state without manual database edits."
+        }
+      ],
+      "sourceUrls": [
+        "https://github.com/gmackie/flightdeck/blob/d0184d4c36ded0e426714ed8bb8d67f8a2e76636/docs/prototypes/flightdeck/docs/control-store-contract.md",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/runtime.ts",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/apps/delivery/docs/executor-contract.md",
+        "https://developer.hashicorp.com/terraform/cli/commands/apply",
+        "https://developer.hashicorp.com/terraform/language/state"
+      ],
+      "evidenceRuns": [],
+      "blockers": []
+    },
+    {
+      "id": "E10",
+      "retirementTrack": "engine",
+      "title": "State encryption, key recovery, replay and disaster recovery",
+      "relatedGapIds": [
+        "FD-G03",
+        "FD-G10"
+      ],
+      "implementation": "missing",
+      "implementationAssessment": "Session encryption exists in the draft, but native resource-state encryption, key lifecycle, replay-safe backup/restore and disaster recovery are not implemented.",
+      "qualification": "unqualified",
+      "requirementClass": "mixed",
+      "applicability": {
+        "tracks": [
+          "engine"
+        ],
+        "when": "Every native state/plan/artifact store and declared backup, retention, key rotation or disaster-recovery topology."
+      },
+      "ownerBoundary": "state_security_and_disaster_recovery",
+      "invariant": "Sensitive state remains recoverable only by authorized identities, and restoring older data cannot resurrect obsolete mutation authority or overwrite newer effects.",
+      "requiredEvidence": [
+        {
+          "caseId": "E10.01",
+          "evidenceType": "security_integration",
+          "scenario": "Inspect persisted state, saved plans, backups, diagnostic exports and object metadata using a storage-only or cross-tenant identity.",
+          "acceptanceResult": "Sensitive content remains encrypted and access-controlled under declared key boundaries; metadata does not leak protected values."
+        },
+        {
+          "caseId": "E10.02",
+          "evidenceType": "restore_drill",
+          "scenario": "Rotate keys, revoke old access, lose a working key and execute the supported recovery procedure.",
+          "acceptanceResult": "Authorized recovery works from documented retained material; revoked identities remain excluded and unrecoverable cases fail explicitly."
+        },
+        {
+          "caseId": "E10.03",
+          "evidenceType": "restore_drill",
+          "scenario": "Restore a snapshot predating a completed mutation, incident stop, key revocation and ownership-generation change.",
+          "acceptanceResult": "Restore quarantines admission until an independent current authority or verified credential quiescence and effect reconciliation establishes a fresh writer generation. External readback and independent revocation records prevent replay; an old encrypted snapshot or locally incremented restored epoch cannot authorize writes."
+        },
+        {
+          "caseId": "E10.04",
+          "evidenceType": "deterministic_fault",
+          "scenario": "Corrupt a backup, lose an artifact referenced by a checkpoint, or mismatch state lineage/serial during restoration.",
+          "acceptanceResult": "Integrity checks fail closed and identify the missing recovery requirement before dispatch; no partial snapshot becomes authoritative."
+        }
+      ],
+      "sourceUrls": [
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/apps/delivery/wrangler.jsonc",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/apps/delivery/src/objects.ts",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/store.ts",
+        "https://developer.hashicorp.com/terraform/language/manage-sensitive-data",
+        "https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/"
+      ],
+      "evidenceRuns": [],
+      "blockers": []
+    },
+    {
+      "id": "E11",
+      "retirementTrack": "engine",
+      "title": "Native real-account CRUD, readiness and teardown qualification",
+      "relatedGapIds": [
+        "FD-G07",
+        "FD-G09",
+        "FD-G12"
+      ],
+      "implementation": "modeled_only",
+      "implementationAssessment": "The prototype depicts full-system previews and provider checks. No native executor or disposable real-account lifecycle/preview qualification is supplied.",
+      "qualification": "unqualified",
+      "requirementClass": "mixed",
+      "applicability": {
+        "tracks": [
+          "engine"
+        ],
+        "when": "Every declared native resource/version/account topology. Composed preview, sanitized-data and teardown requirements apply to the full-system preview capability."
+      },
+      "ownerBoundary": "native_provider_acceptance_and_preview_controller",
+      "invariant": "Native support is demonstrated against real disposable resources, including readiness and cleanup, with explicit limits for stateful services and external side effects.",
+      "requiredEvidence": [
+        {
+          "caseId": "E11.01",
+          "evidenceType": "disposable_real_account",
+          "scenario": "For each supported resource/version, run create, read, no-op plan, update, drift detection, replacement where supported, delete and absence/readiness verification.",
+          "acceptanceResult": "Observed identities, state, readiness and cleanup satisfy the declared contract; unsupported operations remain unqualified."
+        },
+        {
+          "caseId": "E11.02",
+          "evidenceType": "disposable_real_account",
+          "scenario": "Deploy two calling Workers with scoped bindings, a small D1 dataset, a DO-backed behavior and controlled queue/outbound side effects.",
+          "acceptanceResult": "Requests remain inside the intended preview graph and data/side-effect boundaries; missing Cloudflare platform capability is reported as a constraint rather than simulated success."
+        },
+        {
+          "caseId": "E11.03",
+          "evidenceType": "security_integration",
+          "scenario": "Materialize prod-shaped data with linked objects, then probe prohibited fields, identifiers, production endpoints, logs and external integrations.",
+          "acceptanceResult": "Declared masking/tokenization and relational/distribution fidelity checks pass; sensitive production data and unintended production side effects are absent."
+        },
+        {
+          "caseId": "E11.04",
+          "evidenceType": "disposable_real_account",
+          "scenario": "Race preview close/reopen and teardown against a newer environment generation; add a retained database or failed cleanup step.",
+          "acceptanceResult": "An old teardown cannot delete the newer generation; protected and residual resources remain inventoried until explicitly resolved."
+        }
+      ],
+      "sourceUrls": [
+        "https://github.com/gmackie/flightdeck/blob/d0184d4c36ded0e426714ed8bb8d67f8a2e76636/docs/prototypes/flightdeck/docs/control-store-contract.md",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/apps/delivery/docs/executor-contract.md",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/apps/delivery/test/worker.integration.ts",
+        "https://developers.cloudflare.com/workers/previews/resources/",
+        "https://developers.cloudflare.com/d1/reference/time-travel/",
+        "https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/"
+      ],
+      "evidenceRuns": [],
+      "blockers": []
+    },
+    {
+      "id": "E12",
+      "retirementTrack": "engine",
+      "title": "Engine cutover and unsupported-feature denial",
+      "relatedGapIds": [
+        "FD-G01",
+        "FD-G07",
+        "FD-G12"
+      ],
+      "implementation": "missing",
+      "implementationAssessment": "The draft is orchestration only; it has no native engine cutover procedure or capability-denial system for replacing installed resource semantics.",
+      "qualification": "unqualified",
+      "requirementClass": "mixed",
+      "applicability": {
+        "tracks": [
+          "engine"
+        ],
+        "when": "Every resource family, provider/version and operation claimed to operate without Terraform/OpenTofu or another external resource engine."
+      },
+      "ownerBoundary": "engine_migration_and_qualification_registry",
+      "invariant": "Native retirement is scoped and evidence-driven: applicable common A gates and native E gates must be satisfied, with unsupported semantics denied or left under one explicit bridge owner.",
+      "requiredEvidence": [
+        {
+          "caseId": "E12.01",
+          "evidenceType": "installed_baseline",
+          "scenario": "Compare the installed configuration/state feature set against the exact native capability matrix, including custom providers, lifecycle rules and administrative workflows.",
+          "acceptanceResult": "Each required behavior is qualified, explicitly migrated or blocked; a working subset cannot be advertised as complete Terraform compatibility."
+        },
+        {
+          "caseId": "E12.02",
+          "evidenceType": "disposable_real_account",
+          "scenario": "Shadow-read/import a representative target and rehearse a two-sided source configuration/state detachment and destination adoption, including a resource family split from a state cell with remaining legacy resources.",
+          "acceptanceResult": "The transfer manifest preserves identities and archived complete source state. Destination and remaining legacy plans/outputs both match reviewed intent; all interruption checkpoints retain single-writer authority. Different native adapters require qualified conversion, not opaque-byte reinterpretation."
+        },
+        {
+          "caseId": "E12.03",
+          "evidenceType": "protocol_conformance",
+          "scenario": "Submit an unsupported resource, protocol feature, provider-private schema, lifecycle mode or state migration.",
+          "acceptanceResult": "The system denies it before mutation and identifies the supported bridge/owner if one is configured; no silent lossy translation occurs."
+        },
+        {
+          "caseId": "E12.04",
+          "evidenceType": "restore_drill",
+          "scenario": "Attempt rollback to the previous engine after native changes, including an irreversible or unsupported state transformation.",
+          "acceptanceResult": "Rollback is allowed only with validated state/ownership compatibility; otherwise the system holds for an explicit repair path without activating competing writers."
+        }
+      ],
+      "sourceUrls": [
+        "https://github.com/gmackie/flightdeck/blob/d0184d4c36ded0e426714ed8bb8d67f8a2e76636/docs/plans/2026-12-06-flightdeck-replacement-gap-analysis.md",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/apps/delivery/docs/executor-contract.md",
+        "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/types.ts",
+        "https://developer.hashicorp.com/terraform/language/state",
+        "https://developer.hashicorp.com/terraform/plugin/terraform-plugin-protocol"
+      ],
+      "evidenceRuns": [],
+      "blockers": []
+    }
+  ]
+}

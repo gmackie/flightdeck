@@ -6,6 +6,8 @@ Flightdeck has a credible foundation for release orchestration. A full replaceme
 
 The right comparison is **Argo CD + Argo Rollouts + Kargo + Atlantis + Terraform/OpenTofu**. These products cover different layers. Replacing the Atlantis workflow is a substantially smaller milestone than replacing Terraform's engine or Argo CD's continuous reconciliation. Existing-engine adapters are migration bridges; native replacement remains the intended destination, qualified resource family by resource family.
 
+The subsequent [deprecation assurance plan](2026-12-06-flightdeck-deprecation-assurance-plan.md) audits main at `d0184d4` and the same draft backend, and expands the Atlantis/Terraform track into 28 qualification gates, security boundaries, migration procedures, and UI/MCP requirements. This earlier comparison retains its original evidence pins.
+
 ## 1. Scope, evidence, and readiness
 
 This assessment compares official product documentation with two explicitly separate Flightdeck revisions:
