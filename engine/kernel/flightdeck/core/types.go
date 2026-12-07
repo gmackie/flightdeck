@@ -10,33 +10,33 @@ package core
 import "encoding/json"
 
 const (
-	BackendType = "flightdeck-local-v1"
-	MaxPlanBytes = 32 << 20
+	BackendType   = "flightdeck-local-v1"
+	MaxPlanBytes  = 32 << 20
 	MaxStateBytes = 32 << 20
 )
 
 type PlanRequest struct {
 	ConfigurationDir string
-	PriorState []byte
-	Variables map[string]json.RawMessage
-	Mode string
-	EventSink EventSink
+	PriorState       []byte
+	Variables        map[string]json.RawMessage
+	Mode             string
+	EventSink        EventSink
 }
 
 // Plan bytes, state bytes and diagnostic details contain secrets and must go
 // only to the caller's protected artifact store, never a shared event stream.
 type PlanResult struct {
-	Plan []byte `json:"-"`
-	Changes []Change `json:"changes"`
-	Diagnostics []Diagnostic `json:"diagnostics"`
-	CanApply bool `json:"can_apply"`
+	Plan               []byte        `json:"-"`
+	Changes            []Change      `json:"changes"`
+	Diagnostics        []Diagnostic  `json:"diagnostics"`
+	CanApply           bool          `json:"can_apply"`
 	PriorStateMetadata StateMetadata `json:"prior_state"`
 }
 
 type ApplyResult struct {
-	State []byte `json:"-"`
+	State       []byte       `json:"-"`
 	Diagnostics []Diagnostic `json:"diagnostics"`
-	Partial bool `json:"partial"`
+	Partial     bool         `json:"partial"`
 }
 
 type ApplyOptions struct {
@@ -48,32 +48,32 @@ type ApplyOptions struct {
 }
 
 type Change struct {
-	Address string `json:"address"`
-	PreviousAddress string `json:"previous_address,omitempty"`
-	Provider string `json:"provider"`
-	Actions []string `json:"actions"`
+	Address         string   `json:"address"`
+	PreviousAddress string   `json:"previous_address,omitempty"`
+	Provider        string   `json:"provider"`
+	Actions         []string `json:"actions"`
 }
 
 type Diagnostic struct {
 	Severity string `json:"severity"`
-	Summary string `json:"summary"`
+	Summary  string `json:"summary"`
 	// Even an upstream diagnostic summary can contain a sensitive value.
 	// Detail preserves the original summary and detail for private diagnostics.
 	Detail string `json:"-"`
 }
 
 type StateMetadata struct {
-	Lineage string `json:"lineage"`
-	Serial uint64 `json:"serial"`
-	Resources int `json:"resources"`
-	Outputs []string `json:"outputs"`
+	Lineage   string   `json:"lineage"`
+	Serial    uint64   `json:"serial"`
+	Resources int      `json:"resources"`
+	Outputs   []string `json:"outputs"`
 }
 
 type Event struct {
-	Type string `json:"type"`
+	Type    string `json:"type"`
 	Address string `json:"address,omitempty"`
-	Action string `json:"action,omitempty"`
-	Status string `json:"status,omitempty"`
+	Action  string `json:"action,omitempty"`
+	Status  string `json:"status,omitempty"`
 }
 
 // Events contain addresses and statuses, never resource values. Resource keys

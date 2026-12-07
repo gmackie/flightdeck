@@ -4,12 +4,12 @@ UPSTREAM.json pins the reference and the native engine's starting source. The
 reference is built from a fresh archive of that exact commit with no Flightdeck
 overlay:
 
-~~~sh
+```sh
 python3 engine/scripts/build_reference.py --go /path/to/go1.27.4/bin/go
 python3 engine/conformance/run.py \
   --engine engine/.build/bin/flightdeck-engine \
   --reference-dir engine/.build-reference
-~~~
+```
 
 The native engine never discovers or executes this binary. Only the conformance
 runner invokes it, using a separate temporary directory and local state, without

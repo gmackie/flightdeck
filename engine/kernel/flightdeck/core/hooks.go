@@ -18,23 +18,23 @@ import (
 
 type operationHook struct {
 	tofu.NilHook
-	mu sync.Mutex
-	eventMu sync.Mutex
-	sink EventSink
-	checkpoint func([]byte) error
-	state *states.State
-	lineage string
-	serial uint64
+	mu               sync.Mutex
+	eventMu          sync.Mutex
+	sink             EventSink
+	checkpoint       func([]byte) error
+	state            *states.State
+	lineage          string
+	serial           uint64
 	checkpointFailed bool
 }
 
 func newOperationHook(sink EventSink, checkpoint func([]byte) error, prior *statefile.File) *operationHook {
 	return &operationHook{
-		sink: sink,
+		sink:       sink,
 		checkpoint: checkpoint,
-		state: prior.State.DeepCopy(),
-		lineage: prior.Lineage,
-		serial: prior.Serial + 1,
+		state:      prior.State.DeepCopy(),
+		lineage:    prior.Lineage,
+		serial:     prior.Serial + 1,
 	}
 }
 

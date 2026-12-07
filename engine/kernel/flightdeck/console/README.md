@@ -39,17 +39,17 @@ Every API request uses `Authorization: Bearer <token>` and `credentials: omit`.
 POSTs are never retried automatically. A timed-out mutation has an unknown
 outcome until the operator inspects fresh state and events.
 
-| Endpoint | Use |
-| --- | --- |
-| `GET /api/status` | Engine provenance, supported resources, recovery hold |
-| `GET /api/plans` | Plan summaries, sorted by action required |
-| `GET /api/plans/{id}` | Exact plan, metadata, diagnostics and clearance |
-| `POST /api/plans` | `{configuration_dir, mode, variables}` |
-| `POST /api/plans/{id}/clearance` | `{reason}` |
-| `POST /api/plans/{id}/apply` | `{clearance_id}` |
-| `GET /api/state` | State lineage, serial, generation and digest only |
-| `GET /api/events?after=N` | Ordered, replayable summary events |
-| `POST /api/recover` | `{reason}` for local checkpoint reconciliation |
+| Endpoint                         | Use                                                   |
+| -------------------------------- | ----------------------------------------------------- |
+| `GET /api/status`                | Engine provenance, supported resources, recovery hold |
+| `GET /api/plans`                 | Plan summaries, sorted by action required             |
+| `GET /api/plans/{id}`            | Exact plan, metadata, diagnostics and clearance       |
+| `POST /api/plans`                | `{configuration_dir, mode, variables}`                |
+| `POST /api/plans/{id}/clearance` | `{reason}`                                            |
+| `POST /api/plans/{id}/apply`     | `{clearance_id}`                                      |
+| `GET /api/state`                 | State lineage, serial, generation and digest only     |
+| `GET /api/events?after=N`        | Ordered, replayable summary events                    |
+| `POST /api/recover`              | `{reason}` for local checkpoint reconciliation        |
 
 Polling normally runs every two seconds, slows in a hidden tab, and backs off
 on errors. Delayed observations disable execution and clearance controls.
@@ -73,3 +73,27 @@ checks asset serving, file exposure, allowed methods, and security headers.
 API authorization and execution guarantees require the engine server and
 controller tests. Model tests and source review do not establish visual
 rendering quality or live-cloud qualification.
+
+The optional `browser.test.mjs` exercises the actual native binary with isolated
+local state. It creates and applies a four-resource built-in graph through the
+phone UI, checks the tablet diagnostics, advances state with a real competing
+apply, and verifies that an already-open stale confirmation cannot dispatch.
+It also checks token-fragment removal, omitted input values, keyboard tabs,
+session locking, JavaScript errors, and horizontal overflow at 320, 390 and
+1024 pixels. It writes screenshots and a provenance-bearing JSON report.
+
+Playwright 1.57.0 is separately installed test tooling; it is not an application
+dependency. The test requires a real Chrome executable and fails if the browser
+or native binary is unavailable. The CI runner supplies Chrome and installs
+Playwright into its temporary directory before invoking:
+
+```sh
+node engine/kernel/flightdeck/console/browser.test.mjs \
+  --engine /absolute/path/to/flightdeck-engine \
+  --playwright /temporary/tools/node_modules/playwright/index.mjs \
+  --chrome /absolute/path/to/google-chrome \
+  --output engine/.build/browser-evidence
+```
+
+These scenarios exercise the local built-in provider only. They do not qualify
+cloud providers, distributed authority, or production rollout telemetry.

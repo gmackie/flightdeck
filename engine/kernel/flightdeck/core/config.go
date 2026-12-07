@@ -30,13 +30,13 @@ import (
 const maxConfigurationBytes = 4 << 20
 
 type sourceLoader struct {
-	root string
-	fs afero.Fs
-	parser *configs.Parser
+	root     string
+	fs       afero.Fs
+	parser   *configs.Parser
 	snapshot *configload.Snapshot
-	loaded map[string]map[string][]byte
-	bytes int
-	files int
+	loaded   map[string]map[string][]byte
+	bytes    int
+	files    int
 }
 
 func loadConfiguration(ctx context.Context, root string, rawVars map[string]json.RawMessage) (*configs.Config, *configload.Snapshot, tofu.InputValues, tfdiags.Diagnostics) {
@@ -69,11 +69,11 @@ func loadConfiguration(ctx context.Context, root string, rawVars map[string]json
 	}
 	mem := afero.NewMemMapFs()
 	loader := &sourceLoader{
-		root: resolved,
-		fs: mem,
-		parser: configs.NewParser(mem),
+		root:     resolved,
+		fs:       mem,
+		parser:   configs.NewParser(mem),
 		snapshot: &configload.Snapshot{Modules: map[string]*configload.SnapshotModule{}},
-		loaded: map[string]map[string][]byte{},
+		loaded:   map[string]map[string][]byte{},
 	}
 	module, more := loader.module(resolved, "", "")
 	diags = diags.Append(more)

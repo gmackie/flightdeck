@@ -137,8 +137,8 @@ func TestSavedPlanUsesCapturedConfigurationAndVariables(t *testing.T) {
 	writeConfig(t, dir, lifecycleConfig)
 	plan := mustPlan(t, PlanRequest{
 		ConfigurationDir: dir,
-		PriorState: emptyState(t),
-		Variables: map[string]json.RawMessage{"value": json.RawMessage(`"captured"`)},
+		PriorState:       emptyState(t),
+		Variables:        map[string]json.RawMessage{"value": json.RawMessage(`"captured"`)},
 	})
 	writeConfig(t, dir, "this is no longer valid HCL")
 	state := mustApply(t, plan)
@@ -278,12 +278,12 @@ func TestCapabilityRefusalsBeforeNativeExecution(t *testing.T) {
   type = string
   ephemeral = true
 }`,
-		"remote_module": `module "remote" { source = "github.com/example/module" }`,
-		"filesystem_function": `output "secret" { value = file("/not-allowed") }`,
-		"filesystem_alias": `output "secret" { value = core::file("/not-allowed") }`,
-		"dynamic_template": `output "secret" { value = templatestring("ignored", {}) }`,
+		"remote_module":          `module "remote" { source = "github.com/example/module" }`,
+		"filesystem_function":    `output "secret" { value = file("/not-allowed") }`,
+		"filesystem_alias":       `output "secret" { value = core::file("/not-allowed") }`,
+		"dynamic_template":       `output "secret" { value = templatestring("ignored", {}) }`,
 		"dynamic_template_alias": `output "secret" { value = core::templatestring("ignored", {}) }`,
-		"host_cwd": `output "secret" { value = path.cwd }`,
+		"host_cwd":               `output "secret" { value = path.cwd }`,
 	}
 	for name, config := range fixtures {
 		t.Run(name, func(t *testing.T) {
@@ -355,7 +355,7 @@ resource "terraform_data" "item" { input = var.secret }
 	input, _ := json.Marshal(secret)
 	result := mustPlan(t, PlanRequest{ConfigurationDir: dir, PriorState: emptyState(t), Variables: map[string]json.RawMessage{"secret": input}, EventSink: func(event Event) { events = append(events, event) }})
 	public, err := json.Marshal(struct {
-		Plan PlanResult
+		Plan   PlanResult
 		Events []Event
 	}{result, events})
 	if err != nil || bytes.Contains(public, []byte(secret)) {

@@ -365,6 +365,7 @@ def build(source, output, pin, go, test):
     binary = output_path(output, "bin/flightdeck-engine")
     flags = f"-X main.sourceManifestSHA256={manifest_digest} -X main.upstreamCommit={pin['commit']}"
     subprocess.run([go, "build", "-ldflags", flags, "-o", str(binary), pin["nativeEntryPoint"]], cwd=source, env=env, check=True)
+    subprocess.run([go, "mod", "verify"], cwd=source, env=env, check=True)
     verify_frozen_dependencies(source, pin)
     tested = []
     if test:
@@ -374,7 +375,7 @@ def build(source, output, pin, go, test):
     notice_count = collect_notices(source, output, go, env, pin["nativeEntryPoint"])
     verify_frozen_dependencies(source, pin)
     output_path(output, "build-info.txt").write_bytes(run([go, "version", "-m", str(binary)], env=env))
-    report = {"schemaVersion": 1, "upstreamCommit": pin["commit"], "sourceManifestSHA256": manifest_digest, "goVersion": version, "binary": str(binary), "binarySHA256": sha256(binary.read_bytes()), "linkedModulesWithNotices": notice_count, "testPackages": tested, "productionQualified": False}
+    report = {"schemaVersion": 1, "upstreamCommit": pin["commit"], "sourceManifestSHA256": manifest_digest, "goVersion": version, "binary": str(binary), "binarySHA256": sha256(binary.read_bytes()), "moduleCacheVerified": True, "linkedModulesWithNotices": notice_count, "testPackages": tested, "productionQualified": False}
     output_path(output, "build-report.json").write_bytes(json_bytes(report))
     return report
 

@@ -128,13 +128,13 @@ func Plan(ctx context.Context, req PlanRequest) (PlanResult, error) {
 	defer os.RemoveAll(dir)
 	path := filepath.Join(dir, "plan")
 	err = planfile.Create(path, planfile.CreateArgs{
-		ConfigSnapshot: snapshot,
-		Plan: plan,
-		Config: config,
+		ConfigSnapshot:       snapshot,
+		Plan:                 plan,
+		Config:               config,
 		PreviousRunStateFile: statefile.New(plan.PrevRunState, prior.Lineage, prior.Serial),
-		StateFile: statefile.New(plan.PriorState, prior.Lineage, prior.Serial),
-		DependencyLocks: depsfile.NewLocks(),
-		Schemas: schemas.Providers,
+		StateFile:            statefile.New(plan.PriorState, prior.Lineage, prior.Serial),
+		DependencyLocks:      depsfile.NewLocks(),
+		Schemas:              schemas.Providers,
 	}, encryption.PlanEncryptionDisabled())
 	if err != nil {
 		return result, errors.New("cannot encode native saved plan")
@@ -269,10 +269,10 @@ func ApplyWithOptions(ctx context.Context, savedPlan []byte, opts ApplyOptions) 
 
 func newRuntime(hook *operationHook) (*tofu.Context, tfdiags.Diagnostics) {
 	return tofu.NewContext(&tofu.ContextOpts{
-		Meta: &tofu.ContextMeta{Env: "default"},
+		Meta:        &tofu.ContextMeta{Env: "default"},
 		Parallelism: 1,
-		Hooks: []tofu.Hook{hook},
-		Encryption: encryption.Disabled(),
+		Hooks:       []tofu.Hook{hook},
+		Encryption:  encryption.Disabled(),
 		Plugins: plugins.NewLibrary(plugins.ProviderFactories{
 			builtinProvider: func() (providers.Interface, error) { return tf.NewProvider(), nil },
 		}, plugins.ProvisionerFactories{}),
@@ -346,8 +346,8 @@ func publicDiagnostics(diags tfdiags.Diagnostics) []Diagnostic {
 		desc := diag.Description()
 		result = append(result, Diagnostic{
 			Severity: severity,
-			Summary: "Engine " + severity + "; inspect the protected diagnostic artifact",
-			Detail: desc.Summary + "\n" + desc.Detail,
+			Summary:  "Engine " + severity + "; inspect the protected diagnostic artifact",
+			Detail:   desc.Summary + "\n" + desc.Detail,
 		})
 	}
 	return result
@@ -361,10 +361,10 @@ func summarizeChanges(plan *plans.Plan) []Change {
 			previous = change.PrevRunAddr.String()
 		}
 		result = append(result, Change{
-			Address: change.Addr.String(),
+			Address:         change.Addr.String(),
 			PreviousAddress: previous,
-			Provider: change.ProviderAddr.String(),
-			Actions: actionNames(change.Action),
+			Provider:        change.ProviderAddr.String(),
+			Actions:         actionNames(change.Action),
 		})
 	}
 	sort.Slice(result, func(i, j int) bool { return result[i].Address < result[j].Address })

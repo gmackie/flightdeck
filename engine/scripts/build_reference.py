@@ -43,13 +43,14 @@ def main():
                 raise build.BuildError(f"Expected {pin['goVersion']}, got {version}")
             binary = build.output_path(output, "bin/tofu-reference")
             subprocess.run([args.go, "build", "-o", str(binary), "./cmd/tofu"], cwd=assembled, env=env, check=True)
+            subprocess.run([args.go, "mod", "verify"], cwd=assembled, env=env, check=True)
             build.verify_frozen_dependencies(assembled, pin)
             for name, entry in entries.items():
                 path = assembled / name
                 content = os.readlink(path).encode() if path.is_symlink() else path.read_bytes()
                 if hashlib.sha1(f"blob {len(content)}\0".encode() + content).hexdigest() != entry["gitBlob"]:
                     raise build.BuildError(f"Reference source changed: {name}")
-            report = {"schemaVersion": 1, "purpose": "independent-process-reference-only", "upstreamCommit": pin["commit"], "upstreamTree": pin["tree"], "overlayApplied": False, "goVersion": version, "binary": str(binary), "binarySHA256": build.sha256(binary.read_bytes())}
+            report = {"schemaVersion": 1, "purpose": "independent-process-reference-only", "upstreamCommit": pin["commit"], "upstreamTree": pin["tree"], "overlayApplied": False, "goVersion": version, "binary": str(binary), "binarySHA256": build.sha256(binary.read_bytes()), "moduleCacheVerified": True}
             build.output_path(output, "reference-report.json").write_bytes(build.json_bytes(report))
             print(json.dumps(report, indent=2))
         return 0

@@ -4,13 +4,13 @@ The native executable is a Flightdeck build derived from OpenTofu. It is not an
 unmodified OpenTofu release, is not endorsed by the OpenTofu project, and does not
 invoke tofu or terraform as a runtime fallback.
 
-| Files or component | License and origin |
-| --- | --- |
-| Source assembled from UPSTREAM.json | Original file notices remain intact. The upstream project license is MPL-2.0, reproduced verbatim in LICENSES/OpenTofu-MPL-2.0.txt. Included third-party material retains its own notices. |
-| engine/kernel/** | Flightdeck additions to the derived engine, MPL-2.0. The source manifest identifies each added file and digest. |
-| engine/scripts/**, engine/conformance/**, engine documentation | Original Flightdeck tooling and documentation under the repository MIT license, except explicitly identified copied material. |
-| Linked Go modules | Their respective licenses. Unchanged go.mod and go.sum pin resolution; build-info.txt records linked versions and third-party-notices.tar.gz contains their root license/NOTICE files. |
-| Provider binaries | Separate distributions with separate licenses and provenance. This profile admits the built-in provider only; no external provider is distributed. |
+| Files or component                                             | License and origin                                                                                                                                                                         |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Source assembled from UPSTREAM.json                            | Original file notices remain intact. The upstream project license is MPL-2.0, reproduced verbatim in LICENSES/OpenTofu-MPL-2.0.txt. Included third-party material retains its own notices. |
+| engine/kernel/**                                               | Flightdeck additions to the derived engine, MPL-2.0. The source manifest identifies each added file and digest.                                                                            |
+| engine/scripts/**, engine/conformance/**, engine documentation | Original Flightdeck tooling and documentation under the repository MIT license, except explicitly identified copied material.                                                              |
+| Linked Go modules                                              | Their respective licenses. Unchanged go.mod and go.sum pin resolution; build-info.txt records linked versions and third-party-notices.tar.gz contains their root license/NOTICE files.     |
+| Provider binaries                                              | Separate distributions with separate licenses and provenance. This profile admits the built-in provider only; no external provider is distributed.                                         |
 
 The baseline is [OpenTofu v1.13.11, commit
 6658f545663281227105d6de888dacedc2010bd2](https://github.com/opentofu/opentofu/tree/6658f545663281227105d6de888dacedc2010bd2).

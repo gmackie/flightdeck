@@ -13,10 +13,7 @@
   },
   "license": "MPL-2.0",
   "nativeEntryPoint": "./cmd/flightdeck-engine",
-  "overlayRoots": [
-    "cmd/flightdeck-engine",
-    "flightdeck"
-  ],
+  "overlayRoots": ["cmd/flightdeck-engine", "flightdeck"],
   "experimentalRuntime": false,
   "automaticFallback": false
 }

@@ -4,11 +4,18 @@ Flightdeck is being developed as a Cloudflare-native deployment and release plat
 
 The legacy analytics applications and SDKs below remain intact pending their separate Dataflare migration. The delivery backend is being developed separately in [PR #69](https://github.com/gmackie/flightdeck/pull/69); the design reference uses simulated data and does not activate that backend.
 
+## Native engine implementation
+
+The [native engine](engine/README.md) now provides a source-pinned Go binary, real HCL planning and builtin `terraform_data` lifecycle execution, sealed plans, exact clearance, authenticated state artifacts, checkpoint recovery, a responsive charcoal/blue console, and built-in MCP. CLI, HTTP and MCP share the same execution authority. The native path directly links the stable OpenTofu core; a separately built original executable is used only for conformance.
+
+Start with the [build and operator guide](engine/README.md) and the [implementation architecture and diagrams](docs/plans/2026-12-07-flightdeck-native-engine-implementation.md). This is a local single-host capability profile. External providers, customer-account deployment, distributed fencing, full-system data branches and production rollout-health gates remain unqualified and explicitly unavailable in this engine. The existing owner-only hosted Site remains the broader design prototype.
+
 ## Layout
 
 Design and implementation plans live in [`docs/plans/`](docs/plans/). RFCs live in [`docs/rfcs/`](docs/rfcs/); the lifecycle intelligence RFC (draft) is [`docs/rfcs/lifecycle-intelligence/`](docs/rfcs/lifecycle-intelligence/README.md).
 
 - `apps/` — deployable Cloudflare Workers (planned)
+- [`engine/`](engine/README.md) — native Go evaluator and guarded local execution, embedded operations console, MCP, source assembly, and conformance
 - `packages/` — the SDKs and CLI published to npm: [`@flightdeckhq/worker`](packages/worker), [`@flightdeckhq/browser`](packages/browser), [`@flightdeckhq/schema`](packages/schema) and [`@flightdeckhq/create`](packages/create-flightdeck); releasing: [`docs/operations/releasing.md`](docs/operations/releasing.md)
 - [`packages/lifecycle`](packages/lifecycle) — standalone object-centric lifecycle replay and process metrics (`@flightdeckhq/lifecycle`), with no schema or ingestion dependency
 - [`@flightdeckhq/lifecycle-insights`](packages/lifecycle-insights) — standalone aggregate-only lifecycle alert evaluation and descriptive variant comparisons; integration is not implemented
@@ -17,7 +24,7 @@ Design and implementation plans live in [`docs/plans/`](docs/plans/). RFCs live 
 
 ## License
 
-MIT; see [`LICENSE`](LICENSE).
+Existing independent packages and build tooling are MIT; see [`LICENSE`](LICENSE). The native engine's covered source and Flightdeck Go facade are MPL-2.0, with retained upstream and dependency notices. See the explicit [engine licensing and source-distribution map](engine/LICENSES.md).
 
 Draft lifecycle + MCP integration provenance, checks and release gates: [integration matrix](docs/operations/lifecycle-mcp-integration.md).
 
@@ -33,7 +40,7 @@ The [replacement gap analysis](docs/plans/2026-12-06-flightdeck-replacement-gap-
 
 The [deprecation assurance plan](docs/plans/2026-12-06-flightdeck-deprecation-assurance-plan.md) turns the Atlantis/Terraform gaps into separate controller and resource-engine retirement tracks. It defines trusted policy, physical ownership, exact plan execution, partial-state recovery, customer installation, and shared UI/MCP behavior, with four system/state diagrams. Its [qualification ledger](docs/plans/flightdeck-deprecation-qualification.json) contains 28 proposed gates and explicit future evidence cases; all remain unqualified. The proposal does not activate production execution or merge the draft backend.
 
-The current [OpenTofu replacement decision](docs/plans/2026-12-06-flightdeck-opentofu-replacement.md) makes a Flightdeck-owned Go engine, initially derived from a pinned OpenTofu core, the direct implementation target. It supersedes bridge-first sequencing in earlier design material. Original upstream executables are optional migration and independent comparison tools; native development does not depend on first shipping a CLI wrapper. Source reuse, backend-guard extraction, independent conformance and licensing boundaries are specified before implementation.
+The current [OpenTofu replacement decision](docs/plans/2026-12-06-flightdeck-opentofu-replacement.md) makes a Flightdeck-owned Go engine, initially derived from a pinned OpenTofu core, the direct implementation target. It supersedes bridge-first sequencing in earlier design material. Its [native implementation](engine/README.md) now supplies the first real evaluation, state, recovery and operator-interface capability profile. Original upstream executables remain optional migration and independent comparison tools; native capability rejection never silently falls back to another engine.
 
 Run the reference checks from the repository root:
 

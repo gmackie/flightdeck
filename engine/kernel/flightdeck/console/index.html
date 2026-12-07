@@ -84,7 +84,7 @@
       <label for="configuration-dir">Configuration directory</label><input id="configuration-dir" name="configuration_dir" placeholder="/absolute/path/to/configuration" autocomplete="off" spellcheck="false" required />
       <label for="plan-mode">Plan mode</label><select id="plan-mode"><option value="normal">Normal · converge desired resources</option><option value="destroy">Destroy · remove managed resources</option><option value="refresh-only">Refresh only · reconcile observed state</option></select>
       <label for="plan-variables">Input variables <span class="muted">optional JSON object</span></label><textarea id="plan-variables" rows="4" class="monospace" placeholder='{"environment": "preview"}' spellcheck="false"></textarea>
-      <p class="small muted">Sensitive input values are sent to the local engine, never added to the event feed or displayed in plan summaries.</p><p id="create-error" class="form-error" role="alert"></p>
+      <p class="small muted">Sensitive input values are sent to the local engine, never added to the event feed or displayed in plan summaries. Closing this window does not cancel engine work already requested.</p><p id="create-error" class="form-error" role="alert"></p>
       <div class="dialog-actions"><button class="button button-quiet" data-close="create-dialog" type="button">Cancel</button><button id="create-submit" class="button button-primary" type="submit">Build native plan</button></div>
     </form>
   </dialog>

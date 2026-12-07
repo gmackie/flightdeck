@@ -2,12 +2,12 @@
 
 Run the build and conformance suite from the repository root:
 
-~~~sh
+```sh
 python3 -m unittest discover -s engine/scripts -p 'test_*.py' -v
 python3 engine/scripts/build.py --go /path/to/go1.27.4/bin/go --test
 python3 engine/scripts/build_reference.py --go /path/to/go1.27.4/bin/go
 python3 engine/conformance/run.py --reference-dir engine/.build-reference
-~~~
+```
 
 The source builder accepts a clean checkout of the exact pin through
 --source /path/to/opentofu. Without it, the builder fetches the immutable commit
