@@ -1,6 +1,6 @@
 # Flightdeck
 
-Flightdeck is being developed as a Cloudflare-native deployment and release platform built around Flight Plans, Flight Legs, and Clearance. The [interactive design reference](docs/prototypes/flightdeck/README.md) includes the flights dashboard, full-system previews, build and deployment diagnostics, and the detailed implementation proposals.
+Flightdeck is being developed as a Cloudflare-native deployment and release platform built around Flight Plans, Flight Legs, and Clearance. The [interactive design reference](docs/prototypes/flightdeck/README.md) includes a charcoal cockpit for flights and decisions, full-system preview diagnostics, resource change plans and recovery, build/deployment monitors, and detailed implementation proposals.
 
 The legacy analytics applications and SDKs below remain intact pending their separate Dataflare migration. The delivery backend is being developed separately in [PR #69](https://github.com/gmackie/flightdeck/pull/69); the design reference uses simulated data and does not activate that backend.
 
@@ -25,7 +25,9 @@ Draft lifecycle + MCP integration provenance, checks and release gates: [integra
 
 The latest published Site source is preserved in [`docs/prototypes/flightdeck`](docs/prototypes/flightdeck/README.md), including all runtime assets, thirteen architecture diagrams, proposals, and executable semantic checks. This standalone reference can be reviewed and run independently of the draft delivery implementation. Its publication provenance and file hashes are recorded in [`EXPORT.json`](docs/prototypes/flightdeck/EXPORT.json).
 
-Start with the [operations dashboard](docs/prototypes/flightdeck/docs/operations-dashboard.md), [flight plans and clearance proposal](docs/prototypes/flightdeck/docs/flightdeck-flight-plans.md), and [full-system architecture](docs/prototypes/flightdeck/dist/architecture/hiring-platform-proposal.md). Verify owns correctness evidence; Dataflare owns observability; Flightdeck owns artifacts, preview environments, rollout policy, and delivery execution.
+Start with the [cockpit and preview-observatory design](docs/prototypes/flightdeck/docs/flightdeck-cockpit.md), [operations dashboard](docs/prototypes/flightdeck/docs/operations-dashboard.md), [flight plans and clearance proposal](docs/prototypes/flightdeck/docs/flightdeck-flight-plans.md), and [full-system architecture](docs/prototypes/flightdeck/dist/architecture/hiring-platform-proposal.md). Verify owns correctness evidence; Dataflare owns observability; Flightdeck owns artifacts, preview environments, rollout policy, and delivery execution.
+
+The mobile/tablet prototype now includes desired/live resource comparisons, exact change plans and clearance, asynchronous apply/readback, independent recovery, provider-capability setup, execution lanes, and a scoped local MCP explorer. Its [control-store contract](docs/prototypes/flightdeck/docs/control-store-contract.md) defines the browser-local simulation and command guards. Provider qualification, credentials, telemetry ingestion, and remote execution remain backend work; a passing prototype rehearsal is not production qualification.
 
 The [replacement gap analysis](docs/plans/2026-12-06-flightdeck-replacement-gap-analysis.md) compares the pinned implementation with Argo CD, Argo Rollouts, Kargo, Atlantis and Terraform/OpenTofu. It records missing capabilities, the proposed Effect/Go/Rust service boundaries, Cloudflare preview constraints, and acceptance gates for replacing each layer.
 

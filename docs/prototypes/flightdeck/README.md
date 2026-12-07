@@ -1,4 +1,4 @@
-# Flightdeck — operations dashboard, flight plans and deployments
+# Flightdeck — charcoal cockpit, flight plans and deployments
 
 An interactive product prototype spanning immutable source revisions, target builds, artifact provenance, full-system previews, safe production-shaped data, verification and progressive delivery. All repositories, builds, artifacts, accounts, resources, infrastructure operations and telemetry are synthetic. No source host, build runner or deployment account is connected.
 
@@ -26,6 +26,29 @@ The test runner uses Node's built-in modules and runs every suite under `tests/`
 [EXPORT.json](EXPORT.json) records the published-source provenance and export adjustments. This folder is the preserved product prototype and design proposal. The separate [delivery control-plane work in PR #69](https://github.com/gmackie/flightdeck/pull/69) develops the backend and maintains its own implementation, authentication, execution, and validation contracts. This standalone export does not merge that draft backend or make its services available to the simulation.
 
 Availability of this repository source does not grant access to the owner-only hosted Flightdeck Site or linked private Verify Site. Hosted access control is external to these static files. This prototype includes no authentication backend; another deployment must supply its own access enforcement. Cross-product URLs carry context and never confer authorization.
+
+## Charcoal cockpit and control workspaces
+
+The cockpit home brings flights, published plans, the action queue, rollout evidence, full-system previews, and resource-control state into one scoped view. Charcoal is the default dark palette; a local theme preference also supports light mode. Phones place decisions first with compact flight legs, tablets retain focused diagnostic panes, and desktop adds a labeled workspace rail. Motion follows active work and stops for reduced-motion preferences.
+
+The resource-control workspace makes replacement requirements visible and executable as local rehearsals. Inspect desired/live differences, canonical resource identity, writer ownership, state serials, and observation freshness. Prepare an exact target-specific change plan, review its artifact-integrity state, grant one-use clearance, and watch asynchronous apply. Changed state or evidence invalidates authorization. A lost response requires readback; an effectful failure requires a separately planned and authorized recovery, retaining the original failure record.
+
+Provider setup describes Cloudflare, Terraform/OpenTofu, cdk8s/Kubernetes, Helm, CDK, Alchemy, and Vercel through their distinct capability and ownership modes. Assisted setup, preflight, execution lanes, queue/heartbeat state, and stalled-claim scenarios use the same deterministic local model. Passing preflight remains labeled **Prototype only**. The MCP workspace exposes scoped reads and guarded commands against that model; it is an explorer for the proposed contract, not a remotely connected server.
+
+The preview observatory shows component dependencies, bindings, safe dataset lineage, Verify scenarios, retained failures, side-effect boundaries, and lifecycle/teardown evidence. It uses the existing preview store and its generation-bound command guards. The candidate-hub example creates an actual local preview scenario; the observatory does not introduce another lifecycle authority. Missing extraction watermarks, distribution reports, or external receipts remain unrecorded.
+
+| Surface | Route |
+| --- | --- |
+| Resource inventory and drift | `#/control/resources` |
+| Exact change plans and clearance | `#/control/plans` |
+| Independent recovery | `#/control/recovery` |
+| Provider capability and setup | `#/control/providers` |
+| Execution lanes and events | `#/control/runtime` |
+| Local MCP contract explorer | `#/control/mcp` |
+| Full-system preview observatory | `#/environments` |
+| Preview topology, data, tests, lifecycle | `#/environments/<id>/<system\|data\|tests\|lifecycle>` |
+
+Control-record deep links use `?id=...`; project/system scope also stays in the URL. Scope changes discard stale selections and cached MCP output. The existing flight editor, builds, releases, artifacts, native state engine, and preview manager remain available. See the [cockpit interaction design](docs/flightdeck-cockpit.md), [control-store API contract](docs/control-store-contract.md), and [replacement capability analysis](docs/replacement-gap-analysis.md) for behavior and production boundaries.
 
 ## Operations dashboard and diagnostics
 
@@ -55,6 +78,9 @@ Phone layouts prioritize actionable conditions and compact flight rows. Tablet a
 
 ### Detailed design documents
 
+- [Charcoal cockpit and preview observatory](docs/flightdeck-cockpit.md)
+- [Resource-control model API and command guards](docs/control-store-contract.md)
+- [Argo CD, Argo Rollouts, Kargo, Atlantis and Terraform/OpenTofu replacement gaps](docs/replacement-gap-analysis.md)
 - [Operations dashboard and cross-product handoffs](docs/operations-dashboard.md)
 - [Flight plans, legs, clearance, previews, rollout, and recovery](docs/flightdeck-flight-plans.md)
 - [Builds, artifact provenance, and delivery ownership](docs/builds-delivery-contract.md)
@@ -197,7 +223,7 @@ Run the complete exported suite:
 node scripts/test.mjs
 ```
 
-The runner includes flight plans, live simulation, workspace/catalog, releases, previews, native delivery, builds, build handoff, Atlas projections, the platform model, operations dashboard, exact diagnostic routing, integration links, and the session-scoped health monitor. The newer suites cover attention deduplication, stale and superseded target observations, p99 calculation, raw error-rate threshold comparison, attempt/recovery isolation, and bounded Verify/Dataflare handoffs. Each suite can also be run directly with Node from its path under `tests/`.
+The runner includes flight plans, live simulation, workspace/catalog, releases, previews, native delivery, builds, build handoff, Atlas projections, the platform model, operations dashboard, exact diagnostic routing, integration links, and the session-scoped health monitor. The cockpit update adds focused suites for resource-control guards, unknown-outcome readback, independent recovery, preview observatory lifecycle and stale reviews, scoped cockpit projections, action-queue decisions, and MCP scope isolation. Existing checks cover attention deduplication, stale and superseded target observations, p99 calculation, raw error-rate threshold comparison, attempt/recovery isolation, and bounded Verify/Dataflare handoffs. Each suite can also be run directly with Node from its path under `tests/`.
 
 
 ## Full recruiting platform reference

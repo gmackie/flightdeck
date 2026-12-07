@@ -2,11 +2,13 @@
 
 ## Shipped interaction model
 
-Flightdeck opens at `#/dashboard`. Home combines current flights, published flight plans, a prioritized action queue, deployment monitors, and recent flight activity. The project/system selector applies to each section. Search includes source/build identities and failure evidence. Summary controls filter the visible work; execution history is opt-in.
+The charcoal cockpit update is documented in [Flightdeck cockpit](flightdeck-cockpit.md). It extends the dashboard with resource/change-plan/recovery projections and dedicated control-plane and preview-observatory routes.
 
-The home is a projection of the existing flight, build, and release stores. It does not create a second deployment state machine. A failed CI build can be unrelated to a flight, and the UI preserves that distinction. Current plan executions and deployment targets retain their own identity, source, attempt, and recovery state.
+Flightdeck opens at `#/dashboard`. Home combines current flights, published flight plans, a prioritized action queue, deployment monitors, and recent flight activity. The project/system selector applies to each section. Search includes source/build identities and failure evidence. Summary controls filter the visible work; execution history remains available inside each flight plan.
 
-Phone layouts show two prioritized actions initially, with an explicit expansion control. Tablet and desktop show four and place flights beside attention. Flight rows use segmented leg progress; each segment opens the exact execution. Plan rows retain revision, owner, latest flight, and draft state. Navigation keeps the plan editor and existing build/artifact/preview/state workspaces available.
+The home is a projection of the existing flight, build, and release stores plus the explicitly simulated resource-control store. It does not create a second deployment state machine. A failed CI build can be unrelated to a flight, and the UI preserves that distinction. Current plan executions and deployment targets retain their own identity, source, attempt, and recovery state.
+
+Phone layouts show two prioritized actions initially, with an explicit expansion control. Tablet and desktop show three and place flights beside attention. Flight rows use segmented leg progress; each segment opens the exact execution. Plan rows retain revision, owner, latest flight, and draft state. Navigation keeps the plan editor and existing build/artifact/preview/state workspaces available.
 
 ## Action queue
 
@@ -61,7 +63,7 @@ Missing observations, insufficient sample counts, incomplete windows, stale sour
 
 Runtime health is displayed separately from historical evidence used to enter a leg. Passing this demo monitor does not grant clearance or automatically execute recovery. The production design must connect trusted provider queries and apply its durable policy/authorization contract before those effects become available.
 
-Home also reads this runtime monitor for current target owners. Qualified failures, stale observations, and low traffic after a complete minimum observation window enter the action queue and open the exact leg's Health tab. Warming, unavailable, and superseded observations do not create alerts. Existing failed or unknown leg actions are deduplicated. Flight rows show a compact runtime summary with explicit p99 latency, while stale summaries show observation age instead of presenting retained values as current.
+Home also reads this runtime monitor for current target owners. Qualified failures, stale observations, and low traffic after a complete minimum observation window enter the action queue and open the exact leg's Health tab. Warming, unavailable, and superseded observations do not create alerts. Existing failed or unknown leg actions are deduplicated. Exact flight runtime alerts open the leg monitor, which identifies p99 latency and freshness. The separate rollout-watch panel preserves the deployment store's p95 metric definition.
 
 ## Production implementation boundary
 
