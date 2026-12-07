@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "kind": "local-image-assembly",
+  "platform": "linux/amd64",
+  "base": "node:24.22.3-bookworm@sha256:2f6533894e81c654764273b03a065aa3265fa50db292ba8348b6c4bb77233e98",
+  "imageDigest": "sha256:32fa2a6e7e3411a66fa5f867b26b7ae5fbd79b0b0772123b469a2d9bc13e79a5",
+  "archiveDigest": "sha256:4a6f2e002f274aeb379c2aaec1a1247f536ac997c73ca040ac05223ae19411ef",
+  "archiveBytes": 500426240,
+  "imageInputDigest": "sha256:2f20128a44a239fdd70ead547d7b03ba532fabc619f06ee8d6b6ad993498e97a",
+  "applicationLayer": {
+    "digest": "sha256:3e3938489f950358127e93fed899567e7463241023dba5ed598a442c931006a9",
+    "size": 99399680
+  },
+  "configuration": {
+    "cmd": [],
+    "entrypoint": ["node", "/opt/flightdeck/build-runtime/runner/server.mjs"],
+    "exposedPorts": ["8080/tcp"],
+    "user": "0:0",
+    "workingDirectory": "/opt/flightdeck/build-runtime"
+  },
+  "sourceFilesMatchedCurrentWorktree": true,
+  "archiveValidation": {
+    "tool": "crane",
+    "version": "0.22.1",
+    "status": "passed"
+  },
+  "layerCount": 9,
+  "registryUploaded": false,
+  "cloudDeployed": false,
+  "containerExecuted": false,
+  "executionQualified": false,
+  "sourceExportIncluded": false,
+  "credentialsIncluded": false,
+  "qualification": {
+    "maximumConcurrentInstances": 1,
+    "maximumLifetimeReservations": 8
+  }
+}

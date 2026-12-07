@@ -1,8 +1,8 @@
 # Flightdeck remote Bazel build runtime
 
-This is a deployable **durable control plane**, not a running Bazel service. It implements one Cloudflare `BuildDO` per logical build, a separate `RunnerDO` per warm pool, authenticated HTTP APIs, an immutable build specification, durable orchestration effects, and a build-only adapter for Flightdeck's trusted executor protocol v1.
+This directory implements a Cloudflare remote-build execution foundation: one `BuildDO` per logical build, a separate pool identity, isolated runner instances, bounded capacity, exact Source snapshots, pinned Bazel execution, retained artifacts, and a benchmark gate. Its authenticated HTTP API and trusted executor v1 bridge share the same durable state.
 
-**No production Durable Objects, Containers, runner fleet, Source compatibility service, or artifact registry has been provisioned by this change. No Bazel build has been executed.** Both `ENABLE_EXECUTION` and `EXECUTOR_V1_QUALIFIED` are `false` in the supplied configuration. Missing adapters return an unavailable response; the runtime never generates successful demonstration builds or Verify verdicts.
+**The supplied deployment configurations remain closed.** Actual local Bazel execution and native workerd/SQLite/R2 checks are recorded separately from Cloudflare Container qualification. Live Worker deployment and the retained Source export require the destination authorization identified in [the qualification handoff](deploy/README.md). A report-ingestion receipt is not a build attestation or release clearance.
 
 ## Ownership and scope
 
@@ -17,28 +17,39 @@ This is a deployable **durable control plane**, not a running Bazel service. It 
 
 A successful build leaves `verification.status = "not_requested"` and `release.status = "not_evaluated"`. It does not imply a Verify pass or permission to release. This runtime implements build legs, including `bazel test`; it does not implement environment-mutating executor adapters.
 
-This directory does not fork Bazel. It establishes the platform boundary at which an upstream pinned Bazel binary can run. It does not implement Bazel Remote Execution API v2, a remote action cache, cache publication policy, dynamic third-party plugins, a Containers adapter, or a native Bazel runner.
+The initial engine is checksum-pinned upstream Bazel 9.3.3. The runner and Containers bridge are implemented; qualification status is explicit. Bazel core changes, Remote Execution API v2, a shared action cache, dynamic third-party plugins, and reusable warm JVMs remain subsequent work. [The benchmark gate](benchmark/README.md) accepts candidate binaries but cannot turn a tiny fixture, identical engines, or missing cost data into a product-win claim.
 
 ## Files and validation
 
-| File                   | Purpose                                                                                                                                    |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `src/core.mjs`         | Dependency-free state transitions, input validation, canonical hashing, attempt/fence rules, event journal, durable effects, and receipts. |
-| `src/index.js`         | Cloudflare Worker, authenticated HTTP API, service-binding entrypoint, BuildDO, workspace list projection, and RunnerDO.                   |
-| `wrangler.jsonc`       | SQLite Durable Object namespaces and closed deployment defaults.                                                                           |
-| `test/core.test.mjs`   | Orchestration and executor integrity contracts.                                                                                            |
-| `test/worker.test.mjs` | HTTP/adapter boundary tests using a minimal Cloudflare class shim.                                                                         |
+| File                             | Purpose                                                                                                                                    |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/core.mjs`                   | Dependency-free state transitions, input validation, canonical hashing, attempt/fence rules, event journal, durable effects, and receipts. |
+| `src/index.js`                   | Cloudflare Worker, authenticated HTTP API, service-binding entrypoint, BuildDO, workspace list projection, and RunnerDO.                   |
+| `wrangler.jsonc`                 | SQLite Durable Object namespaces and closed deployment defaults.                                                                           |
+| `test/core.test.mjs`             | Orchestration and executor integrity contracts.                                                                                            |
+| `test/worker.test.mjs`           | HTTP/adapter boundary tests using a minimal Cloudflare class shim.                                                                         |
+| `src/integrated.mjs`             | Trusted composition of the real Source, runner and private artifact adapters.                                                              |
+| `src/admission.mjs`              | Durable capacity reservations and cancellation tombstones; unknown work retains its slot.                                                  |
+| `adapters/source/`               | Full Source/Git byte verification, immutable recipes, native machine client and explicit expiring retained exports.                        |
+| `adapters/artifact/registry.mjs` | Bounded private R2 manifests, output digests, exact binding and durable registration/readback.                                             |
+| `runner/`                        | Node supervisor, materializer, BEP/evidence collection, Linux process containment and Cloudflare Container bridge.                         |
+| `benchmark/`                     | Matched-run analysis and a real local Bazel fixture collector.                                                                             |
+| `verify/`                        | Pinned Verify collector, measured one-pass CI capture and GitHub OIDC reporting.                                                           |
+| `test/native.integration.mjs`    | Real workerd/SQLite/R2, alarms, restart, capacity and cancellation-before-reservation checks.                                              |
+| `wrangler.qualification.jsonc`   | Separate bounded qualification deployment, closed by default.                                                                              |
 
 Run from this directory with Node 24, or Node 22.15+ with `node:module.registerHooks` support:
 
 ```sh
 npm test
 npm run check
+npm ci --ignore-scripts
+npm run test:native
 ```
 
-The suite contains 30 tests. It covers full-source requirements, exact subject digests, immutable inputs, an in-flight cancellation race, stale fencing, late completion after an execution deadline, safe explicit retry, claim recovery after a crash, unconfirmed cleanup, provider identity, immutable receipt revisions, unknown-to-authoritative readback, authentication, fail-closed configuration, forged recipe rejection, and read-only polling.
+The canonical runtime, runner and gateway contracts cover exact subjects, immutable source and recipes, cancellation races, stale fencing, unknown results, process termination, artifact corruption, benchmark honesty, authentication, and read-only polling. The active CI workflow also runs native workerd checks separately. A separate job submits the actual canonical contract observation from the exact trusted GitHub run to Verify through OIDC; acceptance requires the server receipt. Pull-request test jobs have no OIDC permission.
 
-These tests use fixture adapter responses. They do **not** establish native `workerd` storage behavior, real Source compatibility, real process termination, artifact retention, or end-to-end Bazel execution. The worker harness is intentionally labeled as a contract harness. Qualifying those boundaries requires the actual deployed adapters and crash/failure testing.
+Each test states its boundary. Node adapter tests use fixtures. Process tests launch actual subprocesses. Native tests use real workerd, SQLite, alarms and R2 with fixture Source/runner peers. Opt-in Bazel integration tests execute the pinned engine but do not qualify Cloudflare placement, guest network isolation, or production UID containment. The cloud lane requires its own deployed-image evidence.
 
 ## Lifecycle and durable behavior
 
@@ -106,7 +117,7 @@ Each downstream adapter is configured by a service binding or by a fixed HTTPS b
 
 `GET /v1/capabilities` distinguishes `adaptersConfigured` from `executionQualified` and `available`. Configuration does not constitute a live health check. A ready plan requires actual Source resolution and verification. Execution performs that verification again at the submission boundary.
 
-The configuration uses `workers_dev: false`. Supply approved service bindings or an explicitly configured route when deploying. To inspect the bundle locally after installing an appropriate pinned Wrangler version, use `wrangler deploy --dry-run`. Resource creation and production deployment are separate operations; they were not performed for this change.
+The baseline configuration uses `workers_dev: false`; the separate qualification configuration declares its own authenticated endpoint. Supply approved service bindings or an explicitly configured route when deploying. To inspect either bundle locally, use the pinned Wrangler's `deploy --dry-run`. One empty qualification bucket has been created. Worker deployment, image upload, and Source export remain subject to the exact destination authorization recorded in the handoff.
 
 ## Convenience HTTP API
 
@@ -258,7 +269,7 @@ Run repository code in an appropriately isolated container or VM, use pinned sou
 
 Retain BEP, profile/JUnit evidence when selected, command metadata, output digests, and actual exit status outside ephemeral runner disk. Do not expose promotion credentials to repository code. A runner pool can retain a Bazel server and working caches when the platform supports that lifetime; restoring a filesystem snapshot does not restore the JVM heap. A per-build DO is the authority for logical build state and does not imply one new machine per build.
 
-This change supplies the protocol and admission rules, not that runner implementation. The earliest live milestone is one isolated runner satisfying this contract, one bounded Source snapshot, one real Bazel target, and one retained immutable artifact manifest.
+The implementation under `runner/` supplies this protocol and process supervision. The earliest cloud milestone remains one qualified isolated runner, one authorized bounded Source snapshot, one real Bazel target, and one retained immutable artifact manifest. Checked-in flags do not assert that this milestone has passed.
 
 ## Artifact adapter contract
 
@@ -322,7 +333,7 @@ The BuildDO keeps the latest 300 metadata events. Event pages contain `earliestS
 
 The workspace list is an eventually consistent projection with monotonically increasing revisions. A crash between build commit and projection acknowledgement leaves durable retry work. Direct build reads are authoritative; the list can briefly lag. It currently returns the latest 100 builds without pagination and retains its rows until an explicit retention policy is implemented.
 
-No WebSocket stream, external event sink, remote cache write authorization, quota/billing engine, autoscaler, or source-byte compatibility adapter is included. HTTP cursor polling is implemented. Native Cloudflare deployment and real provider conformance remain unverified; do not turn the closed flags into an assertion that those integrations already exist.
+HTTP cursor polling, source-byte verification, artifact retention, and a bounded qualification capacity journal are implemented. The capacity journal is not a general quota/billing engine: it admits at most the configured 1–16 containers, holds unknown reservations, retains cancellation tombstones, and requires operator compaction after 256 identities. There is no WebSocket stream, external event sink, shared remote-cache authorization, or autoscaler. Native cloud qualification remains separate from local workerd and subprocess results.
 
 ## Cloudflare references
 

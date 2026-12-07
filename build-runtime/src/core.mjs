@@ -877,7 +877,15 @@ export function applyEffect(state, claimed, result, now) {
   if (effect.kind === "cancel") {
     exact(
       result,
-      ["leaseId", "fence", "revoked", "processStopped", "safeToRetry", "providerReference"],
+      [
+        "leaseId",
+        "fence",
+        "revoked",
+        "processStopped",
+        "safeToRetry",
+        "providerReference",
+        ...(Object.hasOwn(result, "instanceStopped") ? ["instanceStopped"] : []),
+      ],
       "cancel result",
     );
     if (
@@ -885,7 +893,8 @@ export function applyEffect(state, claimed, result, now) {
       result.fence !== a.fence ||
       result.revoked !== true ||
       result.processStopped !== true ||
-      typeof result.safeToRetry !== "boolean"
+      typeof result.safeToRetry !== "boolean" ||
+      (Object.hasOwn(result, "instanceStopped") && typeof result.instanceStopped !== "boolean")
     )
       fail(
         "Runner did not confirm durable revocation and stopped process",

@@ -2,6 +2,8 @@
 
 **Decision date:** December 7, 2026. **Status:** proposed production plan built on the draft remote-build implementation. **Product home:** Flightdeck. **Deployment target:** a customer-owned Cloudflare account. **Initial engine:** a pinned, qualified upstream Bazel distribution.
 
+**Implementation follow-through:** The next change adds executable Source/runner/artifact adapters, an explicit qualification deployment, native persistence checks, measured benchmark gates, and Verify CI reporting. See [the execution foundation and current qualification boundary](../../../build-runtime/deploy/README.md). The observations below are the original planning snapshot; they are not overwritten by later implementation work or promoted into production qualifications.
+
 This plan connects approved work to exact source, physical execution, applicable evidence, accepted artifacts, delivery, and learning. It expands the [first remote-build increment](../../remote-bazel-builds.md); it does not turn its disconnected runner into a deployed service. The current implementation is in [PR 76](https://github.com/gmackie/flightdeck/pull/76), stacked on [the delivery control plane](https://github.com/gmackie/flightdeck/pull/69).
 
 ## Read the plan
