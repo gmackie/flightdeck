@@ -45,13 +45,15 @@
 
     function setScope(projectId='all', systemId='all') {
       ui.projectId=projectId;ui.systemId=systemId;ui.search='';ui.previewSearch='';ui.systemSearch='';ui.buildSearch='';ui.flightSearch='';ui.flightFilter='all';ui.filter='all';ui.previewFilter='active';ui.buildFilter='all';ui.mobileOpen=false;ui.artifactOpen=false;
-      ui.dashboardSearch='';ui.dashboardFilter='all';
+      ui.dashboardSearch='';ui.dashboardFilter='all';ui.controlId=null;ui.controlDetail=false;ui.observatoryId=null;ui.observatoryOpen=false;
       if(ui.view==='flight-detail'&&!inScope(flightPlans?.run(ui.diagnosticRunId)||{})){ui.view='dashboard';ui.diagnosticRunId=null;ui.diagnosticLegId=null;}
       normalizeSelection();closeModal();route();render();
     }
 
     function routeState(push=true) {
       let path=`#/${ui.view}`;
+      if(ui.view==='control')path+='/'+encodeURIComponent(ui.controlTab||'resources');
+      if(ui.view==='environments'&&ui.observatoryOpen&&ui.observatoryId)path+='/'+encodeURIComponent(ui.observatoryId)+'/'+encodeURIComponent(ui.observatoryTab||'system');
       if(ui.view==='flight-detail'){const run=flightPlans?.run(ui.diagnosticRunId);path='#/flights/'+encodeURIComponent(run?.planId||ui.flightPlanId||'unknown');}
       if(ui.view==='state'&&delivery?.list(scope()).some(t=>t.id===ui.nativeSystem))path+=`/${encodeURIComponent(ui.nativeSystem)}`;
       if(ui.view==='artifacts'&&ui.artifactOpen&&delivery?.artifacts(scope()).some(a=>a.id===ui.artifactId))path+=`/${encodeURIComponent(ui.artifactId)}`;
@@ -64,6 +66,7 @@
       }
       if(ui.view==='flights'&&flightPlans?.plan(ui.flightPlanId))path+='/'+encodeURIComponent(ui.flightPlanId);
       const q=new URLSearchParams();
+      if(ui.view==='control'&&ui.controlId&&ui.controlDetail)q.set('id',ui.controlId);
       if(ui.projectId!=='all')q.set('project',ui.projectId);
       if(ui.systemId!=='all')q.set('system',ui.systemId);
       if(ui.view==='previews'&&ui.previewFilter!=='active')q.set('filter',ui.previewFilter);
@@ -76,11 +79,13 @@
     function readRoute() {
       const [raw,query='']=location.hash.replace(/^#\/?/,'').split('?');
       const parts=raw.split('/').map(p=>{try{return decodeURIComponent(p);}catch(_){return '';}}),q=new URLSearchParams(query);
-      ui.view=['dashboard','flights','delivery','artifacts','state','deployments','previews','inbox','systems','builds'].includes(parts[0])?parts[0]:'dashboard';
+      ui.view=['dashboard','flights','delivery','artifacts','state','deployments','previews','inbox','systems','builds','control','environments'].includes(parts[0])?parts[0]:'dashboard';
       ui.projectId=q.get('project')||'all';ui.systemId=q.get('system')||'all';
       ui.previewFilter=['active','attention','suspended','archived'].includes(q.get('filter'))?q.get('filter'):'active';
       if(ui.systemId!=='all' && catalog.system(ui.systemId))ui.projectId=catalog.system(ui.systemId).projectId;
       ui.mobileOpen=false;ui.artifactOpen=false;
+      if(ui.view==='control'){ui.controlTab=['resources','plans','recovery','providers','runtime','mcp'].includes(parts[1])?parts[1]:'resources';ui.controlId=q.get('id');ui.controlDetail=!!ui.controlId;}
+      if(ui.view==='environments'){ui.observatoryId=parts[1]||null;ui.observatoryTab=['system','data','tests','lifecycle'].includes(parts[2])?parts[2]:'system';ui.observatoryOpen=!!parts[1];}
       if(ui.view==='flights'){
         const plan=flightPlans?.plan(parts[1]);
         if(ui.flightPlanId!==(plan?.id||null)){ui.flightEditor=null;ui.flightEditorLeg=null;ui.flightSelectedLeg=null;ui.flightInspect='leg';}

@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "name": "Flightdeck deployment design reference",
+  "name": "Flightdeck charcoal cockpit and deployment design reference",
   "source": {
     "siteUrl": "https://branchline-system-lab.comfygait128.chatgpt.site",
-    "publishedVersion": 10,
-    "commit": "91389fa9ddac3918131010810b64f47a38282df8",
-    "publishedAt": "2026-12-07T01:07:51.017752+00:00",
+    "publishedVersion": 12,
+    "commit": "e8931639be261ba2a16f702d5038d6c935b9621b",
+    "publishedAt": "2026-12-07T02:20:52.574264+00:00",
     "hostedAccess": "owner-only; controlled by the existing hosting service"
   },
   "purpose": "Self-contained, runnable source and proposal snapshot, independent of the delivery backend.",
   "backendReference": {
     "pullRequest": "https://github.com/gmackie/flightdeck/pull/69",
     "observedHead": "08e8c2d23377120e9fc04f940b1da3bf3d1c995a",
-    "relationship": "The draft backend has an earlier recovered prototype. This latest standalone reference preserves the published v10 design without merging or activating that backend."
+    "relationship": "The draft backend has an earlier recovered prototype. This latest standalone reference preserves the published v12 design without merging or activating that backend."
   },
   "runtime": "Buildless HTML/CSS/JavaScript with browser-local simulated state and telemetry. No remote MCP server, provider credentials, production execution or live telemetry collector is included.",
   "excluded": [
@@ -26,17 +26,17 @@
     }
   ],
   "exportAdjustments": [
-    "Updated entry-point, validation and integration documentation.",
-    "Corrected source Markdown diagram links and the renderer link normalization.",
-    "Made two architecture links relative for nested hosting.",
-    "Added an isolated CommonJS package boundary and dependency-free test runner."
+    "Updated entry-point, cockpit, preview-observatory, control-workspace, validation and integration documentation.",
+    "Preserved corrected source Markdown diagram links and the renderer link normalization.",
+    "Preserved two relative architecture links for nested hosting.",
+    "Preserved an isolated CommonJS package boundary and dependency-free test runner."
   ],
-  "fileCountExcludingManifest": 107,
+  "fileCountExcludingManifest": 120,
   "files": [
     {
       "path": "README.md",
-      "bytes": 29547,
-      "sha256": "7af9c4ad90c807d229b1e478a206243f9bc619784b4076e623d5f64d4fd38a19",
+      "bytes": 33137,
+      "sha256": "4aad2f924b2218953aec2ed0a054426a87c6c00c4eb69d1ab28d067859084048",
       "publishedSourceSha256": "edd17bda9346d33fb0a982a7b950b1f44eadb2b366d8caf313d42c40958ac8c4",
       "changedForExport": true
     },
@@ -385,9 +385,9 @@
     },
     {
       "path": "dist/build-ui.css",
-      "bytes": 35061,
-      "sha256": "e8ea66a95617463dee6321714ac2a6da00960604e7e3c721c9108a974270c23a",
-      "publishedSourceSha256": "e8ea66a95617463dee6321714ac2a6da00960604e7e3c721c9108a974270c23a",
+      "bytes": 35215,
+      "sha256": "adf6dbfa2b584624826f65f9a19d66909cb3c064ee511274e1b4385f59cab09f",
+      "publishedSourceSha256": "adf6dbfa2b584624826f65f9a19d66909cb3c064ee511274e1b4385f59cab09f",
       "changedForExport": false
     },
     {
@@ -395,6 +395,41 @@
       "bytes": 49452,
       "sha256": "85f27682cef4cb108fcfc99c0eecb0f9d89ff342c7a360a0fae9e0b9f68a3626",
       "publishedSourceSha256": "85f27682cef4cb108fcfc99c0eecb0f9d89ff342c7a360a0fae9e0b9f68a3626",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/cockpit-theme.css",
+      "bytes": 24159,
+      "sha256": "644cb3731a8b96592f2c463c20d43c75172aef2df25a3aeb4bf454123431dc4b",
+      "publishedSourceSha256": "644cb3731a8b96592f2c463c20d43c75172aef2df25a3aeb4bf454123431dc4b",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/cockpit-ui.js",
+      "bytes": 19082,
+      "sha256": "3d3de54c6f5d291064ae2547099fff519c7771f8823dd7376dde28d2abc9b20a",
+      "publishedSourceSha256": "3d3de54c6f5d291064ae2547099fff519c7771f8823dd7376dde28d2abc9b20a",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/control-store.js",
+      "bytes": 42693,
+      "sha256": "d782e62078ef41e1eea9d3a43c4992894075c2b94a426f2960b08f23dd975cec",
+      "publishedSourceSha256": "d782e62078ef41e1eea9d3a43c4992894075c2b94a426f2960b08f23dd975cec",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/control-ui.css",
+      "bytes": 29595,
+      "sha256": "6c36b7ab6b40dd608c8c75e4d980308df26ab1492dd3364fccb1a2432b5d2747",
+      "publishedSourceSha256": "6c36b7ab6b40dd608c8c75e4d980308df26ab1492dd3364fccb1a2432b5d2747",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/control-ui.js",
+      "bytes": 40987,
+      "sha256": "2e73416727075d882959a227d37e4bf62133fcf48d795f74c0411e109dc203a6",
+      "publishedSourceSha256": "2e73416727075d882959a227d37e4bf62133fcf48d795f74c0411e109dc203a6",
       "changedForExport": false
     },
     {
@@ -406,9 +441,9 @@
     },
     {
       "path": "dist/delivery-ui.css",
-      "bytes": 40024,
-      "sha256": "1e38a698b088472ae2d57963756d0c811553170cd2e190b5e945ad2ce04e056c",
-      "publishedSourceSha256": "1e38a698b088472ae2d57963756d0c811553170cd2e190b5e945ad2ce04e056c",
+      "bytes": 40121,
+      "sha256": "a429e127d7e0f3550eee6510619eb44fb1af60a6aa86132ac8cda0144c976acd",
+      "publishedSourceSha256": "a429e127d7e0f3550eee6510619eb44fb1af60a6aa86132ac8cda0144c976acd",
       "changedForExport": false
     },
     {
@@ -427,9 +462,9 @@
     },
     {
       "path": "dist/flight-diagnostics.css",
-      "bytes": 32095,
-      "sha256": "0ec07f918c0c7a91d7344bc593f14149e93e7cffc8a93cd5a8b51cb74cd41456",
-      "publishedSourceSha256": "0ec07f918c0c7a91d7344bc593f14149e93e7cffc8a93cd5a8b51cb74cd41456",
+      "bytes": 32205,
+      "sha256": "a42511389b672a03176b12f6a3f024abc00e3dfdd4bb0e3bcbb40c4705caa6cb",
+      "publishedSourceSha256": "a42511389b672a03176b12f6a3f024abc00e3dfdd4bb0e3bcbb40c4705caa6cb",
       "changedForExport": false
     },
     {
@@ -455,9 +490,9 @@
     },
     {
       "path": "dist/flight-plan-ui.css",
-      "bytes": 64896,
-      "sha256": "42a3b4c9ea6d2ca733c8a4bd67b299ff3a9dc039766dc2545e96e0eabed96f1b",
-      "publishedSourceSha256": "42a3b4c9ea6d2ca733c8a4bd67b299ff3a9dc039766dc2545e96e0eabed96f1b",
+      "bytes": 65158,
+      "sha256": "865feda77f1830b41837ff2464b8f2055c940a17538acb8c8a0c9fc54f9a65cc",
+      "publishedSourceSha256": "865feda77f1830b41837ff2464b8f2055c940a17538acb8c8a0c9fc54f9a65cc",
       "changedForExport": false
     },
     {
@@ -483,9 +518,9 @@
     },
     {
       "path": "dist/index.html",
-      "bytes": 2709,
-      "sha256": "bb3b13e29e947af3583c554f1e576470c9a50c75a75f02832b95cf3e32637df8",
-      "publishedSourceSha256": "bb3b13e29e947af3583c554f1e576470c9a50c75a75f02832b95cf3e32637df8",
+      "bytes": 3058,
+      "sha256": "1db2d1e9a1f48b52b2e985be85a009c04b747df99e1b486e9d42b038b3e80625",
+      "publishedSourceSha256": "1db2d1e9a1f48b52b2e985be85a009c04b747df99e1b486e9d42b038b3e80625",
       "changedForExport": false
     },
     {
@@ -518,9 +553,9 @@
     },
     {
       "path": "dist/operations-dashboard.css",
-      "bytes": 27610,
-      "sha256": "25f612f08e72dd5623bad58614b08d61b3e8583961a20dd19eff8ea6fcf93631",
-      "publishedSourceSha256": "25f612f08e72dd5623bad58614b08d61b3e8583961a20dd19eff8ea6fcf93631",
+      "bytes": 27672,
+      "sha256": "eae77c93b55392a73c75f35434d0a9c806c246da8b412f67c8d62dd952b470f7",
+      "publishedSourceSha256": "eae77c93b55392a73c75f35434d0a9c806c246da8b412f67c8d62dd952b470f7",
       "changedForExport": false
     },
     {
@@ -539,9 +574,9 @@
     },
     {
       "path": "dist/operations-shell.js",
-      "bytes": 7241,
-      "sha256": "c631ec69158499f671802494e8031fa4dfe08d6f1313640952adca4f84db5c57",
-      "publishedSourceSha256": "c631ec69158499f671802494e8031fa4dfe08d6f1313640952adca4f84db5c57",
+      "bytes": 7354,
+      "sha256": "62b8cb7f542e3bfb170c4f4e2ae10defae6c370e810856c2000e4172d09e7a8b",
+      "publishedSourceSha256": "62b8cb7f542e3bfb170c4f4e2ae10defae6c370e810856c2000e4172d09e7a8b",
       "changedForExport": false
     },
     {
@@ -566,6 +601,20 @@
       "changedForExport": false
     },
     {
+      "path": "dist/preview-observatory.css",
+      "bytes": 22615,
+      "sha256": "3ab0606aa5911981d7f1371fcab22d57fa5625ef77076a555e339e1e764117de",
+      "publishedSourceSha256": "3ab0606aa5911981d7f1371fcab22d57fa5625ef77076a555e339e1e764117de",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/preview-observatory.js",
+      "bytes": 30870,
+      "sha256": "825814f6442fd83ba4eef3f25363c8228522310edaeb20a91ed085b94f9b90e7",
+      "publishedSourceSha256": "825814f6442fd83ba4eef3f25363c8228522310edaeb20a91ed085b94f9b90e7",
+      "changedForExport": false
+    },
+    {
       "path": "dist/preview-store.js",
       "bytes": 41762,
       "sha256": "de914ad80bceaed24082e3ab14e91a1b0c128a4ba3de82ba73d05d97e145e038",
@@ -574,23 +623,23 @@
     },
     {
       "path": "dist/release-app.css",
-      "bytes": 39069,
-      "sha256": "8b2f4d327d63cad6a8a5b71fff6853aa01e1c2397f854aa2047e4183b380d455",
-      "publishedSourceSha256": "8b2f4d327d63cad6a8a5b71fff6853aa01e1c2397f854aa2047e4183b380d455",
+      "bytes": 39264,
+      "sha256": "47eec3baf85a58e567773c2f6fd825d19b4969fc43de78aad4c954e8bad9268a",
+      "publishedSourceSha256": "47eec3baf85a58e567773c2f6fd825d19b4969fc43de78aad4c954e8bad9268a",
       "changedForExport": false
     },
     {
       "path": "dist/release-app.js",
-      "bytes": 59210,
-      "sha256": "16cac4b462d280e079b17a9aeadda1e3d88f8dcfb1a29cedee1279dbfd1846d8",
-      "publishedSourceSha256": "16cac4b462d280e079b17a9aeadda1e3d88f8dcfb1a29cedee1279dbfd1846d8",
+      "bytes": 61403,
+      "sha256": "89b0b504b6cb445cf610768dae47cde2ec230da25a70398d78260f6c18d369b0",
+      "publishedSourceSha256": "89b0b504b6cb445cf610768dae47cde2ec230da25a70398d78260f6c18d369b0",
       "changedForExport": false
     },
     {
       "path": "dist/release-icons.js",
-      "bytes": 3897,
-      "sha256": "376d9e6866c4956ede04b376bcb5b046fc73f2038499e7a432fb0301285da9b9",
-      "publishedSourceSha256": "376d9e6866c4956ede04b376bcb5b046fc73f2038499e7a432fb0301285da9b9",
+      "bytes": 4097,
+      "sha256": "853049904e909571cb9fdff9a227467756ce8b958aa43b56de1bc289414afc0e",
+      "publishedSourceSha256": "853049904e909571cb9fdff9a227467756ce8b958aa43b56de1bc289414afc0e",
       "changedForExport": false
     },
     {
@@ -630,16 +679,16 @@
     },
     {
       "path": "dist/workspace-ui.css",
-      "bytes": 32449,
-      "sha256": "c66ea53fdf43525b83356117b72e4f44046786ab23f200f710d104253e190448",
-      "publishedSourceSha256": "c66ea53fdf43525b83356117b72e4f44046786ab23f200f710d104253e190448",
+      "bytes": 32555,
+      "sha256": "429178aa419c6249c696e0581e7e1817e26822371abd52e37e38e4537d6c9df4",
+      "publishedSourceSha256": "429178aa419c6249c696e0581e7e1817e26822371abd52e37e38e4537d6c9df4",
       "changedForExport": false
     },
     {
       "path": "dist/workspace-ui.js",
-      "bytes": 71935,
-      "sha256": "3a8aae392d6a7a6fdd3d7f67fc06c8939d771fa09f5f209f86defef71ead0caa",
-      "publishedSourceSha256": "3a8aae392d6a7a6fdd3d7f67fc06c8939d771fa09f5f209f86defef71ead0caa",
+      "bytes": 72790,
+      "sha256": "692184ead13f43e701baa8bfebdc41028437e1b9515275d21ca6ed0daaf6b8d8",
+      "publishedSourceSha256": "692184ead13f43e701baa8bfebdc41028437e1b9515275d21ca6ed0daaf6b8d8",
       "changedForExport": false
     },
     {
@@ -650,6 +699,20 @@
       "changedForExport": true
     },
     {
+      "path": "docs/control-store-contract.md",
+      "bytes": 5436,
+      "sha256": "0f98a5aac54ee0ec38a370544795398194c218262fd673abccd4cf74b41fea43",
+      "publishedSourceSha256": "0f98a5aac54ee0ec38a370544795398194c218262fd673abccd4cf74b41fea43",
+      "changedForExport": false
+    },
+    {
+      "path": "docs/flightdeck-cockpit.md",
+      "bytes": 5051,
+      "sha256": "9a6332e44e85deb636d74925bb0ad6b17d54ac835dfdcd8fca436fdcd3795980",
+      "publishedSourceSha256": "9a6332e44e85deb636d74925bb0ad6b17d54ac835dfdcd8fca436fdcd3795980",
+      "changedForExport": false
+    },
+    {
       "path": "docs/flightdeck-flight-plans.md",
       "bytes": 36362,
       "sha256": "3ea62ab3baaf1d20dbba04e31e644c669a3cd5667a538ce1e1c7bba277b0a3f5",
@@ -658,10 +721,17 @@
     },
     {
       "path": "docs/operations-dashboard.md",
-      "bytes": 9268,
-      "sha256": "9a2b1211655193d8370db3c04637a50be0448d3feb1ccceb9f35811c9e0dc8f2",
-      "publishedSourceSha256": "8fbaa2edc7ebce3cb0e0bf54a75a88dc6ee53c733a74472f0c542a7b134dbd8f",
+      "bytes": 9597,
+      "sha256": "4b78160df588a1a67e262ae0c178abb05143f95d70a5660e70adf572d9be402d",
+      "publishedSourceSha256": "5e768a5f4a245c17d7b53ed19d065eb335ca7f5ce904c236f441ea0aad43f302",
       "changedForExport": true
+    },
+    {
+      "path": "docs/replacement-gap-analysis.md",
+      "bytes": 53142,
+      "sha256": "e728de08d58c4af71348e5259eaf80a7f40e8e8b0d2ac22a59d420d9bf693640",
+      "publishedSourceSha256": "e728de08d58c4af71348e5259eaf80a7f40e8e8b0d2ac22a59d420d9bf693640",
+      "changedForExport": false
     },
     {
       "path": "package.json",
@@ -694,6 +764,20 @@
       "bytes": 20025,
       "sha256": "07fdfb780c6c3ae9fabf2e417f84d759186e63da9dd648748ed1e306c8060461",
       "publishedSourceSha256": "07fdfb780c6c3ae9fabf2e417f84d759186e63da9dd648748ed1e306c8060461",
+      "changedForExport": false
+    },
+    {
+      "path": "tests/cockpit-integration.cjs",
+      "bytes": 8600,
+      "sha256": "92dcb41453bc0e62e06094bb34ef4b95ae82097c49de2aa480ae5de4d44512e4",
+      "publishedSourceSha256": "92dcb41453bc0e62e06094bb34ef4b95ae82097c49de2aa480ae5de4d44512e4",
+      "changedForExport": false
+    },
+    {
+      "path": "tests/control-plane.cjs",
+      "bytes": 7381,
+      "sha256": "2487b1ac6d8fd995bd561ad082c130dd2aab3ad706a5ae2675ffe835a21a37a2",
+      "publishedSourceSha256": "2487b1ac6d8fd995bd561ad082c130dd2aab3ad706a5ae2675ffe835a21a37a2",
       "changedForExport": false
     },
     {
@@ -740,9 +824,9 @@
     },
     {
       "path": "tests/operations-routing.cjs",
-      "bytes": 4840,
-      "sha256": "c613c4609fb0f1002b81531552f6d472c9b258692a1487079679490f5823df31",
-      "publishedSourceSha256": "c613c4609fb0f1002b81531552f6d472c9b258692a1487079679490f5823df31",
+      "bytes": 5031,
+      "sha256": "34391458b7183060c141ae5aacd905e89fe10a600bdb41c6342cdd7360c3e09e",
+      "publishedSourceSha256": "34391458b7183060c141ae5aacd905e89fe10a600bdb41c6342cdd7360c3e09e",
       "changedForExport": false
     },
     {
@@ -750,6 +834,13 @@
       "bytes": 1742,
       "sha256": "d528394694c266438ed602f9a39ea15350de4d61e2348836d9513b895a16003f",
       "publishedSourceSha256": "d528394694c266438ed602f9a39ea15350de4d61e2348836d9513b895a16003f",
+      "changedForExport": false
+    },
+    {
+      "path": "tests/preview-observatory.cjs",
+      "bytes": 3587,
+      "sha256": "9b38dc0acd7196560d9eb4472c4801bc24621214fd12273002a9d5a59e9508f1",
+      "publishedSourceSha256": "9b38dc0acd7196560d9eb4472c4801bc24621214fd12273002a9d5a59e9508f1",
       "changedForExport": false
     },
     {
