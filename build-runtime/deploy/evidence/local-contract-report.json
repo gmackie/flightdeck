@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "repositoryId": "gmackie/flightdeck",
   "scopeId": "build-runtime",
-  "runId": "local:68db220b-e74e-42a4-9ea9-cf3594145483:4c2910182cab1ca71d2e",
-  "sourceRevision": "local-advisory:execution-foundation-final-worktree",
-  "observedAt": "2026-12-07T08:11:26.902Z",
+  "runId": "local:9acdadb7-59c3-49ae-9fb2-8c4c588dd867:4c2910182cab1ca71d2e",
+  "sourceRevision": "local-advisory:execution-foundation-ci-fixes",
+  "observedAt": "2026-12-07T08:21:21.858Z",
   "status": "passed",
   "complete": true,
   "cohort": {
@@ -25,8 +25,8 @@
     "skippedCases": 0
   },
   "execution": {
-    "verifySeconds": 6.766,
-    "testSeconds": 6.763866588999999,
+    "verifySeconds": 6.983,
+    "testSeconds": 6.980341973,
     "queueSeconds": null,
     "setupSeconds": null,
     "otherSeconds": null,

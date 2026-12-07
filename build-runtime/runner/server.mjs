@@ -1,9 +1,9 @@
-import { createServer } from "node:http";
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
+import { createServer } from "node:http";
 import { pathToFileURL } from "node:url";
-import { RunnerSupervisor } from "./supervisor.mjs";
 import { exact } from "../src/core.mjs";
-import { requireRunner, RUNNER_LIMITS } from "./protocol.mjs";
+import { RUNNER_LIMITS, requireRunner } from "./protocol.mjs";
+import { RunnerSupervisor } from "./supervisor.mjs";
 
 async function readBody(request) {
   requireRunner(

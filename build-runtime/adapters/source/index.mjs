@@ -28,7 +28,7 @@ export { verifySnapshotRecord } from "./snapshot.mjs";
 export { createR2SnapshotStore, createRetainedSourceProvider } from "./storage.mjs";
 
 async function mapBounded(values, concurrency, fn) {
-  const output = new Array(values.length);
+  const output = Array.from({ length: values.length });
   let next = 0,
     failure;
   const workers = Array.from({ length: Math.min(concurrency, values.length) }, async () => {
@@ -54,7 +54,10 @@ export function bearerAuthorization(token) {
     typeof token === "string" &&
     token.length >= 32 &&
     token.length <= 8192 &&
-    !/[\x00-\x20\x7f]/.test(token);
+    [...token].every((character) => {
+      const code = character.charCodeAt(0);
+      return code > 0x20 && code !== 0x7f;
+    });
   return async (request) => {
     assertSource(
       valid,

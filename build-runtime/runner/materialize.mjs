@@ -1,8 +1,8 @@
+import { randomUUID } from "node:crypto";
 import { constants } from "node:fs";
 import { chmod, lstat, mkdir, open, realpath, rename, rm } from "node:fs/promises";
 import path from "node:path";
-import { randomUUID } from "node:crypto";
-import { verifySnapshotRecord, snapshotHandle, sourcePath } from "../adapters/source/snapshot.mjs";
+import { snapshotHandle, sourcePath, verifySnapshotRecord } from "../adapters/source/snapshot.mjs";
 import { requireRunner } from "./protocol.mjs";
 
 export async function materializeSnapshot(

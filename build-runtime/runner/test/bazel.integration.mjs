@@ -1,11 +1,11 @@
 /* Opt-in real Bazel execution. This does not qualify Cloudflare Containers or UID isolation. */
 import assert from "node:assert/strict";
-import test from "node:test";
-import { mkdtemp, readFile, mkdir, writeFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { RunnerSupervisor } from "../supervisor.mjs";
+import test from "node:test";
 import { sha256 } from "../../src/core.mjs";
+import { RunnerSupervisor } from "../supervisor.mjs";
 import {
   h,
   identity,
@@ -100,7 +100,7 @@ test("real pinned Bazel executes verified Source plus a separately pinned toolch
       toolchainPolicy: policy,
       observed,
       evidence: evidence?.metadata ?? null,
-      outputs: evidence?.files.map(({ contentBase64, ...file }) => file) ?? [],
+      outputs: evidence?.files.map(({ contentBase64: _contentBase64, ...file }) => file) ?? [],
     };
     await writeFile(path.join(reportRoot, "report.json"), JSON.stringify(report, null, 2) + "\n");
     await writeFile(

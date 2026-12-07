@@ -21,22 +21,22 @@ The initial engine is checksum-pinned upstream Bazel 9.3.3. The runner and Conta
 
 ## Files and validation
 
-| File                   | Purpose                                                                                                                                    |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `src/core.mjs`         | Dependency-free state transitions, input validation, canonical hashing, attempt/fence rules, event journal, durable effects, and receipts. |
-| `src/index.js`         | Cloudflare Worker, authenticated HTTP API, service-binding entrypoint, BuildDO, workspace list projection, and RunnerDO.                   |
-| `wrangler.jsonc`       | SQLite Durable Object namespaces and closed deployment defaults.                                                                           |
-| `test/core.test.mjs`   | Orchestration and executor integrity contracts.                                                                                            |
-| `test/worker.test.mjs` | HTTP/adapter boundary tests using a minimal Cloudflare class shim.                                                                         |
-| `src/integrated.mjs` | Trusted composition of the real Source, runner and private artifact adapters. |
-| `src/admission.mjs` | Durable capacity reservations and cancellation tombstones; unknown work retains its slot. |
-| `adapters/source/` | Full Source/Git byte verification, immutable recipes, native machine client and explicit expiring retained exports. |
-| `adapters/artifact/registry.mjs` | Bounded private R2 manifests, output digests, exact binding and durable registration/readback. |
-| `runner/` | Node supervisor, materializer, BEP/evidence collection, Linux process containment and Cloudflare Container bridge. |
-| `benchmark/` | Matched-run analysis and a real local Bazel fixture collector. |
-| `verify/` | Pinned Verify collector, measured one-pass CI capture and GitHub OIDC reporting. |
-| `test/native.integration.mjs` | Real workerd/SQLite/R2, alarms, restart, capacity and cancellation-before-reservation checks. |
-| `wrangler.qualification.jsonc` | Separate bounded qualification deployment, closed by default. |
+| File                             | Purpose                                                                                                                                    |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/core.mjs`                   | Dependency-free state transitions, input validation, canonical hashing, attempt/fence rules, event journal, durable effects, and receipts. |
+| `src/index.js`                   | Cloudflare Worker, authenticated HTTP API, service-binding entrypoint, BuildDO, workspace list projection, and RunnerDO.                   |
+| `wrangler.jsonc`                 | SQLite Durable Object namespaces and closed deployment defaults.                                                                           |
+| `test/core.test.mjs`             | Orchestration and executor integrity contracts.                                                                                            |
+| `test/worker.test.mjs`           | HTTP/adapter boundary tests using a minimal Cloudflare class shim.                                                                         |
+| `src/integrated.mjs`             | Trusted composition of the real Source, runner and private artifact adapters.                                                              |
+| `src/admission.mjs`              | Durable capacity reservations and cancellation tombstones; unknown work retains its slot.                                                  |
+| `adapters/source/`               | Full Source/Git byte verification, immutable recipes, native machine client and explicit expiring retained exports.                        |
+| `adapters/artifact/registry.mjs` | Bounded private R2 manifests, output digests, exact binding and durable registration/readback.                                             |
+| `runner/`                        | Node supervisor, materializer, BEP/evidence collection, Linux process containment and Cloudflare Container bridge.                         |
+| `benchmark/`                     | Matched-run analysis and a real local Bazel fixture collector.                                                                             |
+| `verify/`                        | Pinned Verify collector, measured one-pass CI capture and GitHub OIDC reporting.                                                           |
+| `test/native.integration.mjs`    | Real workerd/SQLite/R2, alarms, restart, capacity and cancellation-before-reservation checks.                                              |
+| `wrangler.qualification.jsonc`   | Separate bounded qualification deployment, closed by default.                                                                              |
 
 Run from this directory with Node 24, or Node 22.15+ with `node:module.registerHooks` support:
 

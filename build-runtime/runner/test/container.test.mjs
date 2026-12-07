@@ -1,8 +1,8 @@
 /* Adapter/state-machine contract harness. This does not simulate or qualify Cloudflare Containers. */
 import assert from "node:assert/strict";
-import test from "node:test";
 import { registerHooks } from "node:module";
-import { snapshot, submission, identity, h, waitUntil } from "./fixtures.mjs";
+import test from "node:test";
+import { h, identity, snapshot, submission, waitUntil } from "./fixtures.mjs";
 
 const shim =
   "data:text/javascript," +

@@ -18,16 +18,16 @@ flowchart TD
 
 The final arrow is an integration boundary, not a claim that a report receipt grants admission. `verification.status` and `release.status` remain separate from the build outcome.
 
-| Component | Implementation and present evidence | Qualification still required |
-| --- | --- | --- |
-| Source | Full manifest, content SHA-256, Git blob/tree/commit checks; immutable recipes; fresh authorization; private snapshot storage; authenticated local export verified | Native machine authentication, large/binary snapshots, live deployed acquisition |
-| BuildDO | Durable effects, leases, idempotency, cancellation, immutable receipts and native workerd restart test | Real cloud fault/recovery observations with the deployed runner |
-| Runner | Pinned upstream Bazel 9.3.3; real local supervisor execution; bounded argv/resources; uncached tests; complete BEP graph; output collection | Cloudflare Container lifecycle, root/nonroot isolation and network boundary |
-| Capacity | One concurrent instance in the qualification configuration; eight total reservations; cancellation tombstones persist before admission | Deployed cancellation, lost acknowledgement and instance-stop evidence |
-| Artifacts | Per-workspace private content addresses, byte hashing, exact build/source/recipe binding, durable registration/readback; actual workerd R2 tests | Live Cloudflare R2 integration and operational retention policy |
-| UI/MCP | Shared existing gateway; explicit qualification setting and UI banner; production executor stays unavailable in qualification mode | Live gateway wiring and real browser/MCP round trip |
-| Verify | Real repository/scope enrollment; pinned collector; one-pass observed CI inventory; separate trusted GitHub OIDC upload job | Hosted receipt must be checked per run; build-specific applicability/admission remains a separate integration |
-| Comparison gate | Predeclared paired schedule, retained failures/timeouts, comparable fingerprints, block intervals and practical/economic guardrails | Representative cloud baseline/candidate experiments with actual cost, bytes and operator effort |
+| Component       | Implementation and present evidence                                                                                                                                | Qualification still required                                                                                  |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| Source          | Full manifest, content SHA-256, Git blob/tree/commit checks; immutable recipes; fresh authorization; private snapshot storage; authenticated local export verified | Native machine authentication, large/binary snapshots, live deployed acquisition                              |
+| BuildDO         | Durable effects, leases, idempotency, cancellation, immutable receipts and native workerd restart test                                                             | Real cloud fault/recovery observations with the deployed runner                                               |
+| Runner          | Pinned upstream Bazel 9.3.3; real local supervisor execution; bounded argv/resources; uncached tests; complete BEP graph; output collection                        | Cloudflare Container lifecycle, root/nonroot isolation and network boundary                                   |
+| Capacity        | One concurrent instance in the qualification configuration; eight total reservations; cancellation tombstones persist before admission                             | Deployed cancellation, lost acknowledgement and instance-stop evidence                                        |
+| Artifacts       | Per-workspace private content addresses, byte hashing, exact build/source/recipe binding, durable registration/readback; actual workerd R2 tests                   | Live Cloudflare R2 integration and operational retention policy                                               |
+| UI/MCP          | Shared existing gateway; explicit qualification setting and UI banner; production executor stays unavailable in qualification mode                                 | Live gateway wiring and real browser/MCP round trip                                                           |
+| Verify          | Real repository/scope enrollment; pinned collector; one-pass observed CI inventory; separate trusted GitHub OIDC upload job                                        | Hosted receipt must be checked per run; build-specific applicability/admission remains a separate integration |
+| Comparison gate | Predeclared paired schedule, retained failures/timeouts, comparable fingerprints, block intervals and practical/economic guardrails                                | Representative cloud baseline/candidate experiments with actual cost, bytes and operator effort               |
 
 ## Observations, not product claims
 
@@ -47,23 +47,23 @@ No customer-selected Engineering Codex policy was provided for this implementati
 
 The qualification defaults are:
 
-| Setting | Value |
-| --- | --- |
-| Engine | Upstream Bazel 9.3.3, exact published binary SHA-256 |
-| Base image | Node 24.22.3 Bookworm, exact Linux/amd64 image digest |
-| Instance profile | `standard-2` |
-| Concurrent paid instances | 1 |
-| Total lifetime reservations | 8; includes failed/uncertain admissions, never silently resets |
-| Attempt timeout | Immutable recipe limit; initial fixture recipe uses 120 seconds |
-| Process lease | 60 seconds, renewed by durable orchestration |
-| Container inactivity bound | 75 seconds, renewed by the runner bridge |
-| Evidence publication window | 300 seconds, separately bounded after process exit |
-| Output bounds | 64 files; 4 MiB per file; 8 MiB total |
-| Guest internet | Disabled at Container startup |
-| Guest identity | Reserved nonroot UID/GID 65532; no new privileges; capability set cleared |
-| Artifact/provider credentials | Remain in the Worker/DO boundary; absent from the build environment |
-| Shared action cache and warm JVM | Disabled/unimplemented in this increment |
-| Delivery executor v1 | Disabled until its separate interoperability and admission qualification |
+| Setting                          | Value                                                                     |
+| -------------------------------- | ------------------------------------------------------------------------- |
+| Engine                           | Upstream Bazel 9.3.3, exact published binary SHA-256                      |
+| Base image                       | Node 24.22.3 Bookworm, exact Linux/amd64 image digest                     |
+| Instance profile                 | `standard-2`                                                              |
+| Concurrent paid instances        | 1                                                                         |
+| Total lifetime reservations      | 8; includes failed/uncertain admissions, never silently resets            |
+| Attempt timeout                  | Immutable recipe limit; initial fixture recipe uses 120 seconds           |
+| Process lease                    | 60 seconds, renewed by durable orchestration                              |
+| Container inactivity bound       | 75 seconds, renewed by the runner bridge                                  |
+| Evidence publication window      | 300 seconds, separately bounded after process exit                        |
+| Output bounds                    | 64 files; 4 MiB per file; 8 MiB total                                     |
+| Guest internet                   | Disabled at Container startup                                             |
+| Guest identity                   | Reserved nonroot UID/GID 65532; no new privileges; capability set cleared |
+| Artifact/provider credentials    | Remain in the Worker/DO boundary; absent from the build environment       |
+| Shared action cache and warm JVM | Disabled/unimplemented in this increment                                  |
+| Delivery executor v1             | Disabled until its separate interoperability and admission qualification  |
 
 An unknown runner continues to occupy its slot. Capacity is released only from a trusted observation with both `processStopped:true` and `instanceStopped:true`. The runner persists a release intent and retries its acknowledgement through alarms and reconstruction, independently of further BuildDO polling. Its private preflight checks the actual Container image before reservation. A matching existing provider job can be replayed without reacquiring its stopped reservation. Expiry alone does not release capacity, and a released lease identity cannot admit a new job. The journal bounds all identities at 256 and requires explicit operator compaction; it is not a production scheduler.
 

@@ -10,16 +10,16 @@ Local execution does **not** qualify Cloudflare Container lifecycle, reserved-UI
 
 ## Files and trust boundaries
 
-| File | Responsibility |
-| --- | --- |
-| `container.mjs` | Durable provider identity, Container start/readback/stop, lease handling, trusted Source reads and artifact staging |
-| `server.mjs` | Private authenticated HTTP control on port 8080; no public execution endpoint |
-| `supervisor.mjs` | Exact binary/version checks, durable local state, bounded process execution, watchdog and cleanup |
-| `materialize.mjs` | Snapshot verification and exclusive publication of readonly source files |
-| `toolchain.mjs` | Inventory verification and explicitly declared image-provided module lock |
-| `processes.mjs` | Linux process-group and reserved-UID cleanup with observed stop |
-| `evidence.mjs` | BEP graph validation, bounded local output collection and execution metadata |
-| `protocol.mjs` | Existing v1 port validation, fixed argv construction and output limits |
+| File              | Responsibility                                                                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `container.mjs`   | Durable provider identity, Container start/readback/stop, lease handling, trusted Source reads and artifact staging |
+| `server.mjs`      | Private authenticated HTTP control on port 8080; no public execution endpoint                                       |
+| `supervisor.mjs`  | Exact binary/version checks, durable local state, bounded process execution, watchdog and cleanup                   |
+| `materialize.mjs` | Snapshot verification and exclusive publication of readonly source files                                            |
+| `toolchain.mjs`   | Inventory verification and explicitly declared image-provided module lock                                           |
+| `processes.mjs`   | Linux process-group and reserved-UID cleanup with observed stop                                                     |
+| `evidence.mjs`    | BEP graph validation, bounded local output collection and execution metadata                                        |
+| `protocol.mjs`    | Existing v1 port validation, fixed argv construction and output limits                                              |
 
 The bridge reads Source and recipe data through trusted adapters. The Container receives bytes and a per-instance control token, but receives no Source, R2, artifact or cloud provider credentials. The child process environment is an allowlist; it does not inherit the supervisor's control token. Source content, commands in build files, BEP contents and produced files remain untrusted data.
 
@@ -27,12 +27,12 @@ The production supervisor runs as UID 0. Builds run as reserved UID/GID 65532 wi
 
 ## Existing v1 runner port
 
-| Operation | Request |
-| --- | --- |
-| `POST /v1/leases` | `{workspaceId,buildId,attemptId,specDigest,spec,snapshotHandle,lease:{id,fence,expiresAt}}` |
-| `POST /v1/leases/:id/poll` | `{workspaceId,attemptId,fence,expiresAt}` |
-| `POST /v1/leases/:id/readback` | `{workspaceId,attemptId,fence}` |
-| `POST /v1/leases/:id/cancel` | `{workspaceId,attemptId,fence,revocationFence}` |
+| Operation                      | Request                                                                                     |
+| ------------------------------ | ------------------------------------------------------------------------------------------- |
+| `POST /v1/leases`              | `{workspaceId,buildId,attemptId,specDigest,spec,snapshotHandle,lease:{id,fence,expiresAt}}` |
+| `POST /v1/leases/:id/poll`     | `{workspaceId,attemptId,fence,expiresAt}`                                                   |
+| `POST /v1/leases/:id/readback` | `{workspaceId,attemptId,fence}`                                                             |
+| `POST /v1/leases/:id/cancel`   | `{workspaceId,attemptId,fence,revocationFence}`                                             |
 
 The bridge registers a durable `runner-job:<uuid>` before dispatch. Reusing the same lease with different immutable inputs fails. Retrying an admitted request reads the original provider job and never creates a second execution. A cancellation tombstone prevents a later submit, including cancellation that arrives before the first submit. The bridge waits for its in-flight driver before it confirms cancellation, preventing an outstanding start from overtaking cleanup.
 
@@ -56,20 +56,20 @@ Every `test` invocation uses `--cache_test_results=no`. Remote result acceptance
 
 ## Resource and time bounds
 
-| Resource | Initial bound |
-| --- | --- |
-| Source | Complete UTF-8 regular/executable snapshot; 512 files, 4 MiB total, 256 KiB/file |
-| Serialized source response | 26 MiB, accounting for JSON escaping |
-| Private supervisor request | 28 MiB |
-| Execution lease | At most 90 seconds ahead; current orchestration renews a shorter lease |
-| Overall execution | Immutable specification timeout; fixture uses 120 seconds |
-| Container inactivity | 75 seconds, reset after DO reconstruction and during operation |
-| Post-exit publication | 300 seconds, checked again after artifact I/O |
-| Child resources | Two jobs, 2 GiB JVM heap, 256 processes, 512 open files by default |
-| Internal file size | 256 MiB per file through `prlimit`; independent from exported-file limit |
-| Job disk | 2 GiB monitored soft threshold; platform disk capacity remains the hard bound |
-| Captured stdout/stderr | 512 KiB each; truncation and original byte counts recorded |
-| Export | 64 files, 4 MiB/file, 8 MiB total; 12 MiB serialized envelope |
+| Resource                   | Initial bound                                                                    |
+| -------------------------- | -------------------------------------------------------------------------------- |
+| Source                     | Complete UTF-8 regular/executable snapshot; 512 files, 4 MiB total, 256 KiB/file |
+| Serialized source response | 26 MiB, accounting for JSON escaping                                             |
+| Private supervisor request | 28 MiB                                                                           |
+| Execution lease            | At most 90 seconds ahead; current orchestration renews a shorter lease           |
+| Overall execution          | Immutable specification timeout; fixture uses 120 seconds                        |
+| Container inactivity       | 75 seconds, reset after DO reconstruction and during operation                   |
+| Post-exit publication      | 300 seconds, checked again after artifact I/O                                    |
+| Child resources            | Two jobs, 2 GiB JVM heap, 256 processes, 512 open files by default               |
+| Internal file size         | 256 MiB per file through `prlimit`; independent from exported-file limit         |
+| Job disk                   | 2 GiB monitored soft threshold; platform disk capacity remains the hard bound    |
+| Captured stdout/stderr     | 512 KiB each; truncation and original byte counts recorded                       |
+| Export                     | 64 files, 4 MiB/file, 8 MiB total; 12 MiB serialized envelope                    |
 
 The independent supervisor watchdog revokes expired work even without another client poll. Termination covers the process group and, in production, all processes using the reserved build UID, including descendants that create new sessions. Startup reconciles persisted nonconfirmed processes before becoming ready. Disk monitoring is periodic and can overshoot; these settings are a bounded initial profile, not a general resource scheduler.
 

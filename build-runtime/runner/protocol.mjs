@@ -1,7 +1,7 @@
 /* The runner implements the existing v1 port; these are not client-supplied commands. */
 import {
-  DomainError,
   canonical,
+  DomainError,
   digest,
   exact,
   identifier,

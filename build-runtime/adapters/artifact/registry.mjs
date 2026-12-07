@@ -34,7 +34,10 @@ function filePath(path) {
     typeof path === "string" &&
       path.length > 0 &&
       new TextEncoder().encode(path).byteLength <= 1024 &&
-      !/[\\\u0000-\u001f\u007f]/.test(path) &&
+      [...path].every((character) => {
+        const code = character.charCodeAt(0);
+        return character !== "\\" && code > 0x1f && code !== 0x7f;
+      }) &&
       path === path.normalize("NFC") &&
       path.split("/").every((part) => part && part !== "." && part !== ".."),
     "INVALID_ARTIFACT_PATH",

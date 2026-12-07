@@ -1,6 +1,6 @@
+import { createHash } from "node:crypto";
 import { constants, createReadStream } from "node:fs";
 import { chmod, lstat, open, readFile, realpath } from "node:fs/promises";
-import { createHash } from "node:crypto";
 import path from "node:path";
 import { digest, exact } from "../src/core.mjs";
 import { requireRunner, sha256 } from "./protocol.mjs";

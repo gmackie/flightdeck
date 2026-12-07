@@ -1,17 +1,17 @@
-import { mkdtemp, readdir, chmod, rm } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { chmod, mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { randomUUID } from "node:crypto";
 import {
-  hashSource,
   gitObjectIdentity,
   gitTreeIdentity,
+  hashSource,
   publicFile,
   snapshotHandle,
 } from "../../adapters/source/snapshot.mjs";
 import { sha256 } from "../../src/core.mjs";
-import { RunnerSupervisor, fileDigest } from "../supervisor.mjs";
+import { fileDigest, RunnerSupervisor } from "../supervisor.mjs";
 
 export const h = (digit) => `sha256:${digit.repeat(64)}`;
 export async function snapshot(

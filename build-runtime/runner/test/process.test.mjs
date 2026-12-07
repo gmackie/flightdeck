@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
-import test from "node:test";
-import { readFile, stat, mkdtemp, rm, access } from "node:fs/promises";
+import { access, mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { materializeSnapshot } from "../materialize.mjs";
-import { buildArguments, cleanEnvironment } from "../protocol.mjs";
+import test from "node:test";
+import { sha256 } from "../../src/core.mjs";
 import { inspectBep } from "../evidence.mjs";
-import { RunnerSupervisor } from "../supervisor.mjs";
+import { materializeSnapshot } from "../materialize.mjs";
 import { linuxProcesses } from "../processes.mjs";
+import { buildArguments, cleanEnvironment } from "../protocol.mjs";
+import { RunnerSupervisor } from "../supervisor.mjs";
 import {
   createFixtureRunner,
   identity,
@@ -17,7 +18,6 @@ import {
   waitUntil,
   writableTree,
 } from "./fixtures.mjs";
-import { sha256 } from "../../src/core.mjs";
 
 test("materialization verifies exact Git/SHA bytes, safe paths, and executable modes", async () => {
   const base = await mkdtemp(path.join(tmpdir(), "flightdeck-source-test-"));

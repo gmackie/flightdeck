@@ -89,7 +89,10 @@ export function sourceText(value, name, maxBytes, empty = false) {
 export function sourcePath(value) {
   sourceText(value, "source path", SOURCE_LIMITS.maxPathBytes);
   assertSource(
-    !/[\\\x00-\x1f\x7f]/.test(value) &&
+    [...value].every((character) => {
+      const code = character.charCodeAt(0);
+      return character !== "\\" && code > 0x1f && code !== 0x7f;
+    }) &&
       !value.startsWith("/") &&
       !value.endsWith("/") &&
       !value

@@ -1,15 +1,14 @@
-import { createReadStream, createWriteStream } from "node:fs";
-import { chmod, chown, mkdir, open, readFile, rename, stat } from "node:fs/promises";
+import { execFile, spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { spawn, execFile } from "node:child_process";
-import { promisify } from "node:util";
+import { createReadStream, createWriteStream } from "node:fs";
+import { chmod, chown, mkdir, open, readFile, rename } from "node:fs/promises";
+import path from "node:path";
 import { finished } from "node:stream/promises";
 import { setTimeout as sleep } from "node:timers/promises";
-import path from "node:path";
-import { materializeSnapshot } from "./materialize.mjs";
-import { applyToolchainOverlay, verifyToolchainPolicy } from "./toolchain.mjs";
+import { promisify } from "node:util";
 import { collectEvidence } from "./evidence.mjs";
-import { linuxProcesses, stopProcesses } from "./processes.mjs";
+import { materializeSnapshot } from "./materialize.mjs";
+import { stopProcesses } from "./processes.mjs";
 import {
   assertBinding,
   buildArguments,
@@ -17,13 +16,14 @@ import {
   cleanEnvironment,
   integer,
   publicObservation,
-  requireRunner,
   RUNNER_LIMITS,
+  requireRunner,
   submissionDigest,
   validateIdentity,
   validateLeaseExpiry,
   validateSubmission,
 } from "./protocol.mjs";
+import { applyToolchainOverlay, verifyToolchainPolicy } from "./toolchain.mjs";
 
 const execFileAsync = promisify(execFile);
 export async function fileDigest(filename) {

@@ -1,9 +1,9 @@
+import { createHash } from "node:crypto";
 import { constants } from "node:fs";
 import { lstat, open, realpath } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createHash } from "node:crypto";
-import { canonical, requireRunner, RUNNER_LIMITS } from "./protocol.mjs";
+import { canonical, RUNNER_LIMITS, requireRunner } from "./protocol.mjs";
 
 const hash = (bytes) => `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
 export async function readRegularBounded(

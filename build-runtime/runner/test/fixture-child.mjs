@@ -1,8 +1,10 @@
 /* This is a subprocess lifecycle fixture, deliberately not a fake Bazel binary. */
-import { writeFile } from "node:fs/promises";
+
 import { spawn } from "node:child_process";
-import { pathToFileURL } from "node:url";
+import { writeFile } from "node:fs/promises";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
+
 const mode = process.argv[2],
   paths = JSON.parse(process.argv[3]);
 if (mode === "hold") {

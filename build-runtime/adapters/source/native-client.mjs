@@ -42,7 +42,10 @@ export function createNativeSourceClient({
       typeof accessToken === "string" &&
         accessToken.length >= 16 &&
         accessToken.length <= 8192 &&
-        !/[\x00-\x20\x7f]/.test(accessToken),
+        [...accessToken].every((character) => {
+          const code = character.charCodeAt(0);
+          return code > 0x20 && code !== 0x7f;
+        }),
       "SOURCE_CONFIGURATION",
       "Source machine credential is invalid.",
       503,

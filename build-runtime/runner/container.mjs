@@ -1,18 +1,18 @@
 /* Cloudflare-native bridge. Native behavior must be qualified on the deployed image. */
 import { DurableObject } from "cloudflare:workers";
-import { exact, identifier } from "../src/core.mjs";
 import {
   MAX_SNAPSHOT_RECORD_BYTES,
   readJsonBounded,
   verifySnapshotRecord,
 } from "../adapters/source/snapshot.mjs";
+import { exact, identifier } from "../src/core.mjs";
 import {
   assertBinding,
   errorResponse,
   integer,
   publicObservation,
-  requireRunner,
   RUNNER_LIMITS,
+  requireRunner,
   sha256,
   submissionDigest,
   validateIdentity,

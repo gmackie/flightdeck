@@ -40,16 +40,16 @@ The analyzer authenticates no provider and grants no release authority. Every re
 
 A schema 1 policy contains these fields:
 
-| Field | Meaning |
-| --- | --- |
-| `experimentId`, `createdAt` | Stable experiment identity and precollection timestamp |
-| `purpose` | `comparison` or `sanity`; sanity runs cannot establish benefit |
-| `design` | Explicit booleans `independentBlocksQualified`, `measurementScopeQualified`, `correctnessOracleQualified` |
-| `baseline`, `candidate` | Treatment descriptors containing `kind`, `label`, exact `engineVersion`, and SHA256 `binaryDigest`, `configurationDigest`, `implementationDigest` |
-| `statistics` | `confidence`, `bootstrapIterations`, `minimumPairs`, `minimumBlocks`, `minimumTailObservations`, deterministic `seed` |
-| `primary` | Predeclared `cohortId`, `metric`, `quantile`, and `minimumImprovement` fraction |
-| `cohorts` | IDs, complete comparable fingerprints, expected outcomes, and required metric guardrails |
-| `pairs` | Every planned `{id,cohortId,blockId,order}`; order contains baseline/candidate exactly once |
+| Field                       | Meaning                                                                                                                                           |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `experimentId`, `createdAt` | Stable experiment identity and precollection timestamp                                                                                            |
+| `purpose`                   | `comparison` or `sanity`; sanity runs cannot establish benefit                                                                                    |
+| `design`                    | Explicit booleans `independentBlocksQualified`, `measurementScopeQualified`, `correctnessOracleQualified`                                         |
+| `baseline`, `candidate`     | Treatment descriptors containing `kind`, `label`, exact `engineVersion`, and SHA256 `binaryDigest`, `configurationDigest`, `implementationDigest` |
+| `statistics`                | `confidence`, `bootstrapIterations`, `minimumPairs`, `minimumBlocks`, `minimumTailObservations`, deterministic `seed`                             |
+| `primary`                   | Predeclared `cohortId`, `metric`, `quantile`, and `minimumImprovement` fraction                                                                   |
+| `cohorts`                   | IDs, complete comparable fingerprints, expected outcomes, and required metric guardrails                                                          |
+| `pairs`                     | Every planned `{id,cohortId,blockId,order}`; order contains baseline/candidate exactly once                                                       |
 
 The baseline must identify upstream Bazel. Changes to the engine binary or implementation belong in treatment descriptors, rather than being hidden from the comparison. A label-only change does not count as a new treatment. All SHA256 fields use `sha256:<64 lowercase hex>`.
 
@@ -65,14 +65,14 @@ The ordinary defaults used by the fixture collector are 95% family confidence, 2
 
 Every schema 1 run includes:
 
-| Group | Required fields |
-| --- | --- |
-| Identity | `runId`, `experimentId`, `cohortId`, `pairId`, `blockId`, `variant`, `policyDigest` |
-| Inputs | Exact `treatment` descriptor and cohort `fingerprint` |
-| Time | `startedAt`, `endedAt`; monotonic elapsed duration in `metrics.latencyMs` |
-| Provenance | `kind:"observed"` or `"synthetic"`, `producer`, `receiptRef`, and bounded `{ref,digest}` evidence references |
-| Outcome | `status`, `correctness`, `evidenceComplete`, `cleanupConfirmed`, `artifactDigest` or explicit null |
-| Metrics | Positive `latencyMs`; `costUsd` and `transferredBytes` as measured nonnegative numbers or explicit null; optional `stagesMs` |
+| Group      | Required fields                                                                                                              |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Identity   | `runId`, `experimentId`, `cohortId`, `pairId`, `blockId`, `variant`, `policyDigest`                                          |
+| Inputs     | Exact `treatment` descriptor and cohort `fingerprint`                                                                        |
+| Time       | `startedAt`, `endedAt`; monotonic elapsed duration in `metrics.latencyMs`                                                    |
+| Provenance | `kind:"observed"` or `"synthetic"`, `producer`, `receiptRef`, and bounded `{ref,digest}` evidence references                 |
+| Outcome    | `status`, `correctness`, `evidenceComplete`, `cleanupConfirmed`, `artifactDigest` or explicit null                           |
+| Metrics    | Positive `latencyMs`; `costUsd` and `transferredBytes` as measured nonnegative numbers or explicit null; optional `stagesMs` |
 
 Outcomes are `succeeded`, `build_failed`, `test_failed`, `timed_out`, `infra_error`, `cancelled`, or `unknown`. Correctness is `passed`, `failed`, or `not_evaluated`. A negative fixture may deliberately expect `build_failed` or `test_failed`; its independent oracle must establish that the expected failure occurred. An unexpected failure, timeout, unknown result, failed correctness check, incomplete required evidence, or unconfirmed cleanup blocks benefit claims in either arm.
 

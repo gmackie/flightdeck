@@ -1,3 +1,4 @@
+import { execFile, spawn } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { createReadStream } from "node:fs";
 import {
@@ -5,19 +6,18 @@ import {
   copyFile,
   mkdir,
   open,
-  readFile,
   readdir,
+  readFile,
   realpath,
   rm,
   stat,
   writeFile,
 } from "node:fs/promises";
-import { spawn, execFile } from "node:child_process";
-import { promisify } from "node:util";
-import { availableParallelism, arch, cpus, platform, release, totalmem } from "node:os";
+import { arch, availableParallelism, cpus, platform, release, totalmem } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { performance } from "node:perf_hooks";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import {
   analyzeExperiment,
   BenchmarkInputError,
