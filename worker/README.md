@@ -20,11 +20,11 @@ admission. Build success does not imply Verify acceptance or release readiness.
 Configure these values with the hosting platform's secret/runtime configuration,
 never in browser assets or the hosting manifest:
 
-| Name | Purpose |
-| --- | --- |
-| `BUILD_RUNTIME_URL` | One fixed HTTPS native-runtime base URL. Redirects are refused. |
-| `BUILD_RUNTIME_TOKEN` | Service credential sent only to that configured URL. |
-| `BUILD_RUNTIME_WORKSPACE_ID` | One fixed workspace. Caller-supplied workspace IDs are rejected. |
+| Name                             | Purpose                                                                                                |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `BUILD_RUNTIME_URL`              | One fixed HTTPS native-runtime base URL. Redirects are refused.                                        |
+| `BUILD_RUNTIME_TOKEN`            | Service credential sent only to that configured URL.                                                   |
+| `BUILD_RUNTIME_WORKSPACE_ID`     | One fixed workspace. Caller-supplied workspace IDs are rejected.                                       |
 | `BUILD_RUNTIME_ALLOWED_USER_IDS` | Optional comma-separated allowlist of Site-scoped identities, in addition to the Site audience policy. |
 
 Sites authenticates ingress and injects `oai-authenticated-user-id`; the Worker
@@ -49,18 +49,18 @@ Every REST handler, tool and resource uses `createOrchestrationService`. Payload
 are bounded and validated; operation inputs cannot choose a runtime URL, tenant,
 service credential, shell command or arbitrary plugin implementation.
 
-| REST route | MCP tool | Behavior |
-| --- | --- | --- |
-| `GET /api/builds/defaults` | `build_defaults_get` | Inspect profiles/plugins and observed connection capabilities. |
-| `POST /api/builds/plan` | `build_plan_create` | Inspect requested inputs; use Source-backed native planning when connected. |
-| `POST /api/builds` | `build_submit` | Submit a resolved spec with an idempotency key. Returns admission, not completion. |
-| `GET /api/builds` | `builds_list` | Read retained native builds. |
-| `GET /api/builds/:buildId` | `build_get` | Read build, attempts, provenance and separate verification state. |
-| `GET /api/builds/:buildId/events?after=0&limit=100` | `build_events_read` | Read bounded retained domain events after a sequence. |
-| `POST /api/builds/:buildId/cancel` | `build_cancel` | Request cancellation; cleanup remains observed separately. |
-| `POST /api/builds/:buildId/retry` | `build_retry` | Append a fenced attempt in the same BuildDO after an eligible terminal outcome and confirmed cleanup. |
-| `POST /api/prewarm` | `build_prewarm` | Request a bounded warmup lease for resolved source/toolchain inputs. |
-| `GET /api/prewarm/:prewarmId` | `build_prewarm_get` | Read native warmup readiness. |
+| REST route                                          | MCP tool             | Behavior                                                                                              |
+| --------------------------------------------------- | -------------------- | ----------------------------------------------------------------------------------------------------- |
+| `GET /api/builds/defaults`                          | `build_defaults_get` | Inspect profiles/plugins and observed connection capabilities.                                        |
+| `POST /api/builds/plan`                             | `build_plan_create`  | Inspect requested inputs; use Source-backed native planning when connected.                           |
+| `POST /api/builds`                                  | `build_submit`       | Submit a resolved spec with an idempotency key. Returns admission, not completion.                    |
+| `GET /api/builds`                                   | `builds_list`        | Read retained native builds.                                                                          |
+| `GET /api/builds/:buildId`                          | `build_get`          | Read build, attempts, provenance and separate verification state.                                     |
+| `GET /api/builds/:buildId/events?after=0&limit=100` | `build_events_read`  | Read bounded retained domain events after a sequence.                                                 |
+| `POST /api/builds/:buildId/cancel`                  | `build_cancel`       | Request cancellation; cleanup remains observed separately.                                            |
+| `POST /api/builds/:buildId/retry`                   | `build_retry`        | Append a fenced attempt in the same BuildDO after an eligible terminal outcome and confirmed cleanup. |
+| `POST /api/prewarm`                                 | `build_prewarm`      | Request a bounded warmup lease for resolved source/toolchain inputs.                                  |
+| `GET /api/prewarm/:prewarmId`                       | `build_prewarm_get`  | Read native warmup readiness.                                                                         |
 
 Successful domain responses use `{ok:true,...nativeResult,connection}`. Errors
 use `{ok:false,error:{code,message,details?},connection?}` with appropriate HTTP

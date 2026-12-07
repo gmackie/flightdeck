@@ -6,14 +6,14 @@ This is a deployable **durable control plane**, not a running Bazel service. It 
 
 ## Ownership and scope
 
-| Authority | Responsibility |
-| --- | --- |
-| Source | Authoritative immutable repository content and acquisition limits. |
-| Flightdeck / this runtime | Build intent, immutable specification, execution attempts, fencing, evidence collection, actual provider result receipts. |
-| Runner adapter | Isolated Bazel processes, idempotent provider submission/readback, process watchdogs, leases, cleanup, optional reusable warm machines. |
-| Artifact registry | Persisted immutable output manifests and evidence; digest verification against stored bytes. |
-| Verify | Review, evidence applicability, admission verdicts, and their exact subject binding. |
-| Flightdeck delivery controller | Clearance consumption, plan dependencies, environment ownership, and promotion decisions. |
+| Authority                      | Responsibility                                                                                                                          |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Source                         | Authoritative immutable repository content and acquisition limits.                                                                      |
+| Flightdeck / this runtime      | Build intent, immutable specification, execution attempts, fencing, evidence collection, actual provider result receipts.               |
+| Runner adapter                 | Isolated Bazel processes, idempotent provider submission/readback, process watchdogs, leases, cleanup, optional reusable warm machines. |
+| Artifact registry              | Persisted immutable output manifests and evidence; digest verification against stored bytes.                                            |
+| Verify                         | Review, evidence applicability, admission verdicts, and their exact subject binding.                                                    |
+| Flightdeck delivery controller | Clearance consumption, plan dependencies, environment ownership, and promotion decisions.                                               |
 
 A successful build leaves `verification.status = "not_requested"` and `release.status = "not_evaluated"`. It does not imply a Verify pass or permission to release. This runtime implements build legs, including `bazel test`; it does not implement environment-mutating executor adapters.
 
@@ -21,13 +21,13 @@ This directory does not fork Bazel. It establishes the platform boundary at whic
 
 ## Files and validation
 
-| File | Purpose |
-| --- | --- |
-| `src/core.mjs` | Dependency-free state transitions, input validation, canonical hashing, attempt/fence rules, event journal, durable effects, and receipts. |
-| `src/index.js` | Cloudflare Worker, authenticated HTTP API, service-binding entrypoint, BuildDO, workspace list projection, and RunnerDO. |
-| `wrangler.jsonc` | SQLite Durable Object namespaces and closed deployment defaults. |
-| `test/core.test.mjs` | Orchestration and executor integrity contracts. |
-| `test/worker.test.mjs` | HTTP/adapter boundary tests using a minimal Cloudflare class shim. |
+| File                   | Purpose                                                                                                                                    |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/core.mjs`         | Dependency-free state transitions, input validation, canonical hashing, attempt/fence rules, event journal, durable effects, and receipts. |
+| `src/index.js`         | Cloudflare Worker, authenticated HTTP API, service-binding entrypoint, BuildDO, workspace list projection, and RunnerDO.                   |
+| `wrangler.jsonc`       | SQLite Durable Object namespaces and closed deployment defaults.                                                                           |
+| `test/core.test.mjs`   | Orchestration and executor integrity contracts.                                                                                            |
+| `test/worker.test.mjs` | HTTP/adapter boundary tests using a minimal Cloudflare class shim.                                                                         |
 
 Run from this directory with Node 24, or Node 22.15+ with `node:module.registerHooks` support:
 
@@ -90,19 +90,19 @@ The named `FlightdeckExecutor` entrypoint supports a deployment-controlled Cloud
 
 Each downstream adapter is configured by a service binding or by a fixed HTTPS base URL plus an adapter-specific secret. HTTP redirects are rejected. Caller requests cannot choose adapter URLs or provider credentials. Secrets are neither source-tree files nor build environment variables.
 
-| Setting | Required behavior |
-| --- | --- |
-| `WORKSPACE_ID` | One fixed authorized workspace. Replace the placeholder. |
-| `GATEWAY_TOKEN` | Secret used only between the authenticated gateway and public runtime endpoint. |
-| `SOURCE_ADAPTER` | Service binding implementing the compatibility port below. |
-| `RUNNER_ADAPTER` | Service binding implementing real isolated execution and readback. |
-| `ARTIFACT_ADAPTER` | Service binding implementing immutable registration. |
-| `SOURCE_ADAPTER_URL`, `RUNNER_ADAPTER_URL`, `ARTIFACT_ADAPTER_URL` | Optional fixed HTTPS alternatives to service bindings. |
-| Corresponding `*_ADAPTER_TOKEN` | Required secret when using an HTTPS adapter. |
-| `ENABLE_EXECUTION` | Defaults to `false`; set only after actual adapters meet the contracts. |
-| `ENABLE_PREWARM` | Defaults to `false`; requires actual runner pool support. |
-| `EXECUTOR_V1_QUALIFIED` | Defaults to `false`; independent gate for the PR69 bridge. |
-| `EXECUTOR_ADAPTERS` | JSON registry of immutable `{id, revision, kinds:["build"]}` deployments. No floating `main`, `master`, or `latest` revision. |
+| Setting                                                            | Required behavior                                                                                                             |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `WORKSPACE_ID`                                                     | One fixed authorized workspace. Replace the placeholder.                                                                      |
+| `GATEWAY_TOKEN`                                                    | Secret used only between the authenticated gateway and public runtime endpoint.                                               |
+| `SOURCE_ADAPTER`                                                   | Service binding implementing the compatibility port below.                                                                    |
+| `RUNNER_ADAPTER`                                                   | Service binding implementing real isolated execution and readback.                                                            |
+| `ARTIFACT_ADAPTER`                                                 | Service binding implementing immutable registration.                                                                          |
+| `SOURCE_ADAPTER_URL`, `RUNNER_ADAPTER_URL`, `ARTIFACT_ADAPTER_URL` | Optional fixed HTTPS alternatives to service bindings.                                                                        |
+| Corresponding `*_ADAPTER_TOKEN`                                    | Required secret when using an HTTPS adapter.                                                                                  |
+| `ENABLE_EXECUTION`                                                 | Defaults to `false`; set only after actual adapters meet the contracts.                                                       |
+| `ENABLE_PREWARM`                                                   | Defaults to `false`; requires actual runner pool support.                                                                     |
+| `EXECUTOR_V1_QUALIFIED`                                            | Defaults to `false`; independent gate for the PR69 bridge.                                                                    |
+| `EXECUTOR_ADAPTERS`                                                | JSON registry of immutable `{id, revision, kinds:["build"]}` deployments. No floating `main`, `master`, or `latest` revision. |
 
 `GET /v1/capabilities` distinguishes `adaptersConfigured` from `executionQualified` and `available`. Configuration does not constitute a live health check. A ready plan requires actual Source resolution and verification. Execution performs that verification again at the submission boundary.
 
@@ -112,19 +112,19 @@ The configuration uses `workers_dev: false`. Supply approved service bindings or
 
 All bodies are JSON, bounded to 128 KiB, and authenticated as above. Error responses use `{error:{code,message,details}}`. No adapter credentials or source file contents appear in public build state.
 
-| Method and path | Body or response |
-| --- | --- |
-| `GET /v1/capabilities` | Availability, configuration gates, supported operations. |
-| `GET /v1/defaults` | Profile and plugin catalog, mandatory evidence, Source bounds. |
-| `POST /v1/plans` | `{workspaceId,spec:<draft>}` → a resolved plan or explicit blockers. |
-| `POST /v1/builds` | `{workspaceId,idempotencyKey,spec:<BuildSpec>}` → `{build}`. |
-| `GET /v1/builds?workspaceId=...` | `{builds,cursor:null}`, at most the latest 100 projections. |
-| `GET /v1/builds/:id?workspaceId=...` | `{build}` from the authoritative BuildDO. |
-| `GET /v1/builds/:id/events?workspaceId=...&after=0&limit=100` | Cursor-based durable metadata events. |
-| `POST /v1/builds/:id/cancel` | `{workspaceId,idempotencyKey,reason}` → `{build}`. |
-| `POST /v1/builds/:id/retry` | `{workspaceId,idempotencyKey}` → same build, new attempt. |
-| `POST /v1/prewarm` | `{workspaceId,idempotencyKey,spec,ttlSeconds?}` → `{prewarm}`. |
-| `GET /v1/prewarm/:id?workspaceId=...` | Actual pool preparation status. |
+| Method and path                                               | Body or response                                                     |
+| ------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `GET /v1/capabilities`                                        | Availability, configuration gates, supported operations.             |
+| `GET /v1/defaults`                                            | Profile and plugin catalog, mandatory evidence, Source bounds.       |
+| `POST /v1/plans`                                              | `{workspaceId,spec:<draft>}` → a resolved plan or explicit blockers. |
+| `POST /v1/builds`                                             | `{workspaceId,idempotencyKey,spec:<BuildSpec>}` → `{build}`.         |
+| `GET /v1/builds?workspaceId=...`                              | `{builds,cursor:null}`, at most the latest 100 projections.          |
+| `GET /v1/builds/:id?workspaceId=...`                          | `{build}` from the authoritative BuildDO.                            |
+| `GET /v1/builds/:id/events?workspaceId=...&after=0&limit=100` | Cursor-based durable metadata events.                                |
+| `POST /v1/builds/:id/cancel`                                  | `{workspaceId,idempotencyKey,reason}` → `{build}`.                   |
+| `POST /v1/builds/:id/retry`                                   | `{workspaceId,idempotencyKey}` → same build, new attempt.            |
+| `POST /v1/prewarm`                                            | `{workspaceId,idempotencyKey,spec,ttlSeconds?}` → `{prewarm}`.       |
+| `GET /v1/prewarm/:id?workspaceId=...`                         | Actual pool preparation status.                                      |
 
 The bounded draft accepts `source:{repositoryId,revision,treeOid?,manifestDigest?}`, `targets`, `profileId`, and `plugins`. `repositoryId` is Source's opaque repository ID, not an owner/repository display slug. A draft revision may be a ref to resolve; a full immutable 40- or 64-character revision cannot silently resolve to another commit. The current runnable Source adapter profile accepts Git SHA-1 revisions only, so a requested SHA-256 Git revision is blocked rather than substituted.
 
@@ -137,17 +137,17 @@ type BuildSpec = {
   schemaVersion: 1;
   source: {
     repositoryId: string;
-    revision: string;          // pinned 40-character Git commit OID
-    treeOid: string;           // pinned 40-character Git tree OID
-    manifestDigest: string;    // sha256:<64 lowercase hex>, distinct from treeOid
+    revision: string; // pinned 40-character Git commit OID
+    treeOid: string; // pinned 40-character Git tree OID
+    manifestDigest: string; // sha256:<64 lowercase hex>, distinct from treeOid
     complete: true;
-    fileCount: number;         // 1..512
-    totalBytes: number;        // 1..4 MiB
+    fileCount: number; // 1..512
+    totalBytes: number; // 1..4 MiB
   };
   command: "build" | "test";
-  targets: string[];           // 1..64 labels, no flags, traversal, or shell input
+  targets: string[]; // 1..64 labels, no flags, traversal, or shell input
   profileId: "fast-feedback" | "balanced" | "release";
-  bazelVersion: string;        // exact version, never a floating channel
+  bazelVersion: string; // exact version, never a floating channel
   toolchainImageDigest: string;
   recipeDigest: string;
   configurationDigest: string;
@@ -165,11 +165,11 @@ All digest fields are canonical lowercase SHA-256 values. `specDigest` hashes re
 
 ### Defaults and plugins
 
-| Profile | Command | Mode | Download outputs | Execution timeout | Explicit attempt budget |
-| --- | --- | --- | --- | --- | --- |
-| `fast-feedback` | `test` | `fastbuild` | `minimal` | 900 s | 1 |
-| `balanced` | `test` | `fastbuild` | `toplevel` | 1800 s | 2 |
-| `release` | `test` | `opt` | `toplevel` | 3600 s | 1 |
+| Profile         | Command | Mode        | Download outputs | Execution timeout | Explicit attempt budget |
+| --------------- | ------- | ----------- | ---------------- | ----------------- | ----------------------- |
+| `fast-feedback` | `test`  | `fastbuild` | `minimal`        | 900 s             | 1                       |
+| `balanced`      | `test`  | `fastbuild` | `toplevel`       | 1800 s            | 2                       |
+| `release`       | `test`  | `opt`       | `toplevel`       | 3600 s            | 1                       |
 
 The catalog proposes Bazel `9.3.3`; the real immutable recipe resolver must pin the installed binary and toolchain image. The catalog by itself does not resolve an image or make a build runnable. `keepGoing` is true for feedback/balanced and false for release.
 
@@ -179,11 +179,11 @@ Registered evidence collector IDs are `bep`, `profile`, `junit`, and `artifact-m
 
 **The `/v1/...` endpoints in this section are new compatibility interfaces. They do not already exist in Source.** Implement them as a trusted service that calls Source's existing runtime acquisition/file APIs and an immutable deployment-owned recipe catalog. Wiring the native Source origin directly into `SOURCE_ADAPTER_URL` will not satisfy this contract.
 
-| Port | Request | Required result |
-| --- | --- | --- |
-| `POST /v1/build-specs/resolve` | `{workspaceId,requestedSpec}` | `{spec:<complete immutable BuildSpec>}`. |
-| `POST /v1/snapshots/validate` | `{workspaceId,source:<exact pinned source>}` | `{verified:true,snapshot:<exact same source metadata>,snapshotHandle}`. |
-| `POST /v1/operations/resolve` | `{workspaceId,operation:<admitted Execute>}` | `{spec,binding}` binding every relevant subject field to an immutable recipe. |
+| Port                           | Request                                      | Required result                                                               |
+| ------------------------------ | -------------------------------------------- | ----------------------------------------------------------------------------- |
+| `POST /v1/build-specs/resolve` | `{workspaceId,requestedSpec}`                | `{spec:<complete immutable BuildSpec>}`.                                      |
+| `POST /v1/snapshots/validate`  | `{workspaceId,source:<exact pinned source>}` | `{verified:true,snapshot:<exact same source metadata>,snapshotHandle}`.       |
+| `POST /v1/operations/resolve`  | `{workspaceId,operation:<admitted Execute>}` | `{spec,binding}` binding every relevant subject field to an immutable recipe. |
 
 The operation binding is:
 
@@ -212,12 +212,12 @@ The control plane cannot inspect source bytes through this abstract port. The co
 
 All requests go to the configured runner adapter. Submission must durably deduplicate by `lease.id` before starting a real process. Repeated submission for the same lease must read back the same provider job. It must reject different immutable inputs under that identity. A newer expiry may renew the same lease; it cannot create a new job or resurrect a revoked lease.
 
-| Port | Request |
-| --- | --- |
-| `POST /v1/leases` | `{workspaceId,buildId,attemptId,specDigest,spec,snapshotHandle,lease:{id,fence,expiresAt}}`. |
-| `POST /v1/leases/:id/poll` | `{workspaceId,attemptId,fence,expiresAt}`. Renew the existing lease and return actual state. |
-| `POST /v1/leases/:id/readback` | `{workspaceId,attemptId,fence}`. Read the same provider record; never submit or renew a process. |
-| `POST /v1/leases/:id/cancel` | `{workspaceId,attemptId,fence,revocationFence}`. Retain durable revocation, stop the process, and acknowledge cleanup. |
+| Port                           | Request                                                                                                                |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `POST /v1/leases`              | `{workspaceId,buildId,attemptId,specDigest,spec,snapshotHandle,lease:{id,fence,expiresAt}}`.                           |
+| `POST /v1/leases/:id/poll`     | `{workspaceId,attemptId,fence,expiresAt}`. Renew the existing lease and return actual state.                           |
+| `POST /v1/leases/:id/readback` | `{workspaceId,attemptId,fence}`. Read the same provider record; never submit or renew a process.                       |
+| `POST /v1/leases/:id/cancel`   | `{workspaceId,attemptId,fence,revocationFence}`. Retain durable revocation, stop the process, and acknowledge cleanup. |
 
 Submission, polling, and readback return:
 
@@ -266,8 +266,7 @@ This change supplies the protocol and admission rules, not that runner implement
 
 ```ts
 {
-  workspaceId, buildId, attemptId, specDigest,
-  sourceManifestDigest, recipeDigest, manifestHandle
+  workspaceId, buildId, attemptId, specDigest, sourceManifestDigest, recipeDigest, manifestHandle;
 }
 ```
 
@@ -302,12 +301,12 @@ One immutable pool has one active warmup intent. A different spec cannot replace
 
 The bridge follows [the exact PR69 executor contract](https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/apps/delivery/docs/executor-contract.md) and [its native types](https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/types.ts). It does not add build fields to ClearanceSubject or change the clearance digest.
 
-| Method and path | Behavior |
-| --- | --- |
-| `POST /v1/operations` | Exact `{schemaVersion:1,operationId,workspaceId,subjectDigest,subject}`. Validate and persist before adapter I/O. |
-| `GET /v1/workspaces/:ws/operations/:op` | `{operationId,status:"running"}` or `{operationId,status,receipt}`. |
-| `GET /v1/workspaces/:ws/operations/:op/receipts/:receiptId` | That immutable native OperationReceipt. |
-| `GET /v1/workspaces/:ws/environments/:id` | Explicitly unsupported: this build-only executor owns no mutable target environment. |
+| Method and path                                             | Behavior                                                                                                          |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `POST /v1/operations`                                       | Exact `{schemaVersion:1,operationId,workspaceId,subjectDigest,subject}`. Validate and persist before adapter I/O. |
+| `GET /v1/workspaces/:ws/operations/:op`                     | `{operationId,status:"running"}` or `{operationId,status,receipt}`.                                               |
+| `GET /v1/workspaces/:ws/operations/:op/receipts/:receiptId` | That immutable native OperationReceipt.                                                                           |
+| `GET /v1/workspaces/:ws/environments/:id`                   | Explicitly unsupported: this build-only executor owns no mutable target environment.                              |
 
 Full exact-field subject validation includes canonical digest recomputation, workspace identity, pinned native plan revision, exact adapter ID/revision and build-kind registry membership, native policy bounds, specification ownership, source and configuration binding, and predecessor digest shape. This adapter requires `environment:null`, current bounded Source SHA-1 revisions, and no input artifact requiring unimplemented build semantics. Native IDs permit `/` and `@` and up to 256 characters; receipt IDs are hashed to stay bounded.
 
