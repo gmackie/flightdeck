@@ -6,7 +6,9 @@ This is the additive delivery application. The existing `apps/flightdeck` analyt
 
 The application provides a private operations UI, an Effect 4 `HttpApi`, generated OpenAPI at `/api/openapi.json`, and official MCP SDK tools at `/mcp`. All three call the same `DeliveryService` and SQLite Durable Object commands. There is no browser-local delivery database and the live UI contains no seeded production records.
 
-A Flight Plan is an immutable, content-addressed DAG. A flight pins the plan revision, accepted Kanbanger specification reference, exact source revisions/tree, configuration digest and an optional existing artifact. Legs require their predecessor receipts before acquiring clearance. A successful build registers one immutable artifact; promotion cannot silently replace it.
+A Flight Plan is an immutable, content-addressed DAG. A flight pins the plan revision, a supplied versioned Kanbanger specification reference, exact source revisions/tree, configuration digest and an optional existing artifact. Legs require their predecessor receipts before acquiring clearance. A successful build registers one immutable artifact; promotion cannot silently replace it.
+
+Flightdeck validates the supplied specification reference and binds it into Clearance. It does not resolve Kanbanger's canonical current acceptance state or independently prove that the specification has been accepted. Upstream accepted-spec qualification remains required for the exact supplied revision before real execution; a pinned reference alone is not acceptance evidence.
 
 Clearance binds a schema-versioned subject containing the workspace, run, plan revision, leg/attempt/adapter revision, specification, candidate, artifact, configuration, target environment/fencing epoch, predecessor receipts, required checks and clearance policy. The canonical hash recursively sorts object keys, preserves array order, rejects non-JSON values and uses lowercase `sha256:<64 hex>`.
 
@@ -97,6 +99,7 @@ The following dependencies must be established before enabling real execution:
 | Gatekeeper PDP profile                           | Reviewed `AUTHZEN_PDP_*` configuration, issuer/JWKS trust, client allowlist, Nathan PIP mapping and active action policies |
 | `FLIGHTDECK_GATEKEEPER_RESOURCES`                | JSON map such as `{ "workspace-id": { "delivery": "registered-resource-id" } }`                                            |
 | `SESSION_ENCRYPTION_KEY`                         | Secret containing 32 random bytes encoded as base64url                                                                     |
+| Kanbanger specification acceptance               | Reviewed upstream acceptance of the exact supplied revision; this application has no canonical acceptance resolver         |
 | `VERIFY` / `VERIFY_ORIGIN`                       | Deployed Verify authority exposing immutable verdict reads with current producer-trust checks                              |
 | `VERIFY_NATHAN_TOKEN`, `VERIFY_GATEKEEPER_TOKEN` | Scoped machine grants for the same resolver principal in Verify and the PDP                                                |
 | `OPEN_APPROVAL` / `OPEN_APPROVAL_ORIGIN`         | Authoritative review receipt service for manual policies; its two corresponding resolver grants are required               |
