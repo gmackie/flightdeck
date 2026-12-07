@@ -27,6 +27,8 @@ The latest published Site source is preserved in [`docs/prototypes/flightdeck`](
 
 Start with the [operations dashboard](docs/prototypes/flightdeck/docs/operations-dashboard.md), [flight plans and clearance proposal](docs/prototypes/flightdeck/docs/flightdeck-flight-plans.md), and [full-system architecture](docs/prototypes/flightdeck/dist/architecture/hiring-platform-proposal.md). Verify owns correctness evidence; Dataflare owns observability; Flightdeck owns artifacts, preview environments, rollout policy, and delivery execution.
 
+The [replacement gap analysis](docs/plans/2026-12-06-flightdeck-replacement-gap-analysis.md) compares the pinned implementation with Argo CD, Argo Rollouts, Kargo, Atlantis and Terraform/OpenTofu. It records missing capabilities, the proposed Effect/Go/Rust service boundaries, Cloudflare preview constraints, and acceptance gates for replacing each layer.
+
 Run the reference checks from the repository root:
 
 ```sh
