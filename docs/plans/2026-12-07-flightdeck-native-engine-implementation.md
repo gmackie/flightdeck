@@ -75,12 +75,16 @@ State identity is the tuple of digest, lineage, serial, and generation. The cont
 
 One OS advisory lock covers state-changing operations in one home. It is separate from plan approval and separate from the guarantees required for external writer fencing. It is not safe to copy a home to multiple active hosts and consider their independent locks a distributed authority.
 
+The following diagram shows the operator workflow. Expired and stale clearance are derived conditions; they do not rewrite a stored plan's status. Replanning creates a new plan ID and preserves the old record.
+
 ```mermaid
 stateDiagram-v2
   [*] --> Planned: Native plan captured
   Planned --> Blocked: Validation or capability refusal
   Planned --> Cleared: Exact subject approved
-  Cleared --> Planned: Clearance replaced or expires
+  Cleared --> Cleared: New clearance replaces old clearance
+  Cleared --> Expired: Clearance expires
+  Expired --> Cleared: New clearance approved
   Cleared --> Stale: State or build changes
   Cleared --> Applying: Lock and checks pass
   Applying --> Applied: State readback and head commit
@@ -88,9 +92,9 @@ stateDiagram-v2
   Applying --> Held: Interrupted or persistence uncertain
   Held --> Recovered: Checkpoint reconciled
   Held --> Held: Missing or conflicting evidence
-  Recovered --> Planned: Fresh plan required
-  Failed --> Planned: Fresh reconciliation plan
-  Stale --> Planned: Replan
+  Recovered --> Planned: Create new plan ID
+  Failed --> Planned: Create new reconciliation plan ID
+  Stale --> Planned: Create new plan ID
 ```
 
 Before applying, the controller writes an initial protected checkpoint and an in-flight marker, consumes clearance, and records start. Native state hooks persist complete intermediate state. When the core returns, the controller first attempts to preserve the complete final state, including final output/check changes, then persists diagnostic metadata. A metadata write failure cannot justify dropping newer known state. A checkpoint or diagnostic failure keeps the recovery hold.
