@@ -2,7 +2,7 @@
 
 ## Interaction design
 
-The home at `#/dashboard` is an operational overview of current flights, action items, published plans, rollout evidence, previews and resource-control state. Neutral charcoal surfaces replace the earlier navy palette throughout the app. Mint, amber, red and blue communicate observed state. The header theme switch persists a light or charcoal-dark preference locally. Motion follows running legs, traffic convergence and active evidence; reduced-motion preferences stop animation.
+The home at `#/dashboard` is an operational overview of current flights, action items, published plans, rollout evidence, previews and resource-control state. Neutral charcoal surfaces anchor the app. Deep sky blue highlights navigation, actions, selection, activity and flight progress; subdued green marks successful health and deployment outcomes, with amber and red for attention and failure. The header theme switch persists a light or charcoal-dark preference locally. Motion follows running legs, traffic convergence and active evidence; reduced-motion preferences stop animation.
 
 Desktop uses a labeled navigation rail and independent dashboard columns. Tablet retains two-pane diagnostic views. Mobile places the action queue first and uses list/detail navigation with a persistent bottom bar. Detailed plan, build, deployment and architecture views remain accessible.
 

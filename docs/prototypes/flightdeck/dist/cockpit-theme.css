@@ -1,6 +1,6 @@
 /* Flightdeck instrument theme: neutral surfaces, state-led color, restrained motion. */
-:root{color-scheme:dark;--bg:#141516;--panel:#1b1d1f;--raised:#222527;--soft:#292d2f;--line:#363a3d;--line-soft:#2b2e31;--text:#eceeeb;--muted:#b0b5b6;--dim:#92999c;--mint:#86deb5;--mint-soft:#22382e;--blue:#9bbce8;--blue-soft:#273341;--red:#ef8d8d;--red-soft:#3d292b;--amber:#e6b66b;--amber-soft:#3c3325;--radius:8px;font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-:root[data-theme="light"]{color-scheme:light;--bg:#edf0ef;--panel:#fcfdfc;--raised:#e4e9e6;--soft:#dce2de;--line:#c4ccc7;--line-soft:#dce1de;--text:#17251f;--muted:#4e6058;--dim:#5d6c65;--mint:#176441;--mint-soft:#dcefe3;--blue:#315c94;--blue-soft:#dfe8f5;--red:#ad343a;--red-soft:#fbe2e3;--amber:#81500b;--amber-soft:#f6ead5}
+:root{color-scheme:dark;--bg:#141516;--panel:#1b1d1f;--raised:#222527;--soft:#292d2f;--line:#363a3d;--line-soft:#2b2e31;--text:#eceeeb;--muted:#b0b5b6;--dim:#92999c;--accent:#00bfff;--accent-hover:#56d5ff;--accent-soft:#15313d;--on-accent:#07212b;--accent-muted:#48768b;--mint:#83ae96;--mint-soft:#24352d;--blue:var(--accent);--blue-soft:#1c3442;--red:#ef8d8d;--red-soft:#3d292b;--amber:#e6b66b;--amber-soft:#3c3325;--radius:8px;font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+:root[data-theme="light"]{color-scheme:light;--bg:#edf0ef;--panel:#fcfdfc;--raised:#e4e9e6;--soft:#dce2de;--line:#c4ccc7;--line-soft:#dce1de;--text:#17251f;--muted:#4e6058;--dim:#5d6c65;--accent:#006f97;--accent-hover:#005f82;--accent-soft:#dceff7;--on-accent:#fff;--accent-muted:#688999;--mint:#39724f;--mint-soft:#e3eee6;--blue:var(--accent);--blue-soft:#dceaf1;--red:#ad343a;--red-soft:#fbe2e3;--amber:#81500b;--amber-soft:#f6ead5}
 body{background:var(--bg);color:var(--text)}button,input,select,textarea{accent-color:var(--mint)}button{font-weight:500}input::placeholder{color:var(--dim)}.green{color:var(--mint)}.blue{color:var(--blue)}.red{color:var(--red)}.amber{color:var(--amber)}.neutral{color:var(--muted)}
 .appbar{height:64px;min-height:64px;background:var(--panel);padding:0 24px;border-bottom-color:var(--line-soft)}.brand{letter-spacing:-.045em;font-size:1.35rem}.brand svg{color:var(--mint);width:25px}.workspace-label{border-left-color:var(--line);font-size:.875rem;margin-left:16px;padding-left:20px}.bar-avatar{background:var(--raised);color:var(--text);border:1px solid var(--line);border-radius:7px}.bar-actions .icon-btn{background:transparent;border-color:var(--line);border-radius:6px}.bar-actions{gap:10px}.demo-tag{color:var(--muted);font-size:.75rem;letter-spacing:.02em}.demo-tag i{box-shadow:none;width:6px;height:6px;background:var(--mint)}.scope-bar{background:var(--bg);border-color:var(--line-soft);min-height:45px;padding-left:24px}.scope-picker{background:transparent;font-size:.875rem}.scope-context{color:var(--dim)}
 .nav-rail{width:174px;align-items:stretch;padding:20px 12px 14px;background:var(--panel);gap:4px;overflow-y:auto}.rail-item{width:100%;min-height:42px;flex-direction:row;justify-content:flex-start;gap:11px;padding:9px 12px;font-size:.875rem;border-radius:5px;color:var(--muted);position:relative}.rail-item .icon{width:18px;height:18px}.rail-item.active{background:var(--raised);color:var(--mint)}.rail-item.active:before{content:"";position:absolute;left:-12px;top:10px;bottom:10px;width:2px;background:var(--mint)}.rail-item:hover{background:var(--raised)}.rail-section-label{font-size:.75rem;color:var(--dim);letter-spacing:.12em;padding:15px 12px 6px;font-weight:600}.rail-spacer{min-height:14px}.workspace{background:var(--bg)}
@@ -28,3 +28,80 @@ body{background:var(--bg);color:var(--text)}button,input,select,textarea{accent-
 .ck-current{font-size:.8125rem}.ck-leg{font-size:.75rem;line-height:1.3}.ck-alert p{font-size:.8125rem}.ck-main-stack,.ck-side-stack{display:flex;flex-direction:column;gap:20px;min-width:0}.ck-grid .ck-panel{flex-shrink:0}
 @media(max-width:960px){.ck-main-stack,.ck-side-stack{gap:14px}}
 @media(max-width:700px){.ck-main-stack,.ck-side-stack{display:contents}.ck-flight-head{flex-wrap:wrap}.ck-flight-head>.ck-state{margin-left:39px}.ck-route{margin-top:14px}.ck-flight-meta code{display:none}.ck-leg{font-size:.75rem}.ck-flight-foot{flex-wrap:wrap}.ck-flight-meta{margin-left:auto}.ck-footer{font-size:.75rem}}
+
+/* Sky blue identifies interaction and activity; subdued green records success. */
+button,input,select,textarea,.ctl-checkbox input,.dataset-option input,.fp-dependencies input,.build-target-option input,.native-confirm input{accent-color:var(--accent)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.operations-dashboard :focus-visible,.fp-workspace :focus-visible,.fp-portfolio :focus-visible,.env-observatory button:focus-visible,.env-observatory a:focus-visible,.env-observatory input:focus-visible,.env-map-scroll:focus-visible,.fd-log-search:focus-within{outline-color:var(--accent)}
+.search-box:focus-within,.ck-search:focus-within,.dash-search:focus-within,.delivery-search:focus-within,.fp-definition input:focus,.fp-definition select:focus,.fp-definition textarea:focus{border-color:var(--accent)}
+.fp-definition input:focus,.fp-definition select:focus,.fp-definition textarea:focus{outline-color:color-mix(in srgb,var(--accent) 22%,transparent)}
+.ctl-search:focus-within{box-shadow:0 1px var(--accent)}
+.brand svg,.scope-picker>.icon:first-child,.project-mark,.delivery-system-mark,.delivery-boundary>div>.icon,.op-connection header>svg,.fp-portfolio-mast .eyebrow,.fp-source-packages code,.fp-entry-summary>.icon,.fp-definition-notice>div>.icon,.fp-clearance-editor>header>span,.fp-publish-route .icon,.build-workspace-stats .icon,.build-list-foot .icon,.build-detail-tabs>button>.icon,.build-manifest-digest .icon,.build-plan-targets>div>.icon,.build-handoff-summary>span:first-child,.fd-provider-badge,.data-branch-card>.icon,.data-lineage>div>.icon,.dataset-option>.icon,.list-footer .icon,.qual-top .icon,.ctl-loop-summary .icon{color:var(--accent)}
+.rail-item.active,.bottom-nav button.active{color:var(--accent)}
+.rail-item.active:before,.demo-tag i,.ck-stream-state i{background:var(--accent)}
+.bottom-nav button.active{background:var(--accent-soft)}
+.ck-stream-state i.paused{background:var(--amber)}
+.button.primary,.ctl-button.primary,.skip-link{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.button.primary:hover,.ctl-button.primary:hover:not(:disabled){background:var(--accent-hover);border-color:var(--accent-hover);color:var(--on-accent)}
+.text-button,.text-button:hover,.ck-link,.ctl-link,.env-text-link{color:var(--accent)}
+.ctl-link:hover{color:var(--accent-hover)}
+.detail-tabs button:hover,.event-row:hover strong,.component-row:hover strong,.system-directory-row button:hover strong,.environment-line:hover strong,.management-action:hover strong,.artifact-consumers>button:hover strong,.native-reference-links a:hover,.build-output-link:hover,.build-json-details>summary:hover,.fp-ecosystem-links a:hover,.fp-component-link:hover,.fd-breadcrumb>button:hover,.fd-log-link:hover,.dash-link:hover,.dash-expand:hover,.dash-flight-name:hover,.dash-plan-name:hover,.dash-plan-open:hover,.dash-monitor-identity:hover>strong{color:var(--accent)}
+.filter.active,.detail-tabs button.active,.fd-tabs>button.active,.delivery-tabs button.active,.artifact-tabs button.active,.build-section-tabs>button.active,.build-detail-tabs>button.active,.fp-plan-nav nav>button.active,.fp-inspector-tabs>button.active,.ctl-tabs>button.active,.env-tabs button.active,.ctl-setup-progress span.active{color:var(--accent);border-bottom-color:var(--accent)}
+.fp-plan-nav nav>button.active{border-color:var(--accent)}
+.ck-switch button.active,.ctl-filters button.active,.env-filters button.active{color:var(--accent)}
+.release-row.selected,.artifact-list .artifact-row.selected,.build-run-row.selected,.fp-editor-list>div.selected{border-color:color-mix(in srgb,var(--accent) 50%,var(--line))}
+.release-row.selected:before,.artifact-list .artifact-row.selected:before,.build-run-row.selected:before,.dash-stat.selected:after{background:var(--accent)}
+.ctl-list-row.selected,.ctl-tool-list>button.selected{background:color-mix(in srgb,var(--accent) 8%,var(--panel));border-left-color:var(--accent)}
+.ctl-tool-list>button.selected{border-bottom-color:var(--accent)}
+.scope-option.selected,.dataset-option.selected,.env-node.selected{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 50%,var(--line))}
+.scope-option.selected>.icon{color:var(--accent)}
+.env-list-row.selected{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 45%,var(--line));box-shadow:inset 2px 0 var(--accent)}
+.env-scenario:hover,.env-scenario.selected{background:var(--accent-soft)}
+.env-review:not(.danger){background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 45%,var(--line));border-left-color:var(--accent)}
+.fp-leg-column.selected>.fp-leg-card,.fp-clearance-card.selected{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 18%,transparent)}
+.fp-dependencies label:has(input:checked){background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.watch-btn.active,.demo-options .button.active,.native-scenario-controls .button.active{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 45%,var(--line));color:var(--accent)}
+.tool-button:hover,.tool-button.active,.map-node:hover,.module-link:hover,.build-output-card:hover,.fp-leg-card:hover,.fp-clearance-list-row:hover,.fp-mobile-leg:hover{border-color:var(--accent)}
+.tool-button:hover,.tool-button.active{color:var(--accent)}
+.fp-editor-list>div>div>button:hover{background:var(--accent-soft)}
+.build-section-tabs>button.active>span,.build-wizard-progress>span.active{background:var(--accent-soft);color:var(--accent)}
+.build-wizard-progress>span.active{border-color:var(--accent)}
+.wizard-steps>.current b{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.fp-plan-symbol,.fp-explanation>section>span,.build-output-card-icon,.build-artifact-hero>div,.build-provider-icon,.fd-integration-mark.dataflare,.native-change-kind.adopt{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 35%,var(--line));color:var(--accent)}
+.build-output-link>span:last-child:not(.mono),.delivery-next .eyebrow{color:var(--accent)}
+.data-branch-card,.fp-entry-summary,.fp-definition-notice,.build-handoff-summary,.ctl-setup{border-color:var(--line)}
+.platform-feature,.delivery-next{background:var(--panel);border-color:var(--line)}
+.fp-recovery-record,.fd-recovery{background:var(--panel);border-color:var(--line)}
+.fp-recovery-receipt,.fd-recovery>.fd-facts>div,.fd-recovery .fd-receipt,.fp-mobile-clearance{border-color:var(--line)}
+.fp-mobile-clearance>.icon{color:var(--muted)}
+.ctl-change-counts .create strong,.ctl-change-symbol.create{color:var(--accent)}
+
+/* Activity and traffic are blue even when the deployed cohort is named Green. */
+.row-progress .current,.build-segments>.running,.scenario-progress>span,.mini-allocation>i,.fp-inspector-progress i,.fp-leg-meter>i,.fp-mobile-meter>i,.fp-component-meter>i,.ctl-progress>i,.ctl-runner-cells>span.occupied,.delivery-live-dot.active,.fp-flight-actions>span:before{background:var(--accent)}
+.row-progress.failed .current,.mini-allocation>i.red,.fp-leg-card.red .fp-leg-meter>i{background:var(--red)}
+.row-progress.unknown .current,.mini-allocation>i.amber{background:var(--amber)}
+.stage.current:not(.red):not(.amber),.build-stage.running,.build-target.running .build-target-mark{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 50%,var(--line));color:var(--accent)}
+.stage.current:before{background:linear-gradient(110deg,transparent 20%,color-mix(in srgb,var(--accent) 8%,transparent) 50%,transparent 80%)}
+.fp-flight-actions>span:before{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 6%,transparent)}
+.fleet-progress>.running{background:var(--accent)}
+.env-edges path.moving,.is-running .map-connections path{stroke:var(--accent)}
+.ck-exposure-label strong,.traffic-labels .candidate-label{color:var(--accent)}
+.ck-traffic-track>span,.allocation-bar .green{background:var(--accent)}
+.ck-traffic-track{background:var(--soft)}
+.allocation-bar .blue{background:var(--dim)}
+.traffic-labels .control-label{color:var(--muted)}
+.ck-chart-candidate,.chart-line-green,.native-sparkline polyline{stroke:var(--accent)}
+.ck-chart-baseline,.chart-line-blue{stroke:var(--dim)}
+.ck-chart-legend i,.legend-line{background:var(--accent)}
+.ck-chart-legend i.blue,.legend-line.blue{background:var(--dim)}
+.legend-line.threshold{background:var(--amber)}
+.ck-leg.green .ck-leg-track{background:var(--accent-muted)}
+
+/* Completed work keeps a quiet success color, separate from active progress. */
+.row-progress .done,.fleet-progress>.done,.build-segments>.succeeded,.build-segments>.cached,.fp-plan-mini-route .green i{background:var(--mint)}
+.fleet-progress.historical>span.done{background:var(--dim)}
+.build-accepted,.build-log-line.success>span:last-child,.native-pipeline>.done>span,.native-pipeline>.done strong,.build-wizard-progress>span.done,.fp-route-connector.complete{color:var(--mint)}
+.stage.done,.build-stage.succeeded{color:var(--mint);background:var(--mint-soft)}
+.native-pipeline>.done{border-top-color:var(--mint);background:var(--mint-soft)}
+.native-pipeline>.done i,.build-wizard-progress>span.done{border-color:var(--mint)}
+@keyframes breathe{50%{opacity:.5;box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 3%,transparent)}}
+@keyframes delivery-activity{50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 9%,transparent)}}
