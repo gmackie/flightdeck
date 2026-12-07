@@ -2,6 +2,8 @@
 
 Decision date: 2026-12-07.
 
+> Repository layout: `build-runtime/` and `worker/` in this draft contain the native control plane and Site ingress code. The three new UI files are also retained under `apps/delivery/public/prototype/` as an explicit design reference; they are not wired into the native delivery application's API. The hosted Flightdeck Site has its own source checkout and build packaging. Sections below mentioning root `dist/`, Site packaging scripts, `npm test` with 49 checks, or asset-fidelity tests refer to that Site checkout. In this GitHub repository, run `node --test build-runtime/test/*.test.mjs worker/tests/*.test.mjs` for the 45 runtime and gateway checks. The added `builds` workflow runs those checks without changing existing delivery or repository CI.
+
 Start with an upstream-compatible remote Bazel invocation service. Keep source, execution and acceptance under their existing authorities. Do not make the first increment depend on a fork of Bazel, a replacement action graph, or a new delivery clearance schema.
 
 ## Delivery status
