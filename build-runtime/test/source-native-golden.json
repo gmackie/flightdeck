@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "workspaceId": "ws_source_test",
+  "sourceAuthority": "native-source-fixture/commit-b8ce84c",
+  "source": {
+    "repositoryId": "repo_source_test",
+    "revision": "b4f1420bf1ef4e4a256f6a7c5695619f734e6651",
+    "treeOid": "d5b39ea0d1c15f2d7d724a4dc65eb7fb2a86f672",
+    "manifestDigest": "sha256:dab1bb431944592d0501bb899c249440d3224ca3b5fe76032ec11a7547495b75",
+    "complete": true,
+    "fileCount": 5,
+    "totalBytes": 159
+  },
+  "files": [
+    {
+      "path": "BUILD.bazel",
+      "mode": "100644",
+      "oid": "618ee70cc124cad84030286b02d640067614b149",
+      "digest": "sha256:4130715fa5808cd41f95188cc52fcea3f0e7ea9c0957696a150ffdf94e475490",
+      "size": 86,
+      "content": "filegroup(name = \"hello\", srcs = [\"hello.txt\"], visibility = [\"//visibility:public\"])\n"
+    },
+    {
+      "path": "hello.txt",
+      "mode": "100644",
+      "oid": "dd58d1021df38c23d22baefd13a5624bc9ebdb71",
+      "digest": "sha256:9c26daa4f12c43510a4319111bbd61a68122a4417ab10ee35cc7476c04fdf98d",
+      "size": 19,
+      "content": "Hello from Source.\n"
+    },
+    {
+      "path": "tools/check.sh",
+      "mode": "100755",
+      "oid": "740ce7dd040271407e5a7d1c00aa78cd65071dde",
+      "digest": "sha256:ab21064babdb317ec8b2ad3b210e2a2a035de16a2d475df5fc7f9cf40606ca3c",
+      "size": 30,
+      "content": "#!/bin/sh\nprintf \"verified\\n\"\n"
+    },
+    {
+      "path": "z/empty.txt",
+      "mode": "100644",
+      "oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size": 0,
+      "content": ""
+    },
+    {
+      "path": "é/文.txt",
+      "mode": "100644",
+      "oid": "4c8951b3490434cae026164ad8cb45f9e4948f68",
+      "digest": "sha256:109a551acbe1cfa854d0f2bf4b501a1da0118c0b7dfb1d87c46d774d5f6460ad",
+      "size": 24,
+      "content": "A bounded Unicode file.\n"
+    }
+  ],
+  "commit": {
+    "oid": "b4f1420bf1ef4e4a256f6a7c5695619f734e6651",
+    "type": "commit",
+    "digest": "sha256:0d774586b02184d8674bd8236ff33bbc901a3e098b13f51a4afa2aff4c2e8929",
+    "size": 209,
+    "bodyBase64": "dHJlZSBkNWIzOWVhMGQxYzE1ZjJkN2Q3MjRhNGRjNjVlYjdmYjJhODZmNjcyCmF1dGhvciBTb3VyY2UgZml4dHVyZSA8Zml4dHVyZUBleGFtcGxlLmludmFsaWQ+IDE4MDcxNDI0MDAgKzAwMDAKY29tbWl0dGVyIFNvdXJjZSBmaXh0dXJlIDxmaXh0dXJlQGV4YW1wbGUuaW52YWxpZD4gMTgwNzE0MjQwMCArMDAwMAoKQm91bmRlZCBuYXRpdmUgU291cmNlIG9yYWNsZQo="
+  },
+  "provenance": {
+    "kind": "native-source-acquisition",
+    "authorizationMode": "source-provider",
+    "sourceAuthority": "native-source-fixture/commit-b8ce84c"
+  }
+}

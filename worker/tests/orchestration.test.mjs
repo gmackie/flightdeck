@@ -87,7 +87,8 @@ function fakeRuntime(options = {}) {
         schemaVersion: 1,
         workspaceId: options.workspaceId || "workspace-1",
         adaptersConfigured: !options.missing,
-        executionQualified: !options.disabled,
+        executionQualified: !options.disabled && !options.qualification,
+        ...(options.qualification ? { qualificationMode: true, executionEnabled: true } : {}),
         available: !options.missing && !options.disabled,
         missingAdapters: options.missing ? ["runner"] : [],
         capabilities: {
@@ -351,6 +352,22 @@ test("resolved plan checks source binding, plugin selection and digest before ad
     }).plan(input),
     /digest/,
   );
+});
+
+test("qualification builds require an explicit gateway setting and retain their unqualified status", async () => {
+  for (const allowed of [false, true]) {
+    const service = createOrchestrationService({
+      env: { ...env, BUILD_RUNTIME_ALLOW_QUALIFICATION: String(allowed) },
+      owner: "site-user-1",
+      ...fakeRuntime({ qualification: true }),
+    });
+    const { connection } = await service.defaults();
+    assert.equal(connection.qualificationMode, true);
+    assert.equal(connection.executionQualified, false);
+    assert.equal(connection.available, allowed);
+    assert.equal(connection.capabilities.start, allowed);
+    assert.equal(connection.status, allowed ? "qualification" : "qualification_disabled");
+  }
 });
 
 test("reads share authoritative results, bound event replay and never advance the runtime", async () => {

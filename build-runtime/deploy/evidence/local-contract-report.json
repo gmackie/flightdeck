@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "repositoryId": "gmackie/flightdeck",
+  "scopeId": "build-runtime",
+  "runId": "local:68db220b-e74e-42a4-9ea9-cf3594145483:4c2910182cab1ca71d2e",
+  "sourceRevision": "local-advisory:execution-foundation-final-worktree",
+  "observedAt": "2026-12-07T08:11:26.902Z",
+  "status": "passed",
+  "complete": true,
+  "cohort": {
+    "workflow": ".github/workflows/builds.yml",
+    "selection": "full",
+    "runnerClass": "local-advisory-linux-x64",
+    "reporterVersion": "node-24.22.3-junit/verify-ci-0.3.1",
+    "matrix": "local-node-24.22.3",
+    "cache": "unknown",
+    "parallelism": 2
+  },
+  "inventory": {
+    "complete": true,
+    "inventoryKey": "build-runtime-runner-gateway-contracts/v1",
+    "canonicalCases": 109,
+    "temporaryCases": 0,
+    "selectedCases": 109,
+    "skippedCases": 0
+  },
+  "execution": {
+    "verifySeconds": 6.766,
+    "testSeconds": 6.763866588999999,
+    "queueSeconds": null,
+    "setupSeconds": null,
+    "otherSeconds": null,
+    "runnerSeconds": null,
+    "attempts": null,
+    "retries": null
+  },
+  "collector": {
+    "name": "verify-ci",
+    "version": "0.3.1",
+    "caseManifestSha256": "3e28e0c114113f415c8d90d94e071cf6c46f60a203e23fc6a45d3756c0eac07b",
+    "caseCount": 109
+  }
+}

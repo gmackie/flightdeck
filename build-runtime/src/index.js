@@ -60,14 +60,18 @@ function capabilities(env) {
     (k) => !adapterConfigured(env, k),
   );
   const adaptersConfigured = missingAdapters.length === 0,
-    executionQualified = env.ENABLE_EXECUTION === "true",
-    available = adaptersConfigured && executionQualified;
+    executionEnabled = env.ENABLE_EXECUTION === "true",
+    qualificationMode = env.EXECUTION_MODE === "qualification",
+    executionQualified = executionEnabled && !qualificationMode,
+    available = adaptersConfigured && executionEnabled;
   return {
     schemaVersion: 1,
     workspaceId: env.WORKSPACE_ID,
     available,
     adaptersConfigured,
+    executionEnabled,
     executionQualified,
+    qualificationMode,
     missingAdapters,
     capabilities: {
       plan: true,
@@ -76,14 +80,14 @@ function capabilities(env) {
       cancel: true,
       retry: available,
       events: true,
-      executorV1: available && env.EXECUTOR_V1_QUALIFIED === "true",
+      executorV1: available && executionQualified && env.EXECUTOR_V1_QUALIFIED === "true",
     },
   };
 }
 function requireAdapters(env) {
   const c = capabilities(env);
   if (!c.adaptersConfigured) throw unavailable(c.missingAdapters);
-  if (!c.executionQualified)
+  if (!c.executionEnabled)
     throw new DomainError(
       "EXECUTION_NOT_ENABLED",
       "Execution is disabled until configured adapters pass conformance checks",
@@ -170,10 +174,12 @@ async function callAdapter(env, kind, path, body, idempotencyKey) {
     headers,
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(12_000),
-    redirect: "error",
+    // Workers supports follow/manual. Reject redirects without forwarding the
+    // adapter credential; Node-only redirect:error fails in workerd.
+    redirect: "manual",
   });
   const response = await (service ? service.fetch(request) : fetch(request));
-  if (!response.ok) {
+  if (response.redirected || !response.ok) {
     await response.body?.cancel();
     throw new DomainError("ADAPTER_ERROR", `${kind} adapter returned HTTP ${response.status}`, 503);
   }
