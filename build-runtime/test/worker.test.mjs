@@ -1,8 +1,8 @@
-import test from "node:test";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
-import { spec, state, sourceReady } from "./fixtures.mjs";
+import test from "node:test";
 import { claimEffect } from "../src/core.mjs";
+import { sourceReady, spec, state } from "./fixtures.mjs";
 
 // HTTP/adapter contract harness, not a simulation of Cloudflare persistence or a Bazel runner.
 const workersShim =
