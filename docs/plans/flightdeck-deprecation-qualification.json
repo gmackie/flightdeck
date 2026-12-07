@@ -1765,5 +1765,27 @@
     "isolation": "Use separate disposable targets for live comparisons; never run competing mutators against the same production resources.",
     "changes": "Changing the oracle or accepting new expected results is a separately reviewed compatibility change; preserve unexplained disagreements in a failure corpus.",
     "limits": "Agreement can preserve shared defects and proves only tested supported semantics. Intentional divergence requires independent justification and an explicit compatibility decision."
+  },
+  "nativeImplementation": {
+    "date": "2026-12-07",
+    "pullRequest": 77,
+    "url": "https://github.com/gmackie/flightdeck/pull/77",
+    "source": "engine/",
+    "architecture": "docs/plans/2026-12-07-flightdeck-native-engine-implementation.md",
+    "scope": "Local single-host native stable-core engine with builtin terraform_data; external providers and production account execution denied.",
+    "implemented": [
+      "pinned_source_assembly_and_provenance",
+      "native_hcl_plan_and_saved_plan_apply",
+      "builtin_state_lifecycle",
+      "exact_plan_clearance_and_state_generation",
+      "authenticated_local_artifacts",
+      "durable_checkpoint_recovery",
+      "shared_cli_http_mcp_authority",
+      "responsive_live_native_console"
+    ],
+    "upstreamCommit": "6658f545663281227105d6de888dacedc2010bd2",
+    "qualification": "unqualified",
+    "validationWorkflow": ".github/workflows/flightdeck-engine.yml",
+    "interpretation": "This additive implementation record does not supersede the historical pinned controller audit above, qualify any A/E gate, or turn test fixtures into customer-account evidence."
   }
 }

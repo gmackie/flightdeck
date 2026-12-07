@@ -1,0 +1,98 @@
+<!doctype html>
+<!-- Copyright (c) 2026 Flightdeck contributors; SPDX-License-Identifier: MPL-2.0 -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#14171b" />
+  <title>Flightdeck · Native engine</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to flight control</a>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Flightdeck home"><span class="brand-mark" aria-hidden="true">↗</span><span>flightdeck<span class="brand-subtitle">NATIVE ENGINE</span></span></a>
+    <div class="topbar-right"><span class="local-label">LOCAL WORKSPACE</span><span id="connection" class="connection" role="status"><span class="connection-dot"></span><span id="connection-text">Locked</span></span><button id="lock" class="button button-quiet" type="button" hidden>Lock console</button></div>
+  </header>
+  <main id="main" tabindex="-1">
+    <section id="auth-panel" class="auth-panel" aria-labelledby="auth-title">
+      <div class="eyebrow">YOUR ENGINE · YOUR WORKSPACE</div>
+      <h1 id="auth-title">Take the controls.</h1>
+      <p>Connect to the native engine with the console token printed by <code>flightdeck-engine serve</code>.</p>
+      <form id="auth-form"><label for="token">Console token</label><div class="auth-input"><input id="token" type="password" autocomplete="off" spellcheck="false" required /><button class="button button-primary" type="submit">Connect</button></div></form>
+      <p class="muted small">The token stays in this browser tab’s session. Configuration values, plan contents, and raw state are never rendered here.</p>
+      <p id="auth-error" class="form-error" role="alert"></p>
+    </section>
+    <div id="workspace" hidden>
+      <section class="page-heading">
+        <div><div class="eyebrow">OPERATIONS / NATIVE ENGINE</div><h1>Flight control<span class="title-dot">.</span></h1><p>Sealed plans. Explicit clearance. Observable execution.</p></div>
+        <button id="new-plan" class="button button-primary" type="button"><span aria-hidden="true">＋</span> Create plan</button>
+      </section>
+      <div id="notice" class="notice" role="alert" hidden></div>
+      <section class="operations-strip" aria-label="Workspace overview">
+        <div class="strip-item"><span class="strip-label">Awaiting clearance</span><strong id="count-clearance">—</strong><span class="strip-description">Review before execution</span></div>
+        <div class="strip-item"><span class="strip-label">Ready to execute</span><strong id="count-ready">—</strong><span class="strip-description">Clearance recorded</span></div>
+        <div class="strip-item"><span class="strip-label">Needs attention</span><strong id="count-attention">—</strong><span class="strip-description">Blocked or recovery hold</span></div>
+        <button id="state-toggle" class="strip-item strip-state" type="button" aria-expanded="false" aria-controls="state-panel"><span class="strip-label">State revision</span><strong id="state-serial">—</strong><span class="strip-description">Inspect workspace state <span aria-hidden="true">↗</span></span></button>
+      </section>
+      <section id="state-panel" class="state-panel" aria-labelledby="state-heading" hidden>
+        <div class="section-heading"><h2 id="state-heading">Workspace state</h2><button id="state-close" class="button button-quiet" type="button">Close</button></div>
+        <dl id="state-metadata" class="metadata"></dl>
+        <p class="muted small">This is metadata only. Resource values and provider-private state stay in the protected workspace.</p>
+        <form id="recovery-form" class="clearance-block" hidden>
+          <h3>Reconcile a local recovery checkpoint</h3>
+          <p class="muted small">Recovery preserves the native checkpoint and reconciles local state. It does not reverse cloud effects or roll back application data. A missing or invalid checkpoint keeps execution on hold.</p>
+          <label for="recovery-reason">Recovery review note</label>
+          <textarea id="recovery-reason" rows="2" required minlength="3" maxlength="2000" placeholder="Why should the engine reconcile this checkpoint?"></textarea>
+          <button id="recover-state" class="button button-secondary" type="submit">Reconcile checkpoint</button>
+        </form>
+      </section>
+      <div id="cockpit" class="cockpit">
+        <section class="plan-panel" aria-labelledby="plans-heading">
+          <div class="section-heading"><h2 id="plans-heading">Flight plans <span id="plan-count" class="count">0</span></h2><span class="small muted">Action first</span></div>
+          <div class="filter-row" role="group" aria-label="Filter plans"><button class="filter is-active" data-filter="all" type="button" aria-pressed="true">All plans</button><button class="filter" data-filter="action" type="button" aria-pressed="false">Needs action</button><button class="filter" data-filter="completed" type="button" aria-pressed="false">Completed</button></div>
+          <div id="plan-list" class="plan-list"><p class="empty">Loading flight plans…</p></div>
+        </section>
+        <section id="detail-panel" class="detail-panel" aria-label="Flight plan details">
+          <div id="detail-empty" class="detail-empty"><span class="empty-orbit" aria-hidden="true">↗</span><h2>Your next flight starts here.</h2><p>Create a native plan from a local configuration directory, then inspect the resource changes before granting clearance.</p><button id="empty-create" class="button button-secondary" type="button">Create a flight plan</button></div>
+          <div id="detail" hidden>
+            <button id="back-to-plans" class="button button-quiet back-button" type="button">← All flight plans</button>
+            <div class="detail-heading"><div><div id="detail-id" class="eyebrow monospace"></div><h2 id="detail-title" tabindex="-1"></h2><p id="detail-description" class="small muted"></p></div><span id="detail-status" class="badge"></span></div>
+            <div id="detail-alert" class="detail-alert" role="status" hidden></div>
+            <ol id="legs" class="legs" aria-label="Flight legs"></ol>
+            <div id="change-summary" class="change-summary" aria-label="Planned resource actions"></div>
+            <div class="detail-tabs" role="tablist" aria-label="Plan diagnostics"><button id="tab-changes" class="detail-tab is-active" role="tab" aria-selected="true" aria-controls="panel-changes" data-tab="changes" type="button">Resource changes</button><button id="tab-clearance" class="detail-tab" role="tab" aria-selected="false" aria-controls="panel-clearance" data-tab="clearance" type="button" tabindex="-1">Evidence & clearance</button><button id="tab-events" class="detail-tab" role="tab" aria-selected="false" aria-controls="panel-events" data-tab="events" type="button" tabindex="-1">Flight events <span id="event-count" class="count">0</span></button></div>
+            <section id="panel-changes" class="tab-panel" role="tabpanel" aria-labelledby="tab-changes"><div id="resource-changes"></div><p class="muted small safety-note">Actions come from the native resource graph. Resource values are omitted from this console.</p></section>
+            <section id="panel-clearance" class="tab-panel" role="tabpanel" aria-labelledby="tab-clearance" hidden>
+              <h3 class="subheading">Sealed execution inputs</h3><dl id="plan-metadata" class="metadata"></dl><div id="diagnostics"></div>
+              <div class="clearance-block"><div class="section-heading"><h3>Clearance</h3><span id="clearance-status" class="small muted"></span></div><p id="clearance-explanation" class="small muted"></p><form id="clearance-form"><label for="clearance-reason">Review note</label><textarea id="clearance-reason" rows="3" placeholder="Why is this exact plan ready to execute?" required minlength="3" maxlength="2000"></textarea><button id="grant-clearance" class="button button-secondary" type="submit">Grant clearance</button></form></div>
+            </section>
+            <section id="panel-events" class="tab-panel" role="tabpanel" aria-labelledby="tab-events" hidden><div class="event-heading"><h3 class="subheading">Execution timeline</h3><span id="event-freshness" class="small muted">No events observed</span></div><ol id="event-list" class="event-list"></ol></section>
+            <footer class="detail-footer"><span id="execution-hint" class="small muted"></span><button id="execute-plan" class="button button-primary" type="button" disabled>Execute sealed plan <span aria-hidden="true">↗</span></button></footer>
+          </div>
+        </section>
+      </div>
+      <footer class="workspace-footer"><span><span class="scope-dot"></span> <strong>Native local lifecycle</strong> · Built-in <code>terraform_data</code> resources</span><span id="engine-version">Engine connecting</span><p>Cloud providers, remote execution, and production rollout health gates are not qualified in this build. This console shows engine evidence; it does not simulate production monitoring.</p></footer>
+    </div>
+  </main>
+  <dialog id="create-dialog" class="dialog" aria-labelledby="create-title">
+    <form id="create-form">
+      <div class="dialog-heading"><div><div class="eyebrow">PREFLIGHT</div><h2 id="create-title">Create a flight plan</h2></div><button class="button button-quiet dialog-close" data-close="create-dialog" type="button" aria-label="Close create plan">✕</button></div>
+      <p class="muted">The engine reads a local configuration and seals the native plan for review.</p>
+      <label for="configuration-dir">Configuration directory</label><input id="configuration-dir" name="configuration_dir" placeholder="/absolute/path/to/configuration" autocomplete="off" spellcheck="false" required />
+      <label for="plan-mode">Plan mode</label><select id="plan-mode"><option value="normal">Normal · converge desired resources</option><option value="destroy">Destroy · remove managed resources</option><option value="refresh-only">Refresh only · reconcile observed state</option></select>
+      <label for="plan-variables">Input variables <span class="muted">optional JSON object</span></label><textarea id="plan-variables" rows="4" class="monospace" placeholder='{"environment": "preview"}' spellcheck="false"></textarea>
+      <p class="small muted">Sensitive input values are sent to the local engine, never added to the event feed or displayed in plan summaries. Closing this window does not cancel engine work already requested.</p><p id="create-error" class="form-error" role="alert"></p>
+      <div class="dialog-actions"><button class="button button-quiet" data-close="create-dialog" type="button">Cancel</button><button id="create-submit" class="button button-primary" type="submit">Build native plan</button></div>
+    </form>
+  </dialog>
+  <dialog id="execute-dialog" class="dialog" aria-labelledby="execute-title">
+    <div class="dialog-heading"><div><div class="eyebrow">CLEARED FOR EXECUTION</div><h2 id="execute-title">Execute this sealed plan?</h2></div><button class="button button-quiet dialog-close" data-close="execute-dialog" type="button" aria-label="Close execution confirmation">✕</button></div>
+    <p id="execute-description"></p><div id="execute-summary" class="change-summary"></div><p class="small muted">The engine rechecks plan integrity, clearance, and the current state before starting. This is a local resource operation; it does not deploy a cloud system.</p><p id="execute-error" class="form-error" role="alert"></p>
+    <div class="dialog-actions"><button class="button button-quiet" data-close="execute-dialog" type="button">Cancel</button><button id="execute-confirm" class="button button-primary" type="button">Execute sealed plan</button></div>
+  </dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>

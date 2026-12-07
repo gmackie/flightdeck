@@ -1,0 +1,5 @@
+.build/
+.build-reference/
+.cache/
+__pycache__/
+*.pyc

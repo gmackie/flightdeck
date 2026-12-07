@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/opentofu/opentofu.git",
+  "release": "v1.13.11",
+  "commit": "6658f545663281227105d6de888dacedc2010bd2",
+  "tree": "0d20cfa51bb740a0ef42b5958141011f5702bfb6",
+  "goVersion": "go1.27.4",
+  "module": "github.com/opentofu/opentofu",
+  "files": {
+    "go.mod": "13621d5678c783f891ac12c74de8d118e934ce845a7bb2ef5ce81f8ebcbd86ac",
+    "go.sum": "160625c0047c0bfae384883d898cba4f6cd544bc6a44f8d7d9fd5e47fe90e7f3",
+    "LICENSE": "142b957651baf401646dd7f3d855cb7c4f6f0921d645faa27e7cb540bc33cf4c"
+  },
+  "license": "MPL-2.0",
+  "nativeEntryPoint": "./cmd/flightdeck-engine",
+  "overlayRoots": ["cmd/flightdeck-engine", "flightdeck"],
+  "experimentalRuntime": false,
+  "automaticFallback": false
+}
