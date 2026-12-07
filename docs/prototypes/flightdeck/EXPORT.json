@@ -1,0 +1,784 @@
+{
+  "schemaVersion": 1,
+  "name": "Flightdeck deployment design reference",
+  "source": {
+    "siteUrl": "https://branchline-system-lab.comfygait128.chatgpt.site",
+    "publishedVersion": 10,
+    "commit": "91389fa9ddac3918131010810b64f47a38282df8",
+    "publishedAt": "2026-12-07T01:07:51.017752+00:00",
+    "hostedAccess": "owner-only; controlled by the existing hosting service"
+  },
+  "purpose": "Self-contained, runnable source and proposal snapshot, independent of the delivery backend.",
+  "backendReference": {
+    "pullRequest": "https://github.com/gmackie/flightdeck/pull/69",
+    "observedHead": "08e8c2d23377120e9fc04f940b1da3bf3d1c995a",
+    "relationship": "The draft backend has an earlier recovered prototype. This latest standalone reference preserves the published v10 design without merging or activating that backend."
+  },
+  "runtime": "Buildless HTML/CSS/JavaScript with browser-local simulated state and telemetry. No remote MCP server, provider credentials, production execution or live telemetry collector is included.",
+  "excluded": [
+    {
+      "path": ".openai/hosting.json",
+      "reason": "Existing Site project binding; cloning the reference must not target that private Site."
+    },
+    {
+      "path": ".git/",
+      "reason": "Source repository administration and history are not part of the static export."
+    }
+  ],
+  "exportAdjustments": [
+    "Updated entry-point, validation and integration documentation.",
+    "Corrected source Markdown diagram links and the renderer link normalization.",
+    "Made two architecture links relative for nested hosting.",
+    "Added an isolated CommonJS package boundary and dependency-free test runner."
+  ],
+  "fileCountExcludingManifest": 107,
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 29547,
+      "sha256": "7af9c4ad90c807d229b1e478a206243f9bc619784b4076e623d5f64d4fd38a19",
+      "publishedSourceSha256": "edd17bda9346d33fb0a982a7b950b1f44eadb2b366d8caf313d42c40958ac8c4",
+      "changedForExport": true
+    },
+    {
+      "path": "dist/app.js",
+      "bytes": 98402,
+      "sha256": "01b0d84e5e09537382f57f494b5f42764fb5a5b453535b710a6945be2713cd92",
+      "publishedSourceSha256": "01b0d84e5e09537382f57f494b5f42764fb5a5b453535b710a6945be2713cd92",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/01-platform.dot",
+      "bytes": 2628,
+      "sha256": "3c7ed763c01367cdbbdfc15b1b2ee1f1d16a6deadc44f95510f7425e6c631115",
+      "publishedSourceSha256": "3c7ed763c01367cdbbdfc15b1b2ee1f1d16a6deadc44f95510f7425e6c631115",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/01-platform.png",
+      "bytes": 290506,
+      "sha256": "36790bd16e65aba51628ccd076f91fc602ec42daa3123bf12f80d3ce51a653dd",
+      "publishedSourceSha256": "36790bd16e65aba51628ccd076f91fc602ec42daa3123bf12f80d3ce51a653dd",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/01-platform.svg",
+      "bytes": 14768,
+      "sha256": "c91bfbcc540dc086d6c0a89c62244ffd370f977dc0bf0ba9fe40f74849ea616c",
+      "publishedSourceSha256": "c91bfbcc540dc086d6c0a89c62244ffd370f977dc0bf0ba9fe40f74849ea616c",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/02-workers.dot",
+      "bytes": 2366,
+      "sha256": "62d840df0e682e733e3a06420a93ad22b521555913863310511deef6047c40f8",
+      "publishedSourceSha256": "62d840df0e682e733e3a06420a93ad22b521555913863310511deef6047c40f8",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/02-workers.png",
+      "bytes": 280185,
+      "sha256": "c15b6d159d951c52b78f5e74813ba4a5d101b7e26a741fe34728ec363df45839",
+      "publishedSourceSha256": "c15b6d159d951c52b78f5e74813ba4a5d101b7e26a741fe34728ec363df45839",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/02-workers.svg",
+      "bytes": 13782,
+      "sha256": "be07d430cf09a20c4cbe21e7d4cf23a1e1540ddf14cb6fddf17e634bb547a41b",
+      "publishedSourceSha256": "be07d430cf09a20c4cbe21e7d4cf23a1e1540ddf14cb6fddf17e634bb547a41b",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/03-candidate.dot",
+      "bytes": 2108,
+      "sha256": "c0a94159d56918aa45db21e602edde2963b42c3dd48ee7a0256f7750d5bbda41",
+      "publishedSourceSha256": "c0a94159d56918aa45db21e602edde2963b42c3dd48ee7a0256f7750d5bbda41",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/03-candidate.png",
+      "bytes": 239502,
+      "sha256": "c433aba3a1f4825caa50c1e5e7f37c5d840db3819cc0500df9ac4655b4503fc8",
+      "publishedSourceSha256": "c433aba3a1f4825caa50c1e5e7f37c5d840db3819cc0500df9ac4655b4503fc8",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/03-candidate.svg",
+      "bytes": 14210,
+      "sha256": "e3328defbb3dd6f841a4465692e7d96e82cd6a171f7b3648b0a637d09b1cd74b",
+      "publishedSourceSha256": "e3328defbb3dd6f841a4465692e7d96e82cd6a171f7b3648b0a637d09b1cd74b",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/04-booking.dot",
+      "bytes": 2089,
+      "sha256": "5f61eeb955edc54c956ebc6fe980a6cce0cff9ff4e57d522f1447c4621f7cac9",
+      "publishedSourceSha256": "5f61eeb955edc54c956ebc6fe980a6cce0cff9ff4e57d522f1447c4621f7cac9",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/04-booking.png",
+      "bytes": 264508,
+      "sha256": "816f58dfdf7aea3d4b70a45b235687fc75d7e6e8c80697cfcf98b42ffcf40b1c",
+      "publishedSourceSha256": "816f58dfdf7aea3d4b70a45b235687fc75d7e6e8c80697cfcf98b42ffcf40b1c",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/04-booking.svg",
+      "bytes": 12882,
+      "sha256": "0ccbf72e7e8517c1d3e92800a10651636583b43da9e272f163f4474ff74d87c2",
+      "publishedSourceSha256": "0ccbf72e7e8517c1d3e92800a10651636583b43da9e272f163f4474ff74d87c2",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/05-hiring.dot",
+      "bytes": 1972,
+      "sha256": "ea3e7887a28ec76388b7cd6b35761d2d6e39c5bcbf3e35f14f4d317704835ee7",
+      "publishedSourceSha256": "ea3e7887a28ec76388b7cd6b35761d2d6e39c5bcbf3e35f14f4d317704835ee7",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/05-hiring.png",
+      "bytes": 254216,
+      "sha256": "9a11b3f25083c3b0c8bca8a4250993346200a9835abe4e78830861aeb8e07c5a",
+      "publishedSourceSha256": "9a11b3f25083c3b0c8bca8a4250993346200a9835abe4e78830861aeb8e07c5a",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/05-hiring.svg",
+      "bytes": 13564,
+      "sha256": "18e34185bb39c4ce309ba44c9daf0aee6173d8242860034887a543e8cfc8a72d",
+      "publishedSourceSha256": "18e34185bb39c4ce309ba44c9daf0aee6173d8242860034887a543e8cfc8a72d",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/06-effect.dot",
+      "bytes": 2144,
+      "sha256": "c96f73e3d01d9a8070e2da9d3f87f0c7ff727d0e98b90f51fbbaf0cfae4c6d3e",
+      "publishedSourceSha256": "c96f73e3d01d9a8070e2da9d3f87f0c7ff727d0e98b90f51fbbaf0cfae4c6d3e",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/06-effect.png",
+      "bytes": 264544,
+      "sha256": "3e5b46418e424d46093c493d5ee3ecd5a8ac246275be4cc47704da9fc70784a1",
+      "publishedSourceSha256": "3e5b46418e424d46093c493d5ee3ecd5a8ac246275be4cc47704da9fc70784a1",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/06-effect.svg",
+      "bytes": 11784,
+      "sha256": "1e4360db9982ccb098129b7ffad6eaab6afe11afba2d5ba9b58a487b9e47cf26",
+      "publishedSourceSha256": "1e4360db9982ccb098129b7ffad6eaab6afe11afba2d5ba9b58a487b9e47cf26",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/07-interviews.dot",
+      "bytes": 2027,
+      "sha256": "9f138917ae880f16528ee9b7e83e4daf29f75c10b2290616a6a4d2f52d918dfc",
+      "publishedSourceSha256": "9f138917ae880f16528ee9b7e83e4daf29f75c10b2290616a6a4d2f52d918dfc",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/07-interviews.png",
+      "bytes": 261228,
+      "sha256": "10b1cb61e69ee64cd4ee658e85f30ccee53310e2dee1f05e28fe412d241d28c0",
+      "publishedSourceSha256": "10b1cb61e69ee64cd4ee658e85f30ccee53310e2dee1f05e28fe412d241d28c0",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/07-interviews.svg",
+      "bytes": 13171,
+      "sha256": "1388c3daa220cadcda07bb530c118d8b6b0d8864782ee957522be86bf39dac21",
+      "publishedSourceSha256": "1388c3daa220cadcda07bb530c118d8b6b0d8864782ee957522be86bf39dac21",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/08-events.dot",
+      "bytes": 2004,
+      "sha256": "37b23ae71b65651cf17b295006687559f37c5c634b18a9c94e55c1bf9c8b8460",
+      "publishedSourceSha256": "37b23ae71b65651cf17b295006687559f37c5c634b18a9c94e55c1bf9c8b8460",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/08-events.png",
+      "bytes": 243112,
+      "sha256": "8b9e7e0b09d78e37e49a49663567bfd6c9700365e4ea789385b62b20adb775e5",
+      "publishedSourceSha256": "8b9e7e0b09d78e37e49a49663567bfd6c9700365e4ea789385b62b20adb775e5",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/08-events.svg",
+      "bytes": 13244,
+      "sha256": "20526a48da7315913e6f96247a192e8401dbd795527bd56c123c655c85f0ad1b",
+      "publishedSourceSha256": "20526a48da7315913e6f96247a192e8401dbd795527bd56c123c655c85f0ad1b",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/09-delivery.dot",
+      "bytes": 2729,
+      "sha256": "b5ebdc343516115e35997d8102a713f4af8b8c2a4a38df7ed6a8654af489e04b",
+      "publishedSourceSha256": "b5ebdc343516115e35997d8102a713f4af8b8c2a4a38df7ed6a8654af489e04b",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/09-delivery.png",
+      "bytes": 396211,
+      "sha256": "fbf05b31b6ead5139054ba69c5bf4b1ee7f258ada3aea4e919b28aa78425eb00",
+      "publishedSourceSha256": "fbf05b31b6ead5139054ba69c5bf4b1ee7f258ada3aea4e919b28aa78425eb00",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/09-delivery.svg",
+      "bytes": 16573,
+      "sha256": "289b7b6c38ebe687903910be7403253ddb228050d2953337a14800f791d7abd8",
+      "publishedSourceSha256": "289b7b6c38ebe687903910be7403253ddb228050d2953337a14800f791d7abd8",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/10-adapters.dot",
+      "bytes": 3242,
+      "sha256": "79e4829281a268527bc660064e250d3fbbcde167737c48e1118fd2c10820ea8d",
+      "publishedSourceSha256": "79e4829281a268527bc660064e250d3fbbcde167737c48e1118fd2c10820ea8d",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/10-adapters.png",
+      "bytes": 432979,
+      "sha256": "c52e10f777370e0d96020cc936685a6d917f1b6146d9736683f28882312c04fa",
+      "publishedSourceSha256": "c52e10f777370e0d96020cc936685a6d917f1b6146d9736683f28882312c04fa",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/10-adapters.svg",
+      "bytes": 18924,
+      "sha256": "c1a228a9b7917d621b0b7b01958ff9ef44be808ba78060f47d604d29cc5d81c6",
+      "publishedSourceSha256": "c1a228a9b7917d621b0b7b01958ff9ef44be808ba78060f47d604d29cc5d81c6",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/11-flight-plan.dot",
+      "bytes": 2483,
+      "sha256": "2143ab2039393f1abc563323501c5d02800448e72f7446f5f945cb0832261c8c",
+      "publishedSourceSha256": "2143ab2039393f1abc563323501c5d02800448e72f7446f5f945cb0832261c8c",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/11-flight-plan.png",
+      "bytes": 307779,
+      "sha256": "5a77301780969640398d21a35a7e6835920357e28cc82113e829d44773419824",
+      "publishedSourceSha256": "5a77301780969640398d21a35a7e6835920357e28cc82113e829d44773419824",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/11-flight-plan.svg",
+      "bytes": 13860,
+      "sha256": "33acb4f31117aaae4857ef50bb75cb212748cfb3646443b5b7fc850a0a5329fb",
+      "publishedSourceSha256": "33acb4f31117aaae4857ef50bb75cb212748cfb3646443b5b7fc850a0a5329fb",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/12-clearance.dot",
+      "bytes": 2517,
+      "sha256": "06e3af66312a598fd06d2de133a02b6ddd3a837428f65827335940dfac2884fd",
+      "publishedSourceSha256": "06e3af66312a598fd06d2de133a02b6ddd3a837428f65827335940dfac2884fd",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/12-clearance.png",
+      "bytes": 288005,
+      "sha256": "c7b4e88ec21aee352f74be765e7edd6f22ea676ffcfbb24cb4e39b45b5fd8340",
+      "publishedSourceSha256": "c7b4e88ec21aee352f74be765e7edd6f22ea676ffcfbb24cb4e39b45b5fd8340",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/12-clearance.svg",
+      "bytes": 13751,
+      "sha256": "c4df2d970d66ef9f3fcef84431e5a9509d467f23ce2559f441339446abb7a654",
+      "publishedSourceSha256": "c4df2d970d66ef9f3fcef84431e5a9509d467f23ce2559f441339446abb7a654",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/13-regional-recovery.dot",
+      "bytes": 2667,
+      "sha256": "2ff97983d856c9b17095c021680d9d2c726b501ec0d44774f7f7840fa179a74c",
+      "publishedSourceSha256": "2ff97983d856c9b17095c021680d9d2c726b501ec0d44774f7f7840fa179a74c",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/13-regional-recovery.png",
+      "bytes": 291129,
+      "sha256": "3530df1fd43c5d7ca371ecd7ffed57ca064a20d0e8248959847905a8839b2170",
+      "publishedSourceSha256": "3530df1fd43c5d7ca371ecd7ffed57ca064a20d0e8248959847905a8839b2170",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/13-regional-recovery.svg",
+      "bytes": 14853,
+      "sha256": "4f6c6b54a341bcc22917bc9e7b9e2faf142d78a76c96bac7070fd35a622d5523",
+      "publishedSourceSha256": "4f6c6b54a341bcc22917bc9e7b9e2faf142d78a76c96bac7070fd35a622d5523",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/flightdeck-flight-plans.md",
+      "bytes": 36305,
+      "sha256": "18ae1d1bc0a86191a6c7d27c2fbbb467c22d7762fd117e3d4a161ba1d86f16a4",
+      "publishedSourceSha256": "18ae1d1bc0a86191a6c7d27c2fbbb467c22d7762fd117e3d4a161ba1d86f16a4",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/hiring-platform-diagrams.zip",
+      "bytes": 3764361,
+      "sha256": "ae7fe4dd6dd7444272d5a724ef80e6feb480d095e55f8f1b28fe3762efd3ca30",
+      "publishedSourceSha256": "ae7fe4dd6dd7444272d5a724ef80e6feb480d095e55f8f1b28fe3762efd3ca30",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/hiring-platform-proposal.md",
+      "bytes": 74265,
+      "sha256": "7e7811442f5276830bc9a2d9ff42cf3a64dfc66d5d8c2da88f67a1a5171eb726",
+      "publishedSourceSha256": "7e7811442f5276830bc9a2d9ff42cf3a64dfc66d5d8c2da88f67a1a5171eb726",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture/manifest.json",
+      "bytes": 10620,
+      "sha256": "a77e10e0be9480dcdc9822f033c709c0f93701bb0866a44254beb352bae64163",
+      "publishedSourceSha256": "a77e10e0be9480dcdc9822f033c709c0f93701bb0866a44254beb352bae64163",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/architecture.html",
+      "bytes": 792,
+      "sha256": "67d86c91c8d9b10461a8416c9abf1f476465c6efc033f76c8f705d0e8c250f04",
+      "publishedSourceSha256": "67d86c91c8d9b10461a8416c9abf1f476465c6efc033f76c8f705d0e8c250f04",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/artifact-fixtures.js",
+      "bytes": 87208,
+      "sha256": "25abaa7d759c0ec11d2381c6cebbf3b827b481be6ce73257928bed50d927aedc",
+      "publishedSourceSha256": "25abaa7d759c0ec11d2381c6cebbf3b827b481be6ce73257928bed50d927aedc",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/branchline-provider.js",
+      "bytes": 8158,
+      "sha256": "0707713b2d137b7c29db65b07fbd30aada0dceecc8406b9376bc6ec5b27fffc9",
+      "publishedSourceSha256": "0707713b2d137b7c29db65b07fbd30aada0dceecc8406b9376bc6ec5b27fffc9",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/branchline.svg",
+      "bytes": 260,
+      "sha256": "282766e5e226c88bde342ed87c5668debfbd26d361732a18729c147dfa71b283",
+      "publishedSourceSha256": "282766e5e226c88bde342ed87c5668debfbd26d361732a18729c147dfa71b283",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/build-store.js",
+      "bytes": 42128,
+      "sha256": "102b4ea166cd17788e5a33148c0e611718a3426737e54210e5b30cc91250407a",
+      "publishedSourceSha256": "102b4ea166cd17788e5a33148c0e611718a3426737e54210e5b30cc91250407a",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/build-ui.css",
+      "bytes": 35061,
+      "sha256": "e8ea66a95617463dee6321714ac2a6da00960604e7e3c721c9108a974270c23a",
+      "publishedSourceSha256": "e8ea66a95617463dee6321714ac2a6da00960604e7e3c721c9108a974270c23a",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/build-ui.js",
+      "bytes": 49452,
+      "sha256": "85f27682cef4cb108fcfc99c0eecb0f9d89ff342c7a360a0fae9e0b9f68a3626",
+      "publishedSourceSha256": "85f27682cef4cb108fcfc99c0eecb0f9d89ff342c7a360a0fae9e0b9f68a3626",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/delivery-store.js",
+      "bytes": 32990,
+      "sha256": "e3af99e5948aec5703a9966f7e85bcfe26471d210f408b4fb3889739f5642e3b",
+      "publishedSourceSha256": "e3af99e5948aec5703a9966f7e85bcfe26471d210f408b4fb3889739f5642e3b",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/delivery-ui.css",
+      "bytes": 40024,
+      "sha256": "1e38a698b088472ae2d57963756d0c811553170cd2e190b5e945ad2ce04e056c",
+      "publishedSourceSha256": "1e38a698b088472ae2d57963756d0c811553170cd2e190b5e945ad2ce04e056c",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/delivery-ui.js",
+      "bytes": 48846,
+      "sha256": "9e0481ea6410dddfb481fb52d9092d3f0b4b87369c27827e60d4f259218818c4",
+      "publishedSourceSha256": "9e0481ea6410dddfb481fb52d9092d3f0b4b87369c27827e60d4f259218818c4",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/extras.js",
+      "bytes": 17746,
+      "sha256": "eb44115c13507ba9f927253e36e2a6b7d19264758579dc8ebbc9bc344aea2329",
+      "publishedSourceSha256": "eb44115c13507ba9f927253e36e2a6b7d19264758579dc8ebbc9bc344aea2329",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/flight-diagnostics.css",
+      "bytes": 32095,
+      "sha256": "0ec07f918c0c7a91d7344bc593f14149e93e7cffc8a93cd5a8b51cb74cd41456",
+      "publishedSourceSha256": "0ec07f918c0c7a91d7344bc593f14149e93e7cffc8a93cd5a8b51cb74cd41456",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/flight-diagnostics.js",
+      "bytes": 32689,
+      "sha256": "76033ea2d7b2856b6003467663499b73218bbbfe3c0f5928f96d93fd0e41158a",
+      "publishedSourceSha256": "76033ea2d7b2856b6003467663499b73218bbbfe3c0f5928f96d93fd0e41158a",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/flight-health-monitor.js",
+      "bytes": 7418,
+      "sha256": "41c3a4989ad54dcb59ee2638336cdc3f31bdbf194f4f94a636233448a153955c",
+      "publishedSourceSha256": "41c3a4989ad54dcb59ee2638336cdc3f31bdbf194f4f94a636233448a153955c",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/flight-plan-store.js",
+      "bytes": 43516,
+      "sha256": "6992ae161d2ec5bffe890a15d72d3e56cfa2abbf4b96a0e124feb940cdcce8d1",
+      "publishedSourceSha256": "6992ae161d2ec5bffe890a15d72d3e56cfa2abbf4b96a0e124feb940cdcce8d1",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/flight-plan-ui.css",
+      "bytes": 64896,
+      "sha256": "42a3b4c9ea6d2ca733c8a4bd67b299ff3a9dc039766dc2545e96e0eabed96f1b",
+      "publishedSourceSha256": "42a3b4c9ea6d2ca733c8a4bd67b299ff3a9dc039766dc2545e96e0eabed96f1b",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/flight-plan-ui.js",
+      "bytes": 66948,
+      "sha256": "3a68a7ea234d32e50c8b606d6d5324acde9c1924814010137f3564cb407dae3f",
+      "publishedSourceSha256": "3f04efc23a4b1bd12299f5ea6e393f6fb5d5b3789f103a8063431ce3460748c1",
+      "changedForExport": true
+    },
+    {
+      "path": "dist/flightdeck-integrations.js",
+      "bytes": 9553,
+      "sha256": "49a3328f84617c073201812962573870abe3af5e04f3a4ca84deabd09ad936de",
+      "publishedSourceSha256": "49a3328f84617c073201812962573870abe3af5e04f3a4ca84deabd09ad936de",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/flightdeck.svg",
+      "bytes": 340,
+      "sha256": "3c6ca2c684a6074aa431565a9055d839ec59e95034a7ff4d20498c7bb9e4405e",
+      "publishedSourceSha256": "3c6ca2c684a6074aa431565a9055d839ec59e95034a7ff4d20498c7bb9e4405e",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/index.html",
+      "bytes": 2709,
+      "sha256": "bb3b13e29e947af3583c554f1e576470c9a50c75a75f02832b95cf3e32637df8",
+      "publishedSourceSha256": "bb3b13e29e947af3583c554f1e576470c9a50c75a75f02832b95cf3e32637df8",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/live-simulation.js",
+      "bytes": 38724,
+      "sha256": "4e1c7f966c1f727382bdee69424a3c5cd190c754c17bc5c03dbe593234490d85",
+      "publishedSourceSha256": "4e1c7f966c1f727382bdee69424a3c5cd190c754c17bc5c03dbe593234490d85",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/live.css",
+      "bytes": 45963,
+      "sha256": "5414bf87fecc4851fd1e70dbe1995f0106ba82b860744883b6863a5ac156eb30",
+      "publishedSourceSha256": "5414bf87fecc4851fd1e70dbe1995f0106ba82b860744883b6863a5ac156eb30",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/live.js",
+      "bytes": 63518,
+      "sha256": "05b60e7319dab29f01210cafc55351b4aa067ee46ec295089d60002a707a05e4",
+      "publishedSourceSha256": "05b60e7319dab29f01210cafc55351b4aa067ee46ec295089d60002a707a05e4",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/manifest.webmanifest",
+      "bytes": 250,
+      "sha256": "8d18c2037354e88c55ebaf83d88bd9439c6bea0bb6e72504feca2e4f76cc06be",
+      "publishedSourceSha256": "8d18c2037354e88c55ebaf83d88bd9439c6bea0bb6e72504feca2e4f76cc06be",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/operations-dashboard.css",
+      "bytes": 27610,
+      "sha256": "25f612f08e72dd5623bad58614b08d61b3e8583961a20dd19eff8ea6fcf93631",
+      "publishedSourceSha256": "25f612f08e72dd5623bad58614b08d61b3e8583961a20dd19eff8ea6fcf93631",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/operations-dashboard.js",
+      "bytes": 32412,
+      "sha256": "4545cd463857f4815d2719c0956825af0647c96a45864f30bc4b8a1b91ffb67d",
+      "publishedSourceSha256": "4545cd463857f4815d2719c0956825af0647c96a45864f30bc4b8a1b91ffb67d",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/operations-shell.css",
+      "bytes": 2821,
+      "sha256": "7b3d80ddf520560c45c1b42c40de66f8a8ee1099dbb4c885e90ec08214163b37",
+      "publishedSourceSha256": "7b3d80ddf520560c45c1b42c40de66f8a8ee1099dbb4c885e90ec08214163b37",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/operations-shell.js",
+      "bytes": 7241,
+      "sha256": "c631ec69158499f671802494e8031fa4dfe08d6f1313640952adca4f84db5c57",
+      "publishedSourceSha256": "c631ec69158499f671802494e8031fa4dfe08d6f1313640952adca4f84db5c57",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/platform-model.mjs",
+      "bytes": 6708,
+      "sha256": "334b8a63d3e1f67189aad4d257b9b7dfe12790c4cb43fbbd29e0fbe269ce0aa7",
+      "publishedSourceSha256": "334b8a63d3e1f67189aad4d257b9b7dfe12790c4cb43fbbd29e0fbe269ce0aa7",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/platform-ui.css",
+      "bytes": 18384,
+      "sha256": "3e90d6b626180901680ab3a05ec14f9f0c0ac269943e28b9a5c95cc4d6982912",
+      "publishedSourceSha256": "3e90d6b626180901680ab3a05ec14f9f0c0ac269943e28b9a5c95cc4d6982912",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/platform-ui.mjs",
+      "bytes": 24454,
+      "sha256": "b08779850c8cdd92cb8d61c43b71f8b52e0ae84e95e3f196673d27bc01fb9f30",
+      "publishedSourceSha256": "b08779850c8cdd92cb8d61c43b71f8b52e0ae84e95e3f196673d27bc01fb9f30",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/preview-store.js",
+      "bytes": 41762,
+      "sha256": "de914ad80bceaed24082e3ab14e91a1b0c128a4ba3de82ba73d05d97e145e038",
+      "publishedSourceSha256": "de914ad80bceaed24082e3ab14e91a1b0c128a4ba3de82ba73d05d97e145e038",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/release-app.css",
+      "bytes": 39069,
+      "sha256": "8b2f4d327d63cad6a8a5b71fff6853aa01e1c2397f854aa2047e4183b380d455",
+      "publishedSourceSha256": "8b2f4d327d63cad6a8a5b71fff6853aa01e1c2397f854aa2047e4183b380d455",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/release-app.js",
+      "bytes": 59210,
+      "sha256": "16cac4b462d280e079b17a9aeadda1e3d88f8dcfb1a29cedee1279dbfd1846d8",
+      "publishedSourceSha256": "16cac4b462d280e079b17a9aeadda1e3d88f8dcfb1a29cedee1279dbfd1846d8",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/release-icons.js",
+      "bytes": 3897,
+      "sha256": "376d9e6866c4956ede04b376bcb5b046fc73f2038499e7a432fb0301285da9b9",
+      "publishedSourceSha256": "376d9e6866c4956ede04b376bcb5b046fc73f2038499e7a432fb0301285da9b9",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/release-store.js",
+      "bytes": 26136,
+      "sha256": "efd60c019fecaf6cae2c171e4fbfe0a84d457a2cb3ed5f84dc29fe6eeeab46e2",
+      "publishedSourceSha256": "efd60c019fecaf6cae2c171e4fbfe0a84d457a2cb3ed5f84dc29fe6eeeab46e2",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/styles.css",
+      "bytes": 43839,
+      "sha256": "edb12026a2312b8b78a3a0e782456e47b0d9fc6a04910c4eb3feae73946a8bc4",
+      "publishedSourceSha256": "edb12026a2312b8b78a3a0e782456e47b0d9fc6a04910c4eb3feae73946a8bc4",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/system.html",
+      "bytes": 837,
+      "sha256": "80583e23b5dd741846b9c29aaa7c79d2125e08bb47ef839ebd4feb5c1ee5d278",
+      "publishedSourceSha256": "80583e23b5dd741846b9c29aaa7c79d2125e08bb47ef839ebd4feb5c1ee5d278",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/workbench.html",
+      "bytes": 1604,
+      "sha256": "1099d3f2583a218c72dd52dd53da7dda3cff2cfba508288b713b6ee81d3f89e7",
+      "publishedSourceSha256": "1099d3f2583a218c72dd52dd53da7dda3cff2cfba508288b713b6ee81d3f89e7",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/workspace-catalog.js",
+      "bytes": 18547,
+      "sha256": "6f2b003d57ee7a09f78c148327743c0931321d1f431bc2d0949d062fe64e06ec",
+      "publishedSourceSha256": "6f2b003d57ee7a09f78c148327743c0931321d1f431bc2d0949d062fe64e06ec",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/workspace-ui.css",
+      "bytes": 32449,
+      "sha256": "c66ea53fdf43525b83356117b72e4f44046786ab23f200f710d104253e190448",
+      "publishedSourceSha256": "c66ea53fdf43525b83356117b72e4f44046786ab23f200f710d104253e190448",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/workspace-ui.js",
+      "bytes": 71935,
+      "sha256": "3a8aae392d6a7a6fdd3d7f67fc06c8939d771fa09f5f209f86defef71ead0caa",
+      "publishedSourceSha256": "3a8aae392d6a7a6fdd3d7f67fc06c8939d771fa09f5f209f86defef71ead0caa",
+      "changedForExport": false
+    },
+    {
+      "path": "docs/builds-delivery-contract.md",
+      "bytes": 12070,
+      "sha256": "3267d0876c9af3fa34a39d520e0e174c59b7d2d9e78db47dec43b5c5c925684d",
+      "publishedSourceSha256": "c2c2789b7962e958f82c92a521897377370569a5b365a4f3ad5bc76fe3d24658",
+      "changedForExport": true
+    },
+    {
+      "path": "docs/flightdeck-flight-plans.md",
+      "bytes": 36362,
+      "sha256": "3ea62ab3baaf1d20dbba04e31e644c669a3cd5667a538ce1e1c7bba277b0a3f5",
+      "publishedSourceSha256": "18ae1d1bc0a86191a6c7d27c2fbbb467c22d7762fd117e3d4a161ba1d86f16a4",
+      "changedForExport": true
+    },
+    {
+      "path": "docs/operations-dashboard.md",
+      "bytes": 9268,
+      "sha256": "9a2b1211655193d8370db3c04637a50be0448d3feb1ccceb9f35811c9e0dc8f2",
+      "publishedSourceSha256": "8fbaa2edc7ebce3cb0e0bf54a75a88dc6ee53c733a74472f0c542a7b134dbd8f",
+      "changedForExport": true
+    },
+    {
+      "path": "package.json",
+      "bytes": 141,
+      "sha256": "cce1f2bc33c0adb87478a210817e1be72b6568890475d7169cc8bc7ca8d2ea25",
+      "addedForExport": true
+    },
+    {
+      "path": "scripts/render-architecture.py",
+      "bytes": 36719,
+      "sha256": "39a649f30d637e1e8fa116a0e8b5d494b64fa5d12974ebcff5a89a1a3d2c9aa5",
+      "publishedSourceSha256": "279cb06c051e552451ae35f08d85f7658de61607e20fd0f9d1844f2f3f027de7",
+      "changedForExport": true
+    },
+    {
+      "path": "scripts/test.mjs",
+      "bytes": 812,
+      "sha256": "9967794bf4aa66654bb7b342ff8329fb53eeae8f6a5b07ee81cd9d5b215af19c",
+      "addedForExport": true
+    },
+    {
+      "path": "tests/build-handoff.cjs",
+      "bytes": 16262,
+      "sha256": "2772adbb400d738392a8d4cc3a32322e884a477f4f378073c6b25b3a4118649a",
+      "publishedSourceSha256": "2772adbb400d738392a8d4cc3a32322e884a477f4f378073c6b25b3a4118649a",
+      "changedForExport": false
+    },
+    {
+      "path": "tests/build-store.cjs",
+      "bytes": 20025,
+      "sha256": "07fdfb780c6c3ae9fabf2e417f84d759186e63da9dd648748ed1e306c8060461",
+      "publishedSourceSha256": "07fdfb780c6c3ae9fabf2e417f84d759186e63da9dd648748ed1e306c8060461",
+      "changedForExport": false
+    },
+    {
+      "path": "tests/delivery-store.cjs",
+      "bytes": 11829,
+      "sha256": "9b3c6a5ff0f34aac20b8127cf489b5eec52787ea31207e296c0c240570f00f0e",
+      "publishedSourceSha256": "9b3c6a5ff0f34aac20b8127cf489b5eec52787ea31207e296c0c240570f00f0e",
+      "changedForExport": false
+    },
+    {
+      "path": "tests/flight-health-monitor.cjs",
+      "bytes": 9667,
+      "sha256": "aadc5eac9f297119d852e22ec509bad6c762ec34e1afbd07cd75fa978c48dfb6",
+      "publishedSourceSha256": "aadc5eac9f297119d852e22ec509bad6c762ec34e1afbd07cd75fa978c48dfb6",
+      "changedForExport": false
+    },
+    {
+      "path": "tests/flight-plan-store.cjs",
+      "bytes": 15684,
+      "sha256": "11f7b1c1b2b193b06a2224891666a1ced7accfea4b5e859ed23995932f9680ed",
+      "publishedSourceSha256": "11f7b1c1b2b193b06a2224891666a1ced7accfea4b5e859ed23995932f9680ed",
+      "changedForExport": false
+    },
+    {
+      "path": "tests/flightdeck-integrations.cjs",
+      "bytes": 3848,
+      "sha256": "10f94c3f512a08839234a094a8681ce9b1e738b7623829724e340fcc97dc464c",
+      "publishedSourceSha256": "10f94c3f512a08839234a094a8681ce9b1e738b7623829724e340fcc97dc464c",
+      "changedForExport": false
+    },
+    {
+      "path": "tests/live-simulation.cjs",
+      "bytes": 8065,
+      "sha256": "be9f2fc38f856fcbc73c329360edf684441a1a5b76e2f0310be2dbfceeb11968",
+      "publishedSourceSha256": "be9f2fc38f856fcbc73c329360edf684441a1a5b76e2f0310be2dbfceeb11968",
+      "changedForExport": false
+    },
+    {
+      "path": "tests/operations-dashboard.cjs",
+      "bytes": 7842,
+      "sha256": "75a951ab8878d4dabba81063afbd39c07aa610e4426daece7d1c9beb5c790228",
+      "publishedSourceSha256": "75a951ab8878d4dabba81063afbd39c07aa610e4426daece7d1c9beb5c790228",
+      "changedForExport": false
+    },
+    {
+      "path": "tests/operations-routing.cjs",
+      "bytes": 4840,
+      "sha256": "c613c4609fb0f1002b81531552f6d472c9b258692a1487079679490f5823df31",
+      "publishedSourceSha256": "c613c4609fb0f1002b81531552f6d472c9b258692a1487079679490f5823df31",
+      "changedForExport": false
+    },
+    {
+      "path": "tests/platform-model.mjs",
+      "bytes": 1742,
+      "sha256": "d528394694c266438ed602f9a39ea15350de4d61e2348836d9513b895a16003f",
+      "publishedSourceSha256": "d528394694c266438ed602f9a39ea15350de4d61e2348836d9513b895a16003f",
+      "changedForExport": false
+    },
+    {
+      "path": "tests/preview-store.cjs",
+      "bytes": 14765,
+      "sha256": "64c78b0bca721fb15dcbf63b6364440baf47a8ac02ca26a7ebbb9ba9e1f424a0",
+      "publishedSourceSha256": "64c78b0bca721fb15dcbf63b6364440baf47a8ac02ca26a7ebbb9ba9e1f424a0",
+      "changedForExport": false
+    },
+    {
+      "path": "tests/provider-projection.cjs",
+      "bytes": 5700,
+      "sha256": "9ed69105ac8a3bbd6146ba64a2a38dee6e65d51e1d464444da737e74f5e24b44",
+      "publishedSourceSha256": "9ed69105ac8a3bbd6146ba64a2a38dee6e65d51e1d464444da737e74f5e24b44",
+      "changedForExport": false
+    },
+    {
+      "path": "tests/release-store.cjs",
+      "bytes": 7908,
+      "sha256": "8deb6c5b73af277760fcb1b8ec260e1802c5bc7918c2ba2c1302f67cc7900fdc",
+      "publishedSourceSha256": "8deb6c5b73af277760fcb1b8ec260e1802c5bc7918c2ba2c1302f67cc7900fdc",
+      "changedForExport": false
+    },
+    {
+      "path": "tests/workspace-catalog.cjs",
+      "bytes": 3383,
+      "sha256": "92f253ef8a78cde08e4ea90e982d77ca6482f5fd9ee50ea5d13516bcb72f6017",
+      "publishedSourceSha256": "92f253ef8a78cde08e4ea90e982d77ca6482f5fd9ee50ea5d13516bcb72f6017",
+      "changedForExport": false
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+digraph architecture {
+      graph [rankdir=TB, bgcolor="#0e1922", pad="0.45", nodesep="0.38", ranksep="0.65", splines=polyline, fontname="DejaVu Sans", fontsize=18, fontcolor="#edf5f8", labelloc=t, labeljust=l];
+      node [shape=box, style="rounded,filled", fillcolor="#182a36", color="#3a5363", fontcolor="#eaf2f7", fontname="DejaVu Sans", fontsize=11, margin="0.17,0.12", penwidth=1.2];
+      edge [color="#668296", fontcolor="#adc0ce", fontname="DejaVu Sans", fontsize=9, arrowsize=0.65, penwidth=1.2];
+    
+label="13  /  Regional rollout and recovery\nA region restores its own checkpoint · publication waits for every required target";
+
+  release [label="Qualified release manifest
+One artifact set + compatibility contract
+Staging evidence + production clearance",fillcolor="#213951",color="#739bd1"];
+  subgraph cluster_eu {
+    label="EU TARGET"; fontsize=10; fontcolor="#89a3b5"; color="#29404f"; style=rounded;
+    eu [label="Prod-EU leg
+Baseline EU-r41 → candidate r42
+Observe actual traffic + data health"];
+    eucheck [label="EU qualification receipt
+Canary / soak / journeys / metrics
+Complete windows + eligible evidence",fillcolor="#193c34",color="#68bd9e"];
+    eu -> eucheck;
+  }
+  subgraph cluster_na {
+    label="NA TARGET"; fontsize=10; fontcolor="#89a3b5"; color="#29404f"; style=rounded;
+    na [label="Prod-NA leg
+Baseline NA-r40 → candidate r42
+Separate checkpoint + cohort"];
+    nahealth [label="NA guardrail result
+Pass / fail / inconclusive / error
+Known breach blocks promotion"];
+    na -> nahealth;
+  }
+  recover [label="Explicit NA recovery
+Revert traffic to NA-r40
+Reconcile data and external effects",fillcolor="#442c2f",color="#d88f90"];
+  verify [label="Recovery observation
+Actual stable traffic + compatible state
+Journeys / backlog / remaining effects",fillcolor="#352c21",color="#bfa16e"];
+  publish [label="Publish leg + clearance
+Requires all original release targets
+Reconcile registry outcomes first"];
+  hold [label="Release held / rolled back
+Original failure retained
+EU-r42 stays unless fleet action chosen",fillcolor="#352c21",color="#bfa16e"];
+  external [label="External package receipt
+May be irreversible
+Correction is a new explicit action"];
+  release -> eu;
+  eucheck -> na [label="clearance to NA"];
+  nahealth -> publish [label="pass + all targets qualified"];
+  eucheck -> publish [label="required predecessor",style=dashed,constraint=false];
+  nahealth -> recover [label="known breach + recovery policy"];
+  nahealth -> hold [label="inconclusive / unknown: hold",style=dashed];
+  recover -> verify -> hold;
+  publish -> external;
+  {rank=same; recover; publish;}
+  {rank=same; verify; external;}
+
+}

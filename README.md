@@ -1,6 +1,8 @@
 # Flightdeck
 
-Open-source, self-hosted product analytics and behavioral intelligence for Cloudflare.
+Flightdeck is being developed as a Cloudflare-native deployment and release platform built around Flight Plans, Flight Legs, and Clearance. The [interactive design reference](docs/prototypes/flightdeck/README.md) includes the flights dashboard, full-system previews, build and deployment diagnostics, and the detailed implementation proposals.
+
+The legacy analytics applications and SDKs below remain intact pending their separate Dataflare migration. The delivery backend is being developed separately in [PR #69](https://github.com/gmackie/flightdeck/pull/69); the design reference uses simulated data and does not activate that backend.
 
 ## Layout
 
@@ -18,3 +20,17 @@ Design and implementation plans live in [`docs/plans/`](docs/plans/). RFCs live 
 MIT; see [`LICENSE`](LICENSE).
 
 Draft lifecycle + MCP integration provenance, checks and release gates: [integration matrix](docs/operations/lifecycle-mcp-integration.md).
+
+## Flightdeck deployment design reference
+
+The latest published Site source is preserved in [`docs/prototypes/flightdeck`](docs/prototypes/flightdeck/README.md), including all runtime assets, thirteen architecture diagrams, proposals, and executable semantic checks. This standalone reference can be reviewed and run independently of the draft delivery implementation. Its publication provenance and file hashes are recorded in [`EXPORT.json`](docs/prototypes/flightdeck/EXPORT.json).
+
+Start with the [operations dashboard](docs/prototypes/flightdeck/docs/operations-dashboard.md), [flight plans and clearance proposal](docs/prototypes/flightdeck/docs/flightdeck-flight-plans.md), and [full-system architecture](docs/prototypes/flightdeck/dist/architecture/hiring-platform-proposal.md). Verify owns correctness evidence; Dataflare owns observability; Flightdeck owns artifacts, preview environments, rollout policy, and delivery execution.
+
+Run the reference checks from the repository root:
+
+```sh
+node docs/prototypes/flightdeck/scripts/test.mjs
+```
+
+The existing hosted Flightdeck Site remains owner-only. Repository access does not confer Site access, and this static export includes no hosting credentials or access-policy implementation.

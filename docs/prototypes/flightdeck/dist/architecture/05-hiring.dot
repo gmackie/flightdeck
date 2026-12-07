@@ -1,0 +1,42 @@
+digraph architecture {
+      graph [rankdir=TB, bgcolor="#0e1922", pad="0.45", nodesep="0.38", ranksep="0.65", splines=polyline, fontname="DejaVu Sans", fontsize=18, fontcolor="#edf5f8", labelloc=t, labeljust=l];
+      node [shape=box, style="rounded,filled", fillcolor="#182a36", color="#3a5363", fontcolor="#eaf2f7", fontname="DejaVu Sans", fontsize=11, margin="0.17,0.12", penwidth=1.2];
+      edge [color="#668296", fontcolor="#adc0ce", fontname="DejaVu Sans", fontsize=9, arrowsize=0.65, penwidth=1.2];
+    
+label="05  /  From intake to employment\nVersion-bound approvals and a single authority for headcount";
+
+  intake [label="Hiring intake
+Growth / backfill / role requirements"];
+  req [label="RequisitionDO
+Role + location + compensation version"];
+  vp [label="Manager / VP review
+Current role revision"];
+  finance [label="Finance + headcount review
+Budget allocation + approved seat"];
+  open [label="Approved requisition
+Both approval branches current",fillcolor="#193c34",color="#68bd9e"];
+  applications [label="ApplicationDOs
+Sourcing · screening · interviews"];
+  evidence [label="Restricted scorecards + debrief
+Authorized human hiring decision"];
+  offer [label="OfferDO
+Terms version + acceptance operation"];
+  seat [label="HeadcountSeatDO
+Reserve / consume / release
+Explicit decision and recovery receipts",fillcolor="#213951",color="#739bd1"];
+  sign [label="E-sign / candidate response
+Verified callback + current offer version"];
+  onboard [label="OnboardingCaseDO + Workflow
+HRIS · tasks · provisioning receipts"];
+  intake -> req; req -> vp; req -> finance;
+  {rank=same; vp; finance;}
+  vp -> open; finance -> open;
+  open -> applications -> evidence -> offer;
+  offer -> seat [label="reserve before issue"];
+  offer -> sign [label="approved terms"];
+  {rank=same; seat; sign;}
+  sign -> seat [label="accepted intent",constraint=false];
+  seat -> onboard [label="consumption receipt"];
+  sign -> onboard [label="verified acceptance"];
+
+}

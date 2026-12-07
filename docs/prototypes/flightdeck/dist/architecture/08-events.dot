@@ -1,0 +1,42 @@
+digraph architecture {
+      graph [rankdir=TB, bgcolor="#0e1922", pad="0.45", nodesep="0.38", ranksep="0.65", splines=polyline, fontname="DejaVu Sans", fontsize=18, fontcolor="#edf5f8", labelloc=t, labeljust=l];
+      node [shape=box, style="rounded,filled", fillcolor="#182a36", color="#3a5363", fontcolor="#eaf2f7", fontname="DejaVu Sans", fontsize=11, margin="0.17,0.12", penwidth=1.2];
+      edge [color="#668296", fontcolor="#adc0ce", fontname="DejaVu Sans", fontsize=9, arrowsize=0.65, penwidth=1.2];
+    
+label="08  /  Realtime, MCP and observability\nOne committed event, different audiences and retention policies";
+
+  clients [label="UI or MCP command
+Authorized actor + operation ID"];
+  aggregate [label="DO transaction
+State + dedup receipt + durable outbox",fillcolor="#213951",color="#739bd1"];
+  queue [label="Queues + replayable journal
+At least once / consumer deduplication"];
+  projection [label="D1 projections
+Role-filtered views + watermarks"];
+  rooms [label="RoomDO streams
+Audience-specific schema + cursor"];
+  audit [label="Restricted retained audit
+R2 + searchable index"];
+  {rank=same; projection; rooms; audit;}
+  candidate [label="Candidate stream
+Own published actions and schedule",fillcolor="#193c34",color="#68bd9e"];
+  staff [label="Staff stream
+Authorized tasks and diagnostics"];
+  signals [label="Minimized operational events
+No resumes / notes / salary / identity"];
+  traces [label="Workers OTLP export
+Logs + traces only"];
+  metrics [label="Separate metrics adapter
+Window / cohort / freshness / counts"];
+  gate [label="Verify + rollout gates
+Pass / fail / inconclusive",fillcolor="#292c47",color="#aaa2db"];
+  clients -> aggregate -> queue;
+  queue -> projection; queue -> rooms; queue -> audit;
+  rooms -> candidate; rooms -> staff;
+  queue -> signals [label="classified events"];
+  signals -> traces; signals -> metrics;
+  {rank=same; traces; metrics;}
+  metrics -> gate;
+  staff -> clients [style=dashed,label="operation follow-up",constraint=false];
+
+}

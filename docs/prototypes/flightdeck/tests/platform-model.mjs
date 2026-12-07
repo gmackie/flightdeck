@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {readContext,metricPolicies,metricVerdict,createState,verdict,act,tick} from '../dist/platform-model.mjs';
+assert.equal(readContext('?system=unknown').supported,false,'Unknown context must not masquerade as reference system');
+assert.equal(readContext('?release=hire-r41').supported,false,'Evidence from a different release cannot be displayed as current');
+let s=createState();assert.equal(verdict(s),'inconclusive');assert.equal(act(s,'advance').target,10,'Missing ownership/evidence blocks promotion');
+s=act(s,'receipt');assert.equal(verdict(s),'pass');s=act(s,'advance');assert.equal(s.target,25);s=tick(s);assert.equal(s.traffic,15);
+s=act(s,'scenario','timeout');assert.equal(verdict(s),'fail');assert.equal(act(s,'advance').target,s.traffic,'Calendar outcome breach blocks advancement');
+s=act(s,'scenario','stale');assert.equal(verdict(s),'inconclusive');
+s=act(s,'scenario','healthy');s.metrics[0].samples=1;assert.equal(verdict(s),'inconclusive','Low sample count is never healthy');
+s.metrics[0].samples=300;s.metrics[0].complete=false;assert.equal(verdict(s),'inconclusive','Incomplete windows cannot pass');
+s=act(s,'scenario','overlap');assert.equal(metricVerdict(s.metrics[3],metricPolicies[3]),'fail','Any confirmed overlap fails');
+s=act(s,'revert');while(s.traffic>0)s=tick(s);assert.equal(s.phase,'recovered');assert.equal(verdict(s),'fail','Reverting traffic does not erase failure evidence');
+assert.equal(act(s,'advance').target,0,'Recovery cannot be promoted using old receipts');
+const paused=act(createState(),'pause');assert.deepEqual(tick(paused),paused);
+console.log('Hiring platform: context, admission, freshness, sample, invariant and recovery checks passed.');

@@ -1,0 +1,49 @@
+digraph architecture {
+      graph [rankdir=TB, bgcolor="#0e1922", pad="0.45", nodesep="0.38", ranksep="0.65", splines=polyline, fontname="DejaVu Sans", fontsize=18, fontcolor="#edf5f8", labelloc=t, labeljust=l];
+      node [shape=box, style="rounded,filled", fillcolor="#182a36", color="#3a5363", fontcolor="#eaf2f7", fontname="DejaVu Sans", fontsize=11, margin="0.17,0.12", penwidth=1.2];
+      edge [color="#668296", fontcolor="#adc0ce", fontname="DejaVu Sans", fontsize=9, arrowsize=0.65, penwidth=1.2];
+    
+label="11  /  Flight plans and their executions\nImmutable definitions · versioned attempts · one authority for each decision";
+
+  spec [label="SystemSpec + source revisions
+Components / topology / dependencies
+Pinned builds and environment inputs",fillcolor="#213951",color="#739bd1"];
+  definition [label="FlightPlanDO
+Immutable plan revision + typed DAG
+Legs / clearance policies / recovery"];
+  run [label="FlightRunDO
+Pinned plan + run graph + attempts
+Clearance evaluation and consumption
+Committed decisions + outbox",fillcolor="#193c34",color="#68bd9e"];
+  evidence [label="Verify + Dataflare + metric adapters
+Exact composition / cohort / windows
+Pass / fail / inconclusive",fillcolor="#292c47",color="#aaa2db"];
+  artifacts [label="ArtifactDO + R2
+Immutable release manifest
+Actual bytes / digests / provenance"];
+  workflow [label="Workflows + Effect services
+Durable waits and execution steps
+Typed commands recheck DO authority",fillcolor="#213951",color="#739bd1"];
+  operation [label="OperationDO + StateDomainDO
+Intent / receipt / fencing / ownership
+Unknown outcome requires reconcile"];
+  adapter [label="Qualified execution path
+Native reconciler or declared bridge
+Provider API / isolated Go executor"];
+  event [label="Queues / D1 projections / RoomDO
+Cursor replay + authorized views
+Mobile / tablet / diagnostics / MCP"];
+  spec -> definition [label="validate + publish"];
+  definition -> run [label="pin revision"];
+  artifacts -> run [label="exact release inputs"];
+  evidence -> run [label="bound evidence"];
+  {rank=same; artifacts; run; evidence;}
+  run -> workflow [label="recorded leg intent"];
+  run -> event [label="after commit"];
+  workflow -> operation [label="versioned command"];
+  operation -> adapter [label="intent before mutation / observed receipt",dir=both];
+  operation -> run [label="attempt outcome",style=dashed,constraint=false];
+  event -> run [label="UI / MCP commands
+re-authorized",style=dashed,constraint=false];
+
+}

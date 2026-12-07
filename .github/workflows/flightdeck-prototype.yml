@@ -1,0 +1,25 @@
+name: flightdeck-prototype
+on:
+  pull_request:
+    paths:
+      - "docs/prototypes/flightdeck/**"
+      - ".github/workflows/flightdeck-prototype.yml"
+  push:
+    branches: [main]
+    paths:
+      - "docs/prototypes/flightdeck/**"
+      - ".github/workflows/flightdeck-prototype.yml"
+permissions:
+  contents: read
+concurrency:
+  group: flightdeck-prototype-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  prototype:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26.13.1
+      - run: node docs/prototypes/flightdeck/scripts/test.mjs
