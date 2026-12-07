@@ -8,6 +8,8 @@ The right comparison is **Argo CD + Argo Rollouts + Kargo + Atlantis + Terraform
 
 The subsequent [deprecation assurance plan](2026-12-06-flightdeck-deprecation-assurance-plan.md) audits main at `d0184d4` and the same draft backend, and expands the Atlantis/Terraform track into 28 qualification gates, security boundaries, migration procedures, and UI/MCP requirements. This earlier comparison retains its original evidence pins.
 
+The later [OpenTofu replacement decision](2026-12-06-flightdeck-opentofu-replacement.md) supersedes the bridge-first milestone sequence in sections 11–12. The primary deliverable is now a Flightdeck-owned, initially OpenTofu-derived Go resource engine. Existing-engine runners are optional migration/reference tools; native development and new-target qualification can proceed directly. The capability gaps and safety obligations below remain relevant.
+
 ## 1. Scope, evidence, and readiness
 
 This assessment compares official product documentation with two explicitly separate Flightdeck revisions:

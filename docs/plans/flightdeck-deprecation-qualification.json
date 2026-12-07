@@ -5,7 +5,7 @@
   "researchTimezone": "America/Detroit",
   "status": "proposed",
   "executablePolicy": false,
-  "purpose": "Proposed retirement requirements and future evidence cases. This document does not authorize execution, certify a provider, or assert that any retirement gate has passed.",
+  "purpose": "Proposed retirement requirements for a Flightdeck-owned resource engine, initially derived from a pinned OpenTofu core, plus delivery/controller assurance. This document is not executable policy and authorizes no execution or qualification claim.",
   "audit": {
     "repository": "https://github.com/gmackie/flightdeck",
     "main": {
@@ -37,11 +37,14 @@
     "blockers": "Empty means no separate blocker record has been entered; it does not mean that the gate has passed or that required implementation is available."
   },
   "retirementRules": {
-    "atlantis": "Retire Atlantis only for an explicitly inventoried project/target scope after all applicable A gates have independent evidence and an authorized cutover decision. Existing Terraform/OpenTofu and its state backend may remain.",
-    "engine": "Retire the existing resource engine only for declared resource families/versions after all applicable A gates plus applicable E gates have independent evidence and an authorized per-target cutover decision.",
-    "unsupported": "Unsupported resources, operations, lifecycle semantics, protocols, or migrations remain denied or on an explicitly owned bridge. An integration logo or a successful deploy command is not qualification.",
+    "atlantis": "Retire Atlantis for an explicitly inventoried incumbent scope after applicable A gates and a qualified destination profile pass. A legacy engine may remain only for a named temporary migration scope; this is not the product destination.",
+    "engine": "Retire the incumbent engine for declared resource families/versions after applicable A and E gates pass on the Flightdeck-owned engine. These are proof obligations, not a requirement to ship the legacy CLI bridge first.",
+    "unsupported": "Unsupported features are denied. An optional legacy bridge requires explicit target ownership, scope and exit criteria; native rejection cannot silently fall back to a different engine.",
     "conditionalGates": "Resolve applicability explicitly before qualification. A14 is required when claiming health-gated delivery; it is not a historical Atlantis guarantee. A documented non-applicability decision cannot silently weaken an advertised Flightdeck capability.",
-    "qualificationEvidence": "Future evidence must identify exact code/build, engine/provider/adapter versions, target identities, state/backend scope, policy revision, test environment, observation timestamps, failure injection, redacted immutable receipts, and acceptance result. Scope must be invalidated or requalified after material changes."
+    "qualificationEvidence": "Future evidence must identify exact code/build, engine/provider/adapter versions, target identities, state/backend scope, policy revision, test environment, observation timestamps, failure injection, redacted immutable receipts, and acceptance result. Scope must be invalidated or requalified after material changes.",
+    "destination": "A maintained Flightdeck-owned engine with its own qualified planning, provider, state, execution and recovery interfaces; permitted upstream-derived code retains its provenance.",
+    "nativeEntry": "New targets can establish native ownership and qualification directly. Installed-baseline parity and incumbent handoff evidence are conditional on an actual incumbent.",
+    "legacyToolRoles": "Original Terraform/OpenTofu executables are optional migration tools and isolated reference comparators, never an implicit permanent implementation of a native capability."
   },
   "gates": [
     {
@@ -61,7 +64,7 @@
           "atlantis",
           "engine"
         ],
-        "when": "Every project and dependency set whose Atlantis workflow is being retired; engine retirement also retains the applicable delivery baseline."
+        "when": "Installed Atlantis/SCM parity applies to actual incumbent projects. Native greenfield targets need source integrity and applicable orchestration controls, without a fictional Atlantis inventory or mandatory legacy runner."
       },
       "ownerBoundary": "scm_ingress_and_project_resolver",
       "invariant": "Every accepted source event selects the exact authorized projects, dependencies, source revisions, and execution policy recorded in the installed baseline.",
@@ -954,7 +957,7 @@
           "atlantis",
           "engine"
         ],
-        "when": "Every individual project, state scope and canonical physical target being moved off Atlantis or an existing engine."
+        "when": "Every actual incumbent controller handoff. New empty native targets establish ownership directly and qualify applicable authority gates without an incumbent drain."
       },
       "ownerBoundary": "migration_coordinator_and_qualification_registry",
       "invariant": "Cutover transfers exactly one writer for an explicitly certified scope; rollback never leaves two controllers owning the same physical resource.",
@@ -1038,6 +1041,12 @@
           "evidenceType": "deterministic_fault",
           "scenario": "Submit a malformed type, unsupported expression/schema feature or nondeterministic input during plan reconstruction.",
           "acceptanceResult": "Admission fails with a bounded diagnostic before provider mutation; identical declared inputs produce the same canonical IR identity."
+        },
+        {
+          "caseId": "E01.05",
+          "evidenceType": "independent_conformance",
+          "scenario": "Compare nested known/null/typed-unknown values, sensitivity and default/computation metadata against an unmodified pinned OpenTofu reference and an independently specified value contract.",
+          "acceptanceResult": "Normalize only reviewed incidental differences. Preserve semantic distinctions; disagreements or unsupported value cases block that profile, and copied tests alone do not establish independence."
         }
       ],
       "sourceUrls": [
@@ -1045,7 +1054,9 @@
         "https://github.com/gmackie/flightdeck/blob/d0184d4c36ded0e426714ed8bb8d67f8a2e76636/docs/plans/2026-12-06-flightdeck-replacement-gap-analysis.md",
         "https://developer.hashicorp.com/terraform/plugin/framework/handling-data/types",
         "https://developer.hashicorp.com/terraform/language/expressions/types",
-        "https://developer.hashicorp.com/terraform/language/manage-sensitive-data"
+        "https://developer.hashicorp.com/terraform/language/manage-sensitive-data",
+        "https://github.com/opentofu/opentofu/releases/tag/v1.13.11",
+        "https://github.com/opentofu/opentofu/blob/6658f545663281227105d6de888dacedc2010bd2/contributing/DEVELOPING.md"
       ],
       "evidenceRuns": [],
       "blockers": []
@@ -1094,13 +1105,21 @@
           "evidenceType": "security_integration",
           "scenario": "Change provider binary/schema or planning configuration between review and apply.",
           "acceptanceResult": "Pinned planning identity and state preconditions invalidate prior approval before mutation."
+        },
+        {
+          "caseId": "E02.05",
+          "evidenceType": "independent_conformance",
+          "scenario": "Compare native and unmodified reference plans against a separately implemented adversarial provider model with defaults, replacement modifiers and apply-time unknown refinement.",
+          "acceptanceResult": "Actions, known approved values and replacement constraints match the declared contract. Independent effect checks expose shared inherited bugs; implementation changes cannot automatically rewrite expectations."
         }
       ],
       "sourceUrls": [
         "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/plan.ts",
         "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/types.ts",
         "https://developer.hashicorp.com/terraform/plugin/framework/resources/plan-modification",
-        "https://developer.hashicorp.com/terraform/plugin/terraform-plugin-protocol"
+        "https://developer.hashicorp.com/terraform/plugin/terraform-plugin-protocol",
+        "https://github.com/opentofu/opentofu/releases/tag/v1.13.11",
+        "https://github.com/opentofu/opentofu/blob/6658f545663281227105d6de888dacedc2010bd2/contributing/DEVELOPING.md"
       ],
       "evidenceRuns": [],
       "blockers": []
@@ -1150,6 +1169,12 @@
           "evidenceType": "deterministic_fault",
           "scenario": "Fail one branch of a graph after effects and continue or stop siblings under the selected policy.",
           "acceptanceResult": "The engine preserves partial state and applies the declared failure policy; no dependency executes with fabricated outputs."
+        },
+        {
+          "caseId": "E03.05",
+          "evidenceType": "independent_conformance",
+          "scenario": "Compare the candidate dependency partial order with the pinned reference and independent graph invariants under replacements, cycles and throttled resources.",
+          "acceptanceResult": "Required ordering is preserved while harmless independent scheduling differences are allowed under reviewed rules; unsafe intermediate operations cannot be normalized away."
         }
       ],
       "sourceUrls": [
@@ -1157,7 +1182,9 @@
         "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/store.ts",
         "https://github.com/gmackie/flightdeck/blob/d0184d4c36ded0e426714ed8bb8d67f8a2e76636/docs/plans/2026-12-06-flightdeck-replacement-gap-analysis.md",
         "https://developer.hashicorp.com/terraform/internals/graph",
-        "https://developer.hashicorp.com/terraform/cli/commands/apply"
+        "https://developer.hashicorp.com/terraform/cli/commands/apply",
+        "https://github.com/opentofu/opentofu/releases/tag/v1.13.11",
+        "https://github.com/opentofu/opentofu/blob/6658f545663281227105d6de888dacedc2010bd2/contributing/DEVELOPING.md"
       ],
       "evidenceRuns": [],
       "blockers": []
@@ -1207,6 +1234,12 @@
           "evidenceType": "restore_drill",
           "scenario": "Restore a checkpoint with pending partial effects and compare it with the operation journal and provider readback.",
           "acceptanceResult": "Reconciliation preserves newer observed effects and cannot blindly overwrite them with older state."
+        },
+        {
+          "caseId": "E04.05",
+          "evidenceType": "independent_conformance",
+          "scenario": "Round-trip supported real versioned state fixtures through candidate and unmodified reference paths, with independent checks for private bytes, aliases, identities, schema versions and partial-state preservation.",
+          "acceptanceResult": "The declared state profile preserves complete supported meaning. Lossy conversion, unsupported features or downgrade assumptions fail explicitly; shared ancestry does not establish bidirectional compatibility."
         }
       ],
       "sourceUrls": [
@@ -1216,7 +1249,9 @@
         "https://developer.hashicorp.com/terraform/language/state",
         "https://developer.hashicorp.com/terraform/plugin/framework/resources/private-state",
         "https://developer.hashicorp.com/terraform/plugin/framework/resources/state-upgrade",
-        "https://github.com/hashicorp/terraform/blob/main/docs/plugin-protocol/tfplugin6.proto"
+        "https://github.com/hashicorp/terraform/blob/main/docs/plugin-protocol/tfplugin6.proto",
+        "https://github.com/opentofu/opentofu/releases/tag/v1.13.11",
+        "https://github.com/opentofu/opentofu/blob/6658f545663281227105d6de888dacedc2010bd2/contributing/DEVELOPING.md"
       ],
       "evidenceRuns": [],
       "blockers": []
@@ -1439,6 +1474,12 @@
           "evidenceType": "disposable_real_account",
           "scenario": "Upgrade one provider or adapter version while retaining the same product name and resource family.",
           "acceptanceResult": "Qualification is evaluated for the new version and capabilities; the previous certificate cannot silently cover changed behavior."
+        },
+        {
+          "caseId": "E08.05",
+          "evidenceType": "independent_conformance",
+          "scenario": "Run a versioned provider-protocol corpus through candidate and pinned reference, including optional/unsupported capabilities, against an independent provider-effect checker.",
+          "acceptanceResult": "Every advertised capability has bounded evidence. Protocol handshaking alone is insufficient, unsupported behavior is denied, and declared differences are separately reviewed."
         }
       ],
       "sourceUrls": [
@@ -1448,7 +1489,9 @@
         "https://developer.hashicorp.com/terraform/plugin/terraform-plugin-protocol",
         "https://cdk8s.io/docs/latest/cli/synth/",
         "https://argo-cd.readthedocs.io/en/stable/user-guide/helm/",
-        "https://docs.aws.amazon.com/cdk/v2/guide/deploy.html"
+        "https://docs.aws.amazon.com/cdk/v2/guide/deploy.html",
+        "https://github.com/opentofu/opentofu/releases/tag/v1.13.11",
+        "https://github.com/opentofu/opentofu/blob/6658f545663281227105d6de888dacedc2010bd2/contributing/DEVELOPING.md"
       ],
       "evidenceRuns": [],
       "blockers": []
@@ -1497,6 +1540,12 @@
           "evidenceType": "restore_drill",
           "scenario": "Recover after runner/control-plane restart with an unavailable provider and then restore provider access.",
           "acceptanceResult": "Unknown outcomes remain visible and fenced; recovery resumes from durable journals and observed state without manual database edits."
+        },
+        {
+          "caseId": "E09.05",
+          "evidenceType": "independent_conformance",
+          "scenario": "Inject matched failures in isolated candidate/reference scenarios, then inspect each provider resource store through an independent observer and preserve minimized disagreement traces.",
+          "acceptanceResult": "Effects, partial state and recovery invariants are verified independently of either engine receipt. Both engines are never concurrent writers of one target, and agreement does not excuse a shared safety failure."
         }
       ],
       "sourceUrls": [
@@ -1504,7 +1553,9 @@
         "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/runtime.ts",
         "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/apps/delivery/docs/executor-contract.md",
         "https://developer.hashicorp.com/terraform/cli/commands/apply",
-        "https://developer.hashicorp.com/terraform/language/state"
+        "https://developer.hashicorp.com/terraform/language/state",
+        "https://github.com/opentofu/opentofu/releases/tag/v1.13.11",
+        "https://github.com/opentofu/opentofu/blob/6658f545663281227105d6de888dacedc2010bd2/contributing/DEVELOPING.md"
       ],
       "evidenceRuns": [],
       "blockers": []
@@ -1582,7 +1633,7 @@
         "tracks": [
           "engine"
         ],
-        "when": "Every declared native resource/version/account topology. Composed preview, sanitized-data and teardown requirements apply to the full-system preview capability."
+        "when": "Every resource family/lifecycle operation advertised by the native engine; composed preview/data/DO cases apply only when those capabilities are claimed."
       },
       "ownerBoundary": "native_provider_acceptance_and_preview_controller",
       "invariant": "Native support is demonstrated against real disposable resources, including readiness and cleanup, with explicit limits for stateful services and external side effects.",
@@ -1668,6 +1719,12 @@
           "evidenceType": "restore_drill",
           "scenario": "Attempt rollback to the previous engine after native changes, including an irreversible or unsupported state transformation.",
           "acceptanceResult": "Rollback is allowed only with validated state/ownership compatibility; otherwise the system holds for an explicit repair path without activating competing writers."
+        },
+        {
+          "caseId": "E12.05",
+          "evidenceType": "independent_conformance",
+          "scenario": "Qualify the Flightdeck-owned planning/apply path with the original CLI absent from the candidate runtime; retain the unmodified executable only in a separate oracle or explicitly selected migration job.",
+          "acceptanceResult": "Candidate evidence demonstrates its own engine entrypoint and ported backend guards. Legacy jobs are labeled, scoped and optional; oracle/expected-result changes require independent review and cannot manufacture retirement."
         }
       ],
       "sourceUrls": [
@@ -1675,10 +1732,38 @@
         "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/apps/delivery/docs/executor-contract.md",
         "https://github.com/gmackie/flightdeck/blob/08e8c2d23377120e9fc04f940b1da3bf3d1c995a/packages/delivery/src/types.ts",
         "https://developer.hashicorp.com/terraform/language/state",
-        "https://developer.hashicorp.com/terraform/plugin/terraform-plugin-protocol"
+        "https://developer.hashicorp.com/terraform/plugin/terraform-plugin-protocol",
+        "https://github.com/opentofu/opentofu/releases/tag/v1.13.11",
+        "https://github.com/opentofu/opentofu/blob/6658f545663281227105d6de888dacedc2010bd2/contributing/DEVELOPING.md"
       ],
       "evidenceRuns": [],
       "blockers": []
     }
-  ]
+  ],
+  "productDirection": {
+    "decision": "Flightdeck owns and ships the resource engine directly; an upstream CLI wrapper is not the destination.",
+    "decisionDocument": "2026-12-06-flightdeck-opentofu-replacement.md",
+    "implementationStatus": "proposed_not_imported_or_implemented",
+    "initialApproach": "provenance_preserving_opentofu_derived_go_core",
+    "sourceCandidate": {
+      "repository": "https://github.com/opentofu/opentofu",
+      "release": "v1.13.11",
+      "commit": "6658f545663281227105d6de888dacedc2010bd2",
+      "license": "MPL-2.0"
+    },
+    "legacyToolRoles": [
+      "explicitly_scoped_optional_migration",
+      "isolated_unmodified_reference_oracle"
+    ],
+    "nativeEntry": "Greenfield native work does not require a prior Atlantis installation or legacy CLI rollout.",
+    "scopeNote": "These are product and evidence requirements, not a record that a fork or native engine exists."
+  },
+  "independentEvidencePolicy": {
+    "reference": "Freeze an unmodified released OpenTofu binary and its digest independently of the candidate; pin provider/module/configuration/input/state context.",
+    "comparison": "Compare typed actions, identities, replacement and dependency constraints, diagnostics, provider effects and state preservation using separately reviewed normalization.",
+    "independence": "Retained upstream tests are regression evidence. Independently authored contract/effect-model checks and direct provider observations remain required; implementation-generated expectations are not independent evidence.",
+    "isolation": "Use separate disposable targets for live comparisons; never run competing mutators against the same production resources.",
+    "changes": "Changing the oracle or accepting new expected results is a separately reviewed compatibility change; preserve unexplained disagreements in a failure corpus.",
+    "limits": "Agreement can preserve shared defects and proves only tested supported semantics. Intentional divergence requires independent justification and an explicit compatibility decision."
+  }
 }
