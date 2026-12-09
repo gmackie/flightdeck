@@ -1,0 +1,29 @@
+{
+  "name": "@flightdeckhq/delivery-app",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node scripts/stage-assets.mjs && wrangler dev",
+    "build": "node scripts/stage-assets.mjs && wrangler deploy --dry-run --outdir build",
+    "typecheck": "wrangler types && tsc --noEmit",
+    "test": "node --experimental-strip-types --test test/*.test.ts",
+    "test:core": "node --experimental-strip-types --test ../../packages/delivery/tests/*.test.ts",
+    "test:worker": "node --experimental-strip-types --test test/worker.integration.ts",
+    "deploy": "node scripts/stage-assets.mjs && wrangler deploy"
+  },
+  "dependencies": {
+    "@flightdeckhq/delivery": "file:../../packages/delivery",
+    "@modelcontextprotocol/server": "2.4.0",
+    "effect": "4.0.0-rc.113"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.4.0",
+    "@types/node": "24.10.1",
+    "miniflare": "5.20261117.0-beta",
+    "typescript": "7.0.2",
+    "wrangler": "4.164.0"
+  }
+}

@@ -1,6 +1,6 @@
 # Native engine console
 
-`console.Handler()` embeds the local operations UI into `flightdeck-engine`.
+`console.Handler()` embeds the local operations UI into `runway-engine`.
 It has no npm dependency, CDN, telemetry, or simulation dataset. The host must
 serve the authenticated engine API at `/api`, bind to loopback, and reject
 unexpected origins. The static handler supplies CSP, no-store, no-referrer,
@@ -8,7 +8,7 @@ and nosniff headers.
 
 ## Operator flow
 
-1. Open the URL printed by `flightdeck-engine serve`, or enter its console token.
+1. Open the URL printed by `runway-engine serve`, or enter its console token.
    A fragment token is removed before the first network request and stored only
    for this browser tab’s session. Locking aborts pending requests, clears the
    token and sensitive form values, and removes the visible workspace.
@@ -89,7 +89,7 @@ Playwright into its temporary directory before invoking:
 
 ```sh
 node engine/kernel/flightdeck/console/browser.test.mjs \
-  --engine /absolute/path/to/flightdeck-engine \
+  --engine /absolute/path/to/runway-engine \
   --playwright /temporary/tools/node_modules/playwright/index.mjs \
   --chrome /absolute/path/to/google-chrome \
   --output engine/.build/browser-evidence

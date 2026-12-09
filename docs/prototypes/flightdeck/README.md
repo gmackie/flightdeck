@@ -1,4 +1,4 @@
-# Flightdeck — charcoal cockpit, flight plans and deployments
+# Runway — charcoal cockpit, flight plans and deployments
 
 An interactive product prototype spanning immutable source revisions, target builds, artifact provenance, full-system previews, safe production-shaped data, verification and progressive delivery. All repositories, builds, artifacts, accounts, resources, infrastructure operations and telemetry are synthetic. No source host, build runner or deployment account is connected.
 
@@ -52,7 +52,7 @@ Control-record deep links use `?id=...`; project/system scope also stays in the 
 
 ## Operations dashboard and diagnostics
 
-Home opens at `#/dashboard`. It combines current flights, versioned flight plans, a prioritized action queue, deployment monitors, and recent activity. Project/system scope and search apply to the visible work. Compact segmented leg progress gives the operational summary; exact execution pages provide the evidence. Historical failures stay inspectable without creating duplicate current actions after a confirmed recovery or replacement.
+Home opens at `#/dashboard`. The Appearance menu follows the system by default and remembers Light or Dark selections across the reference pages. It combines current flights, versioned flight plans, a prioritized action queue, deployment monitors, and recent activity. Project/system scope and search apply to the visible work. Compact segmented leg progress gives the operational summary; exact execution pages provide the evidence. Historical failures stay inspectable without creating duplicate current actions after a confirmed recovery or replacement.
 
 The action queue identifies failed CI/build work, deployment failures and unknown outcomes, required human clearance, blocked evidence, held work, and qualified releases waiting for promotion. Each action routes to its existing command owner. Recovery and approval remain subject to the original state-machine checks.
 
@@ -91,7 +91,7 @@ When serving the prototype locally, open [the architecture explorer](http://127.
 
 ## Flight plans, legs and clearances
 
-Flightdeck is the deployment product formerly named Branchline. Dataflare is a separate analytics product; it can provide observations to Flightdeck but does not own deployment decisions. Atlas owns catalog context, People owns directory identities, Source owns source changes, and Verify owns verification evidence. Flightdeck owns the delivery lifecycle.
+Runway is the deployment product formerly called Flightdeck and Branchline. Dataflare is a separate analytics product; it can provide observations to Flightdeck but does not own deployment decisions. Atlas owns catalog context, People owns directory identities, Source owns source changes, and Verify owns verification evidence. Runway owns the delivery lifecycle.
 
 The plan routes are `#/flights` (portfolio), `#/flights/gmacko` (Gmacko route), and `#/flights/hiring-platform` (the reference hiring system). Home remains the operations dashboard at `#/dashboard`. Append `?run=flight-gmacko-42` to open an exact run, and `&tab=clearances`, `&tab=runs`, `&tab=definition`, or `&tab=activity` for a shared diagnostic view. Project and system scope remain supported across workspaces.
 

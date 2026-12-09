@@ -1,6 +1,6 @@
-# Flightdeck native engine
+# Runway native engine
 
-Flightdeck now has a native Go execution path, an encrypted local state authority, a responsive operations console, and a built-in MCP server. The binary calls the pinned OpenTofu **stable core directly**. It does not invoke an upstream `tofu` or `terraform` executable to implement native operations.
+Runway provides a native Go execution path, an encrypted local state authority, a responsive operations console, and a built-in MCP server. The binary calls the pinned OpenTofu **stable core directly**. It does not invoke an upstream `tofu` or `terraform` executable to implement native operations.
 
 The implemented capability profile is **local, single-host, builtin `terraform_data`**. It exercises real configuration evaluation, dependency planning, saved-plan execution, state transitions, approval, and recovery without external cloud effects. External providers are explicitly denied. Production replacement remains subject to the [deprecation qualification gates](../docs/plans/flightdeck-deprecation-qualification.json), which remain unqualified.
 
@@ -12,7 +12,7 @@ Requirements: Linux or macOS, Git, Python 3.11 or later, and **Go 1.27.4**. Node
 
 ```sh
 python3 engine/scripts/build.py --test
-engine/.build/bin/flightdeck-engine version
+engine/.build/bin/runway-engine version
 ```
 
 For a previously acquired source checkout and an explicit toolchain:
@@ -30,7 +30,7 @@ Build output lives in ignored `engine/.build/`:
 
 | Output                                | Purpose                                                              |
 | ------------------------------------- | -------------------------------------------------------------------- |
-| `bin/flightdeck-engine`               | Native engine, HTTP console, and MCP entry point                     |
+| `bin/runway-engine`                   | Native engine, HTTP console, and MCP entry point                     |
 | `source-manifest.json`                | Exact upstream and Flightdeck source identities                      |
 | `flightdeck-engine-source.tar.gz`     | Corresponding assembled source, including retained upstream licenses |
 | `third-party-notices.tar.gz`          | Linked dependency license and notice files                           |
@@ -68,25 +68,25 @@ output "release" {
 Choose a new, private engine home. All flags for the home must precede the command. Commands emit JSON; use the full IDs returned by the preceding command.
 
 ```sh
-engine/.build/bin/flightdeck-engine --home /absolute/private/flightdeck-home \
+engine/.build/bin/runway-engine --home /absolute/private/flightdeck-home \
   plan --config /absolute/path/to/config
 
-engine/.build/bin/flightdeck-engine --home /absolute/private/flightdeck-home \
+engine/.build/bin/runway-engine --home /absolute/private/flightdeck-home \
   inspect PLAN_ID
 
-engine/.build/bin/flightdeck-engine --home /absolute/private/flightdeck-home \
+engine/.build/bin/runway-engine --home /absolute/private/flightdeck-home \
   clearance PLAN_ID --reason 'Reviewed the exact resource actions'
 
-engine/.build/bin/flightdeck-engine --home /absolute/private/flightdeck-home \
+engine/.build/bin/runway-engine --home /absolute/private/flightdeck-home \
   apply PLAN_ID --clearance CLEARANCE_ID
 
-engine/.build/bin/flightdeck-engine --home /absolute/private/flightdeck-home state
+engine/.build/bin/runway-engine --home /absolute/private/flightdeck-home state
 ```
 
 Plan again to observe a real no-op against the persisted state. Change the configuration to observe updates; use `triggers_replace` and `lifecycle { create_before_destroy = true }` for replacement behavior. A destroy operation is a separate saved plan requiring its own clearance:
 
 ```sh
-engine/.build/bin/flightdeck-engine --home /absolute/private/flightdeck-home \
+engine/.build/bin/runway-engine --home /absolute/private/flightdeck-home \
   plan --config /absolute/path/to/config --mode destroy
 ```
 
@@ -109,7 +109,7 @@ engine/.build/bin/flightdeck-engine --home /absolute/private/flightdeck-home \
 | `serve [--listen 127.0.0.1:8788]`                    | Authenticated loopback HTTP API and embedded console                                                             |
 | `mcp [--allow-clearance]`                            | MCP over stdio; granting clearance is disabled unless the process receives this explicit grant                   |
 
-`FLIGHTDECK_HOME` sets the default home. Otherwise the default is `.flightdeck-engine` in the operator's home directory. Variable input is an explicit JSON object file. Ambient `TF_VAR_*`, automatic tfvars loading, remote modules, and registry installation are not part of this capability profile.
+`RUNWAY_HOME` sets the engine home. New workspaces default to `~/.runway-engine`. The engine honors `FLIGHTDECK_HOME` and discovers an existing `~/.flightdeck-engine` when no Runway home exists. The build includes a `flightdeck-engine` executable alias for existing scripts. Variable input is an explicit JSON object file. Ambient `TF_VAR_*`, automatic tfvars loading, remote modules, and registry installation are not part of this capability profile.
 
 Errors have the shape `{"error":{"code":"stale_plan","message":"..."}}`. Exit status is `0` for completed commands, `1` for rejected/failed commands, and `2` for a returned blocked or failed plan. MCP reserves stdout for JSON-RPC and sends startup/transport failures to stderr. A rejected native capability never switches to another engine.
 
@@ -120,12 +120,12 @@ State and plan artifacts use AES-256-GCM, random nonces, and artifact-path authe
 ## Console
 
 ```sh
-engine/.build/bin/flightdeck-engine --home /absolute/private/flightdeck-home serve
+engine/.build/bin/runway-engine --home /absolute/private/flightdeck-home serve
 ```
 
 Open the URL printed to the operator terminal. Its token is in the URL fragment, is removed from the address bar by the console, and is retained only for that browser session. Treat that URL as a local operator capability. The server accepts numeric loopback addresses, an exact Host, and same-origin browser requests; every API operation requires the bearer token. It does not set an authentication cookie or expose a remote login flow.
 
-The charcoal/deep-blue console includes an action queue, saved plans, resource actions, native lifecycle progress, state identity, current clearance, an ordered event stream, and checkpoint recovery. It explains stale plans and blocks local execution controls when a known state mismatch or expired approval is observed. The server checks again at execution. Activity animation follows real pending operations and respects reduced motion.
+The console supports Light, Dark, and System appearance. It stores the selection in the browser and follows operating-system changes in System mode. It includes an action queue, saved plans, resource actions, native lifecycle progress, state identity, current clearance, an ordered event stream, and checkpoint recovery. It explains stale plans and blocks local execution controls when a known state mismatch or expired approval is observed. The server checks again at execution. Activity animation follows real pending operations and respects reduced motion.
 
 The interface adapts to phone and tablet widths. The local server is deliberately loopback-only; an actual customer-accessible mobile installation requires the Cloudflare identity and authorization layer described in the architecture. No synthetic latency, rollout-health metric, or production certification is presented as live evidence.
 
@@ -138,8 +138,8 @@ Configure a local MCP client with the built executable and a dedicated engine ho
 ```json
 {
   "mcpServers": {
-    "flightdeck": {
-      "command": "/absolute/path/to/flightdeck-engine",
+    "runway": {
+      "command": "/absolute/path/to/runway-engine",
       "args": ["--home", "/absolute/private/flightdeck-home", "mcp"]
     }
   }

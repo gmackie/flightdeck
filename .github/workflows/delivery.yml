@@ -1,0 +1,47 @@
+name: delivery
+on:
+  push:
+    branches: [main]
+    paths:
+      [
+        "apps/delivery/**",
+        "docs/prototypes/flightdeck/dist/**",
+        "packages/delivery/**",
+        ".github/workflows/delivery.yml",
+        "pnpm-lock.yaml",
+      ]
+  pull_request:
+    paths:
+      [
+        "apps/delivery/**",
+        "docs/prototypes/flightdeck/dist/**",
+        "packages/delivery/**",
+        ".github/workflows/delivery.yml",
+        "pnpm-lock.yaml",
+      ]
+permissions:
+  contents: read
+concurrency:
+  group: delivery-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  delivery:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/delivery
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24.22.3
+          cache: npm
+          cache-dependency-path: apps/delivery/package-lock.json
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run test:core
+      - run: npm test
+      - run: npm run build
+      - run: npm run test:worker
+      - name: Check browser module syntax
+        run: node --check public/app.js

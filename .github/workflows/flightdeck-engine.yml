@@ -47,6 +47,7 @@ jobs:
       - name: Check dependency-free console behavior
         run: |
           node --check engine/kernel/flightdeck/console/app.js
+          node --check engine/kernel/flightdeck/console/appearance.js
           node --test engine/kernel/flightdeck/console/model.test.mjs
       - name: Build native engine and run native tests
         run: python3 engine/scripts/build.py --test
@@ -64,7 +65,7 @@ jobs:
         run: |
           chrome_path=$(command -v google-chrome || command -v google-chrome-stable)
           node engine/kernel/flightdeck/console/browser.test.mjs \
-            --engine engine/.build/bin/flightdeck-engine \
+            --engine engine/.build/bin/runway-engine \
             --playwright "$RUNNER_TEMP/flightdeck-ui-tools/node_modules/playwright/index.mjs" \
             --chrome "$chrome_path" \
             --output engine/.build/browser-evidence
@@ -74,10 +75,11 @@ jobs:
       - name: Upload tested native build and corresponding source
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: flightdeck-native-engine-${{ github.sha }}
+          name: runway-native-engine-${{ github.sha }}
           retention-days: 14
           if-no-files-found: error
           path: |
+            engine/.build/bin/runway-engine
             engine/.build/bin/flightdeck-engine
             engine/.build/flightdeck-engine-source.tar.gz
             engine/.build/third-party-notices.tar.gz
@@ -91,7 +93,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: flightdeck-engine-evidence-${{ github.sha }}
+          name: runway-engine-evidence-${{ github.sha }}
           retention-days: 14
           if-no-files-found: warn
           path: |

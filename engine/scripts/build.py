@@ -302,6 +302,7 @@ def verify_frozen_dependencies(source, pin):
 
 def go_environment():
     env = os.environ.copy()
+    env["TMPDIR"] = str(Path(tempfile.gettempdir()).resolve())
     env.update({"GOTOOLCHAIN": "local", "GOWORK": "off", "GOENV": "off", "CGO_ENABLED": "0", "GOMAXPROCS": "2", "GOMEMLIMIT": "768MiB", "GOFLAGS": "-mod=readonly -trimpath -buildvcs=false -p=1"})
     for key in list(env):
         if key.startswith(("TOFU_", "TF_")):
@@ -362,7 +363,7 @@ def build(source, output, pin, go, test):
     if version.split()[2:3] != [pin["goVersion"]]:
         raise BuildError(f"Expected {pin['goVersion']}, got {version}")
     manifest_digest = sha256((output / "source-manifest.json").read_bytes())
-    binary = output_path(output, "bin/flightdeck-engine")
+    binary = output_path(output, "bin/runway-engine")
     flags = f"-X main.sourceManifestSHA256={manifest_digest} -X main.upstreamCommit={pin['commit']}"
     subprocess.run([go, "build", "-ldflags", flags, "-o", str(binary), pin["nativeEntryPoint"]], cwd=source, env=env, check=True)
     subprocess.run([go, "mod", "verify"], cwd=source, env=env, check=True)
@@ -377,6 +378,9 @@ def build(source, output, pin, go, test):
     output_path(output, "build-info.txt").write_bytes(run([go, "version", "-m", str(binary)], env=env))
     report = {"schemaVersion": 1, "upstreamCommit": pin["commit"], "sourceManifestSHA256": manifest_digest, "goVersion": version, "binary": str(binary), "binarySHA256": sha256(binary.read_bytes()), "moduleCacheVerified": True, "linkedModulesWithNotices": notice_count, "testPackages": tested, "productionQualified": False}
     output_path(output, "build-report.json").write_bytes(json_bytes(report))
+    legacy = output_path(output, "bin/flightdeck-engine")
+    legacy.unlink(missing_ok=True)
+    os.link(binary, legacy)
     return report
 
 
@@ -402,7 +406,7 @@ def main(argv=None):
                 report.update(build(assembled, output, pin, args.go, args.test))
             paths = [archive, output / "source-manifest.json"]
             if not args.prepare_only:
-                paths += [output / "bin/flightdeck-engine", output / "build-report.json", output / "build-info.txt", output / "third-party-notices.tar.gz"]
+                paths += [output / "bin/runway-engine", output / "bin/flightdeck-engine", output / "build-report.json", output / "build-info.txt", output / "third-party-notices.tar.gz"]
             output_path(output, "SHA256SUMS").write_text("".join(f"{sha256(path.read_bytes())}  {path.relative_to(output).as_posix()}\n" for path in paths))
             print(json.dumps(report, indent=2))
         return 0

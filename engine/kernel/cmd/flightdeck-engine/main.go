@@ -90,17 +90,34 @@ func flags(name string) *flag.FlagSet {
 }
 
 func usageError() error {
-	return &control.Error{Code: "invalid_arguments", Message: "Usage: flightdeck-engine [--home DIR] version|validate|plan|inspect|diagnostics|clearance|apply|state|events|recover|serve|mcp. See engine/README.md for arguments."}
+	return &control.Error{Code: "invalid_arguments", Message: "Usage: runway-engine [--home DIR] version|validate|plan|inspect|diagnostics|clearance|apply|state|events|recover|serve|mcp. See engine/README.md for arguments."}
+}
+
+func engineHome() string {
+	if path := os.Getenv("RUNWAY_HOME"); path != "" {
+		return path
+	}
+	if path := os.Getenv("FLIGHTDECK_HOME"); path != "" {
+		return path
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return ""
+	}
+	current := filepath.Join(home, ".runway-engine")
+	if _, err := os.Lstat(current); !os.IsNotExist(err) {
+		return current
+	}
+	legacy := filepath.Join(home, ".flightdeck-engine")
+	if _, err := os.Lstat(legacy); !os.IsNotExist(err) {
+		return legacy
+	}
+	return current
 }
 
 func run(ctx context.Context, args []string) (any, error) {
-	global := flags("flightdeck-engine")
-	defaultHome := os.Getenv("FLIGHTDECK_HOME")
-	if defaultHome == "" {
-		if userHome, err := os.UserHomeDir(); err == nil {
-			defaultHome = filepath.Join(userHome, ".flightdeck-engine")
-		}
-	}
+	global := flags("runway-engine")
+	defaultHome := engineHome()
 	home := global.String("home", defaultHome, "Owner-only local engine home")
 	if err := global.Parse(args); err != nil {
 		return nil, usageError()
@@ -120,7 +137,7 @@ func run(ctx context.Context, args []string) (any, error) {
 		return buildIdentity, nil
 	}
 	if *home == "" {
-		return nil, &control.Error{Code: "home_required", Message: "Specify --home DIR or FLIGHTDECK_HOME."}
+		return nil, &control.Error{Code: "home_required", Message: "Specify --home DIR or RUNWAY_HOME."}
 	}
 	c, err := control.New(*home, buildIdentity)
 	if err != nil {
@@ -228,7 +245,7 @@ func run(ctx context.Context, args []string) (any, error) {
 		defer listener.Close()
 		actual := listener.Addr().String()
 		server := &http.Server{Handler: transport.HTTPHandler(c, token, actual, console.Handler()), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 2 * time.Minute, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16 << 10}
-		fmt.Fprintf(os.Stderr, "Flightdeck local console: http://%s/#token=%s\n", actual, token)
+		fmt.Fprintf(os.Stderr, "Runway local console: http://%s/#token=%s\n", actual, token)
 		go func() {
 			<-ctx.Done()
 			shutdown, cancel := context.WithTimeout(context.Background(), 30*time.Second)
