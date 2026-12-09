@@ -212,7 +212,7 @@ func (s *mcpServer) handle(ctx context.Context, r rpcRequest) rpcResponse {
 			return fail(-32602, "protocolVersion is required", nil)
 		}
 		s.legacy.Store(true)
-		reply.Result = map[string]any{"protocolVersion": legacyVersion, "capabilities": map[string]any{"tools": map[string]any{}}, "serverInfo": map[string]any{"name": "flightdeck-engine", "version": s.c.Identity().Version}, "instructions": "Local native state-only engine. External providers are denied. Clearance must come from the operator unless explicitly enabled for this process."}
+		reply.Result = map[string]any{"protocolVersion": legacyVersion, "capabilities": map[string]any{"tools": map[string]any{}}, "serverInfo": map[string]any{"name": "runway-engine", "version": s.c.Identity().Version}, "instructions": "Local native state-only engine. External providers are denied. Clearance must come from the operator unless explicitly enabled for this process."}
 		return reply
 	}
 	modern := version != "" || r.Method == "server/discover" || !s.legacy.Load()
@@ -269,7 +269,7 @@ func (s *mcpServer) handle(ctx context.Context, r rpcRequest) rpcResponse {
 	}
 	if modern {
 		result["resultType"] = "complete"
-		result["_meta"] = map[string]any{"io.modelcontextprotocol/serverInfo": map[string]any{"name": "flightdeck-engine", "version": s.c.Identity().Version}}
+		result["_meta"] = map[string]any{"io.modelcontextprotocol/serverInfo": map[string]any{"name": "runway-engine", "version": s.c.Identity().Version}}
 	}
 	reply.Result = result
 	return reply

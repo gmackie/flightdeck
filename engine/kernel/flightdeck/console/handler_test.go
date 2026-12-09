@@ -12,7 +12,7 @@ import (
 
 func TestConsoleServesOnlyAssetsWithSecurityHeaders(t *testing.T) {
 	h := Handler()
-	for _, path := range []string{"/", "/app.js", "/model.js", "/styles.css"} {
+	for _, path := range []string{"/", "/app.js", "/model.js", "/appearance.js", "/styles.css"} {
 		r := httptest.NewRecorder()
 		h.ServeHTTP(r, httptest.NewRequest(http.MethodGet, path, nil))
 		if r.Code != http.StatusOK {

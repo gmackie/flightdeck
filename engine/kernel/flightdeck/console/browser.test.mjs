@@ -5,7 +5,7 @@
 // separately installed test tool, never a dependency of the embedded console.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -24,7 +24,7 @@ for (const required of ["engine", "playwright", "chrome"]) {
 }
 
 const output = resolve(values.output);
-const temporary = await mkdtemp(join(tmpdir(), "flightdeck-browser-"));
+const temporary = await mkdtemp(join(await realpath(tmpdir()), "runway-browser-"));
 const configuration = join(temporary, "native-system");
 const home = join(temporary, "home");
 await mkdir(configuration, { mode: 0o700 });
@@ -64,9 +64,7 @@ async function startServer() {
     });
     server.stderr.on("data", (chunk) => {
       buffer = (buffer + chunk.toString()).slice(-32768);
-      const match = buffer.match(
-        /Flightdeck local console: (http:\/\/127\.0\.0\.1:\d+\/#token=\S+)/,
-      );
+      const match = buffer.match(/Runway local console: (http:\/\/127\.0\.0\.1:\d+\/#token=\S+)/);
       if (!match) return;
       const url = new URL(match[1]);
       token = new URLSearchParams(url.hash.slice(1)).get("token") ?? "";
@@ -96,6 +94,11 @@ async function freshPage(base, width, height) {
     !(await page.locator("body").innerText()).includes(token),
     "token must not enter page text",
   );
+  await observeActivity(page);
+  return page;
+}
+
+async function observeActivity(page) {
   await page.evaluate(() => {
     window.__flightdeckObservedActivity = [];
     const indicator = document.querySelector(".connection-dot");
@@ -106,7 +109,6 @@ async function freshPage(base, width, height) {
       }
     }).observe(connection, { attributes: true, attributeFilter: ["class"] });
   });
-  return page;
 }
 
 async function statusIs(page, expected) {
@@ -117,14 +119,14 @@ async function statusIs(page, expected) {
   );
 }
 
-async function noOverflow(page) {
+async function noOverflow(page, theme = "dark") {
   const result = await page.evaluate(() => ({
     width: window.innerWidth,
     documentWidth: document.documentElement.scrollWidth,
     background: getComputedStyle(document.body).backgroundColor,
   }));
   assert.ok(result.documentWidth <= result.width, "horizontal overflow: " + JSON.stringify(result));
-  assert.equal(result.background, "rgb(20, 23, 27)", "charcoal theme must be active");
+  assert.equal(result.background, theme === "dark" ? "rgb(20, 23, 27)" : "rgb(243, 246, 250)");
 }
 
 async function createPlan(page) {
@@ -175,7 +177,22 @@ try {
 
   const phone = await freshPage(base, 390, 844);
   await noOverflow(phone);
-  passed.push("phone authenticated; fragment scrubbed; charcoal layout fits");
+  const appearance = phone.getByRole("combobox", { name: "Appearance" });
+  await appearance.selectOption("light");
+  await noOverflow(phone, "light");
+  await phone.reload();
+  await phone.locator("#workspace").waitFor({ state: "visible" });
+  await observeActivity(phone);
+  assert.equal(await appearance.inputValue(), "light");
+  await noOverflow(phone, "light");
+  await appearance.selectOption("system");
+  await phone.emulateMedia({ colorScheme: "light" });
+  await phone.waitForFunction(() => document.documentElement.dataset.theme === "light");
+  await noOverflow(phone, "light");
+  await phone.emulateMedia({ colorScheme: "dark" });
+  await phone.waitForFunction(() => document.documentElement.dataset.theme === "dark");
+  await noOverflow(phone);
+  passed.push("phone authenticated; fragment scrubbed; light, dark and system appearance verified");
 
   const firstID = await createPlan(phone);
   assert.ok(
@@ -212,6 +229,9 @@ try {
   const tablet = await freshPage(base, 1024, 768);
   await statusIs(tablet, "Completed");
   await noOverflow(tablet);
+  await tablet.getByRole("combobox", { name: "Appearance" }).selectOption("light");
+  await noOverflow(tablet, "light");
+  await tablet.getByRole("combobox", { name: "Appearance" }).selectOption("dark");
   await tablet.getByRole("tab", { name: "Resource changes" }).click();
   await tablet.getByRole("tab", { name: "Resource changes" }).press("ArrowRight");
   assert.equal(

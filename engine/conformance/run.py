@@ -262,7 +262,7 @@ output "denied" {
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--engine", type=Path, default=ENGINE_ROOT / ".build/bin/flightdeck-engine")
+    parser.add_argument("--engine", type=Path, default=ENGINE_ROOT / ".build/bin/runway-engine")
     parser.add_argument("--reference-dir", type=Path)
     parser.add_argument("--report", type=Path, default=ENGINE_ROOT / ".build/conformance-report.json")
     args = parser.parse_args()

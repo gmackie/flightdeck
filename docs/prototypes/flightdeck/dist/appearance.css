@@ -1,0 +1,48 @@
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+.appearance-picker {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid light-dark(#aebcca, #48545e);
+  border-radius: 6px;
+  background: light-dark(#fff, #20252b);
+  color: light-dark(#152331, #eef2f7);
+  font: inherit;
+  font-size: 12px;
+}
+.appearance-picker:focus-visible {
+  outline: 2px solid light-dark(#0766a4, #89ceff);
+  outline-offset: 3px;
+}
+.prototype-notice {
+  padding: 6px 12px;
+  background: light-dark(#fff5dc, #41371f);
+  color: light-dark(#684815, #f5d998);
+  font: 13px/1.4 system-ui, sans-serif;
+  text-align: center;
+}
+.prototype-notice a {
+  color: inherit;
+  text-decoration: underline;
+}
+body:has(> .prototype-notice):has(> #release-app) {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
+}
+body:has(> .prototype-notice) > #release-app .app-shell {
+  height: 100%;
+}
+@media (max-width: 365px) {
+  .topright > span:not(.site-label):not(.live-dot),
+  .wb-global-controls .wb-clock {
+    display: none;
+  }
+  .wb-topbar .appearance-picker {
+    padding-inline: 4px;
+  }
+}

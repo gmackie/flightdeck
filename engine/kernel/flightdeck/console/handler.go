@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Flightdeck contributors
 // SPDX-License-Identifier: MPL-2.0
 
-// Package console serves the local Flightdeck engine console. All operations and
+// Package console serves the local Runway engine console. All operations and
 // displayed evidence come from the authenticated engine API.
 package console
 
@@ -11,7 +11,7 @@ import (
 	"net/http"
 )
 
-//go:embed index.html app.js model.js styles.css
+//go:embed index.html app.js model.js appearance.js styles.css
 var assets embed.FS
 
 // Handler returns static console assets. The caller must authenticate /api,
@@ -34,7 +34,7 @@ func Handler() http.Handler {
 			return
 		}
 		switch r.URL.Path {
-		case "/", "/index.html", "/app.js", "/model.js", "/styles.css":
+		case "/", "/index.html", "/app.js", "/model.js", "/appearance.js", "/styles.css":
 			files.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)

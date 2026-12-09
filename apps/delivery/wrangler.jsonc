@@ -1,0 +1,46 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "runway-delivery-staging",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-11-24",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": { "directory": ".assets", "binding": "ASSETS", "run_worker_first": true },
+  "durable_objects": {
+    "bindings": [
+      { "name": "DELIVERY", "class_name": "DeliveryCoordinator" },
+      { "name": "SESSIONS", "class_name": "DeliverySessions" }
+    ]
+  },
+  "migrations": [
+    { "tag": "delivery-v1", "new_sqlite_classes": ["DeliveryCoordinator", "DeliverySessions"] }
+  ],
+  "services": [
+    {
+      "binding": "NATHAN",
+      "service": "nathan-stg-auth",
+      "entrypoint": "NathanVerifier",
+      "props": { "applicationId": "flightdeck" }
+    },
+    { "binding": "GATEKEEPER", "service": "gatekeeper-console-dev-m6dudqv2v56h6fh2" }
+    // Add VERIFY, OPEN_APPROVAL, EXECUTOR and EVENTS service bindings
+    // only after discovering their actual deployed service names. See README.md.
+  ],
+  "vars": {
+    "FLIGHTDECK_ORIGIN": "",
+    "NATHAN_ORIGIN": "https://nathan-stg.gmac.io",
+    "NATHAN_ISSUER": "https://nathan-stg.gmac.io/api/auth",
+    "NATHAN_RESOURCE": "",
+    "NATHAN_CLIENT_ID": "",
+    "NATHAN_SCOPES": "flightdeck:read flightdeck:write",
+    "GATEKEEPER_ORIGIN": "https://gatekeeper.gmac.io",
+    "GATEKEEPER_RESOURCE": "",
+    "GATEKEEPER_SCOPES": "authzen:evaluate",
+    "FLIGHTDECK_GATEKEEPER_RESOURCES": "{}",
+    "EXECUTOR_ADAPTERS": "[]",
+    "VERIFY_ORIGIN": "",
+    "OPEN_APPROVAL_ORIGIN": ""
+  },
+  "observability": { "enabled": true, "traces": { "enabled": true, "head_sampling_rate": 0.1 } }
+}

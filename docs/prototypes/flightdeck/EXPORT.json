@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "name": "Flightdeck charcoal cockpit and deployment design reference",
+  "name": "Runway deployment design reference",
   "source": {
     "siteUrl": "https://branchline-system-lab.comfygait128.chatgpt.site",
     "publishedVersion": 13,
@@ -12,7 +12,7 @@
   "backendReference": {
     "pullRequest": "https://github.com/gmackie/flightdeck/pull/69",
     "observedHead": "08e8c2d23377120e9fc04f940b1da3bf3d1c995a",
-    "relationship": "The draft backend has an earlier recovered prototype. This latest standalone reference preserves the published v13 design without merging or activating that backend."
+    "relationship": "The repository includes the latest independent design reference alongside the delivery control plane. The reference uses simulated state."
   },
   "runtime": "Buildless HTML/CSS/JavaScript with browser-local simulated state and telemetry. No remote MCP server, provider credentials, production execution or live telemetry collector is included.",
   "excluded": [
@@ -29,23 +29,45 @@
     "Updated entry-point, cockpit, preview-observatory, control-workspace, validation and integration documentation.",
     "Preserved corrected source Markdown diagram links and the renderer link normalization.",
     "Preserved two relative architecture links for nested hosting.",
-    "Preserved an isolated CommonJS package boundary and dependency-free test runner."
+    "Preserved an isolated CommonJS package boundary and dependency-free test runner.",
+    "Renamed the deployment workspace Runway and added persistent light, dark, and system appearance to the standalone pages."
   ],
-  "fileCountExcludingManifest": 120,
+  "fileCountExcludingManifest": 123,
   "files": [
     {
       "path": "README.md",
-      "bytes": 33137,
-      "sha256": "4aad2f924b2218953aec2ed0a054426a87c6c00c4eb69d1ab28d067859084048",
+      "bytes": 33258,
+      "sha256": "8a9e3539a2935d13cb184dad31ce495509368aa1329dcd78230e5bd9422a296f",
       "publishedSourceSha256": "edd17bda9346d33fb0a982a7b950b1f44eadb2b366d8caf313d42c40958ac8c4",
       "changedForExport": true
     },
     {
       "path": "dist/app.js",
-      "bytes": 98402,
-      "sha256": "01b0d84e5e09537382f57f494b5f42764fb5a5b453535b710a6945be2713cd92",
+      "bytes": 98394,
+      "sha256": "9fb0c10f6b23d55fd28356bc1b59b521872eb36221b5a6ff19e2285581e8022d",
       "publishedSourceSha256": "01b0d84e5e09537382f57f494b5f42764fb5a5b453535b710a6945be2713cd92",
-      "changedForExport": false
+      "changedForExport": true
+    },
+    {
+      "path": "dist/appearance.css",
+      "bytes": 1134,
+      "sha256": "aebbda83fb2b47bfa192084b6f3db6d01b5698e4f9fd51b28d086f111b64c88b",
+      "publishedSourceSha256": null,
+      "changedForExport": true
+    },
+    {
+      "path": "dist/appearance.js",
+      "bytes": 1715,
+      "sha256": "d9372f07ceb13d89062bd4bec7b4cc29ee53d3b21400823e5c0f1763a69ef291",
+      "publishedSourceSha256": null,
+      "changedForExport": true
+    },
+    {
+      "path": "dist/architecture.html",
+      "bytes": 950,
+      "sha256": "7695d856a38e36a63070430acb22937446814e9d3fe24fb248d1662077e09d5f",
+      "publishedSourceSha256": "67d86c91c8d9b10461a8416c9abf1f476465c6efc033f76c8f705d0e8c250f04",
+      "changedForExport": true
     },
     {
       "path": "dist/architecture/01-platform.dot",
@@ -349,13 +371,6 @@
       "changedForExport": false
     },
     {
-      "path": "dist/architecture.html",
-      "bytes": 792,
-      "sha256": "67d86c91c8d9b10461a8416c9abf1f476465c6efc033f76c8f705d0e8c250f04",
-      "publishedSourceSha256": "67d86c91c8d9b10461a8416c9abf1f476465c6efc033f76c8f705d0e8c250f04",
-      "changedForExport": false
-    },
-    {
       "path": "dist/artifact-fixtures.js",
       "bytes": 87208,
       "sha256": "25abaa7d759c0ec11d2381c6cebbf3b827b481be6ce73257928bed50d927aedc",
@@ -399,17 +414,17 @@
     },
     {
       "path": "dist/cockpit-theme.css",
-      "bytes": 33799,
-      "sha256": "14b9bc66d6bf317af1eab4a1ff07562fadf7274c8c1354c3c14add8206298410",
+      "bytes": 33795,
+      "sha256": "4cafb82f487fdde365a69b4ed072456c3436e63fb19601d7c3abbb8fb1e594b6",
       "publishedSourceSha256": "14b9bc66d6bf317af1eab4a1ff07562fadf7274c8c1354c3c14add8206298410",
-      "changedForExport": false
+      "changedForExport": true
     },
     {
       "path": "dist/cockpit-ui.js",
-      "bytes": 19082,
-      "sha256": "3d3de54c6f5d291064ae2547099fff519c7771f8823dd7376dde28d2abc9b20a",
+      "bytes": 19088,
+      "sha256": "ef2e7c5618006cdc161c8fd7caa1b42010e747af122a572e70b6e57c93aa0e99",
       "publishedSourceSha256": "3d3de54c6f5d291064ae2547099fff519c7771f8823dd7376dde28d2abc9b20a",
-      "changedForExport": false
+      "changedForExport": true
     },
     {
       "path": "dist/control-store.js",
@@ -518,10 +533,10 @@
     },
     {
       "path": "dist/index.html",
-      "bytes": 3058,
-      "sha256": "1db2d1e9a1f48b52b2e985be85a009c04b747df99e1b486e9d42b038b3e80625",
+      "bytes": 3212,
+      "sha256": "a90b076e03e30a3f213bd4f5361d39295cd5fbc6f819452ef9d89d5aad24e49b",
       "publishedSourceSha256": "1db2d1e9a1f48b52b2e985be85a009c04b747df99e1b486e9d42b038b3e80625",
-      "changedForExport": false
+      "changedForExport": true
     },
     {
       "path": "dist/live-simulation.js",
@@ -532,24 +547,24 @@
     },
     {
       "path": "dist/live.css",
-      "bytes": 45963,
-      "sha256": "5414bf87fecc4851fd1e70dbe1995f0106ba82b860744883b6863a5ac156eb30",
+      "bytes": 55012,
+      "sha256": "f551bc1218156a5f92174717ef3c5f7b6cecce1b56322a6bddae792716c78d86",
       "publishedSourceSha256": "5414bf87fecc4851fd1e70dbe1995f0106ba82b860744883b6863a5ac156eb30",
-      "changedForExport": false
+      "changedForExport": true
     },
     {
       "path": "dist/live.js",
-      "bytes": 63518,
-      "sha256": "05b60e7319dab29f01210cafc55351b4aa067ee46ec295089d60002a707a05e4",
+      "bytes": 63803,
+      "sha256": "1c47ba17334bedf58a9048a7412cf24a214014300e7e66df6bb1d99cb6d20347",
       "publishedSourceSha256": "05b60e7319dab29f01210cafc55351b4aa067ee46ec295089d60002a707a05e4",
-      "changedForExport": false
+      "changedForExport": true
     },
     {
       "path": "dist/manifest.webmanifest",
-      "bytes": 250,
-      "sha256": "8d18c2037354e88c55ebaf83d88bd9439c6bea0bb6e72504feca2e4f76cc06be",
+      "bytes": 238,
+      "sha256": "08db6026a2062035e41e81406b24c234f6c32cfc2360588f54722071c02bd4f6",
       "publishedSourceSha256": "8d18c2037354e88c55ebaf83d88bd9439c6bea0bb6e72504feca2e4f76cc06be",
-      "changedForExport": false
+      "changedForExport": true
     },
     {
       "path": "dist/operations-dashboard.css",
@@ -588,17 +603,17 @@
     },
     {
       "path": "dist/platform-ui.css",
-      "bytes": 18384,
-      "sha256": "3e90d6b626180901680ab3a05ec14f9f0c0ac269943e28b9a5c95cc4d6982912",
+      "bytes": 19287,
+      "sha256": "d24306acd73a5bdc1b3969673a70848383479ae9661bbb6e207203679dc8067e",
       "publishedSourceSha256": "3e90d6b626180901680ab3a05ec14f9f0c0ac269943e28b9a5c95cc4d6982912",
-      "changedForExport": false
+      "changedForExport": true
     },
     {
       "path": "dist/platform-ui.mjs",
-      "bytes": 24454,
-      "sha256": "b08779850c8cdd92cb8d61c43b71f8b52e0ae84e95e3f196673d27bc01fb9f30",
+      "bytes": 24735,
+      "sha256": "4ae3b16b565e966a06d64699959189a28fa4c64b543116e049c806f528b37865",
       "publishedSourceSha256": "b08779850c8cdd92cb8d61c43b71f8b52e0ae84e95e3f196673d27bc01fb9f30",
-      "changedForExport": false
+      "changedForExport": true
     },
     {
       "path": "dist/preview-observatory.css",
@@ -630,10 +645,10 @@
     },
     {
       "path": "dist/release-app.js",
-      "bytes": 61403,
-      "sha256": "89b0b504b6cb445cf610768dae47cde2ec230da25a70398d78260f6c18d369b0",
+      "bytes": 61034,
+      "sha256": "318b96890f8d66c3f2dd81bfcc6bd3df6468bcda7c8f55bdb29224aa4542f977",
       "publishedSourceSha256": "89b0b504b6cb445cf610768dae47cde2ec230da25a70398d78260f6c18d369b0",
-      "changedForExport": false
+      "changedForExport": true
     },
     {
       "path": "dist/release-icons.js",
@@ -650,6 +665,13 @@
       "changedForExport": false
     },
     {
+      "path": "dist/runway.svg",
+      "bytes": 340,
+      "sha256": "1eac13f23a08d31a8d22b3f6a43c326cd8231624db85db2b21994aa41e4f5406",
+      "publishedSourceSha256": null,
+      "changedForExport": true
+    },
+    {
       "path": "dist/styles.css",
       "bytes": 43839,
       "sha256": "edb12026a2312b8b78a3a0e782456e47b0d9fc6a04910c4eb3feae73946a8bc4",
@@ -658,17 +680,17 @@
     },
     {
       "path": "dist/system.html",
-      "bytes": 837,
-      "sha256": "80583e23b5dd741846b9c29aaa7c79d2125e08bb47ef839ebd4feb5c1ee5d278",
+      "bytes": 999,
+      "sha256": "91d8069b42309903c6ffb0b9bde151e4b4089ce7839f82d8c99e6f158aa0ec99",
       "publishedSourceSha256": "80583e23b5dd741846b9c29aaa7c79d2125e08bb47ef839ebd4feb5c1ee5d278",
-      "changedForExport": false
+      "changedForExport": true
     },
     {
       "path": "dist/workbench.html",
-      "bytes": 1604,
-      "sha256": "1099d3f2583a218c72dd52dd53da7dda3cff2cfba508288b713b6ee81d3f89e7",
+      "bytes": 1511,
+      "sha256": "7c22de9b69452f7d26d892ae72929de6a27939131a60890bf040842f98720c79",
       "publishedSourceSha256": "1099d3f2583a218c72dd52dd53da7dda3cff2cfba508288b713b6ee81d3f89e7",
-      "changedForExport": false
+      "changedForExport": true
     },
     {
       "path": "dist/workspace-catalog.js",
@@ -824,10 +846,10 @@
     },
     {
       "path": "tests/operations-routing.cjs",
-      "bytes": 5031,
-      "sha256": "34391458b7183060c141ae5aacd905e89fe10a600bdb41c6342cdd7360c3e09e",
+      "bytes": 5058,
+      "sha256": "1bce4041a3a5f0882e7e15c779127672002387a3801eca9f7cfdbccba080f5cc",
       "publishedSourceSha256": "34391458b7183060c141ae5aacd905e89fe10a600bdb41c6342cdd7360c3e09e",
-      "changedForExport": false
+      "changedForExport": true
     },
     {
       "path": "tests/platform-model.mjs",

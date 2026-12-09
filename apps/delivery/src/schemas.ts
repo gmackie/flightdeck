@@ -1,0 +1,216 @@
+import { Schema as S } from "effect";
+export const Id = S.String.check(S.isPattern(/^[a-zA-Z0-9][a-zA-Z0-9._:/@-]{0,255}$/));
+export const Digest = S.String.check(S.isPattern(/^sha256:[a-f0-9]{64}$/));
+const array = <T extends S.Constraint>(item: T) => S.mutable(S.Array(item));
+export const Principal = S.Struct({ issuer: S.String, subject: S.String });
+export const Reference = S.Struct({
+  workspaceId: Id,
+  authority: Id,
+  kind: Id,
+  id: Id,
+  revision: S.String,
+});
+export const Candidate = S.Struct({
+  repositoryId: Id,
+  baseRevision: S.String,
+  headRevision: S.String,
+  treeDigest: Digest,
+});
+export const Artifact = S.Struct({
+  digest: Digest,
+  buildRecipeDigest: Digest,
+  sourceTreeDigest: Digest,
+  manifestRef: Reference,
+});
+export const Adapter = S.Struct({ id: Id, revision: S.String });
+export const Policy = S.Struct({
+  mode: S.Literals(["auto", "manual"]),
+  requiredApprovals: S.Int,
+  policyRevision: Id,
+  maxAgeSeconds: S.Int,
+});
+export const LegKind = S.Literals([
+  "source",
+  "build",
+  "release",
+  "preview",
+  "verify",
+  "deploy",
+  "observe",
+  "publish",
+]);
+export const Leg = S.Struct({
+  id: Id,
+  name: S.String,
+  kind: LegKind,
+  dependsOn: array(Id),
+  environmentId: S.optionalKey(Id),
+  adapter: Adapter,
+  requiredChecks: array(Id),
+  clearance: Policy,
+  maxAttempts: S.Int,
+});
+export const PlanInput = S.Struct({
+  workspaceId: Id,
+  id: Id,
+  name: S.String,
+  maxConcurrentLegs: S.Int,
+  legs: array(Leg),
+});
+export const Plan = S.Struct({ ...PlanInput.fields, revision: Digest });
+export const Inputs = S.Struct({
+  specification: Reference,
+  candidate: Candidate,
+  configurationDigest: Digest,
+  artifact: S.NullOr(Artifact),
+});
+export const Environment = S.Struct({ id: Id, epoch: S.Int });
+export const Subject = S.Struct({
+  schemaVersion: S.Literal(1),
+  workspaceId: Id,
+  runId: Id,
+  plan: S.Struct({ id: Id, revision: Digest }),
+  leg: S.Struct({ id: Id, attempt: S.Int, kind: LegKind, adapter: Adapter }),
+  specification: Reference,
+  candidate: Candidate,
+  artifact: S.NullOr(Artifact),
+  configurationDigest: Digest,
+  environment: S.NullOr(Environment),
+  predecessors: array(S.Struct({ legId: Id, attempt: S.Int, receiptDigest: Digest })),
+  policy: Policy,
+  requiredChecks: array(Id),
+});
+export const Verdict = S.Struct({
+  id: Id,
+  authority: S.Literal("verify"),
+  workspaceId: Id,
+  subjectDigest: Digest,
+  status: S.Literals(["pass", "fail", "unknown"]),
+  checks: array(
+    S.Struct({ id: Id, status: S.Literals(["pass", "fail", "unknown"]), evidenceRef: Reference }),
+  ),
+  issuedAt: S.Int,
+  expiresAt: S.Int,
+});
+export const Approval = S.Struct({
+  id: Id,
+  authority: S.Literal("open-approval"),
+  workspaceId: Id,
+  subjectDigest: Digest,
+  action: S.Literal("flightdeck.leg.dispatch"),
+  decision: S.Literals(["approved", "rejected"]),
+  approver: Principal,
+  issuedAt: S.Int,
+  expiresAt: S.Int,
+});
+export const Receipt = S.Struct({
+  id: Id,
+  operationId: Id,
+  workspaceId: Id,
+  runId: Id,
+  legId: Id,
+  attempt: S.Int,
+  subjectDigest: Digest,
+  adapter: Adapter,
+  status: S.Literals(["succeeded", "failed", "unknown"]),
+  observedAt: S.Int,
+  artifact: S.NullOr(Artifact),
+  environmentEpoch: S.NullOr(S.Int),
+  externalReference: S.String,
+  details: S.String,
+  effects: S.Literals(["none", "applied", "unknown"]),
+  digest: Digest,
+});
+export const Clearance = S.Struct({
+  id: Id,
+  subjectDigest: Digest,
+  subject: Subject,
+  status: S.Literals(["granted", "consumed", "revoked"]),
+  createdAt: S.Int,
+  expiresAt: S.Int,
+  verdictId: S.NullOr(Id),
+  approvalIds: array(Id),
+  actor: Principal,
+  consumedAt: S.NullOr(S.Int),
+  authorizationId: S.NullOr(Id),
+  authorizationExpiresAt: S.NullOr(S.Int),
+  operationId: S.NullOr(Id),
+});
+export const Attempt = S.Struct({
+  attempt: S.Int,
+  status: S.Literals([
+    "waiting",
+    "ready",
+    "running",
+    "succeeded",
+    "failed",
+    "unknown",
+    "cancelled",
+  ]),
+  operationId: S.NullOr(Id),
+  startedAt: S.NullOr(S.Int),
+  finishedAt: S.NullOr(S.Int),
+  clearance: S.NullOr(Clearance),
+  clearanceHistory: array(Clearance),
+  receipt: S.NullOr(Receipt),
+});
+export const Event = S.Struct({
+  id: S.String,
+  schemaVersion: S.Literal(1),
+  sequence: S.Int,
+  workspaceId: Id,
+  runId: Id,
+  aggregateVersion: S.Int,
+  type: S.String,
+  occurredAt: S.Int,
+  actor: Principal,
+  legId: S.NullOr(Id),
+  references: array(S.String),
+});
+export const Run = S.Struct({
+  id: Id,
+  workspaceId: Id,
+  version: S.Int,
+  status: S.Literals(["running", "held", "failed", "succeeded", "cancelling", "cancelled"]),
+  plan: Plan,
+  inputs: Inputs,
+  initiatedBy: Principal,
+  createdAt: S.Int,
+  updatedAt: S.Int,
+  legs: array(S.Struct({ id: Id, current: Attempt, history: array(Attempt) })),
+  events: array(Event),
+});
+export const Result = S.Struct({ run: Run, operationId: S.NullOr(Id), events: array(Event) });
+export const Binding = S.Struct({ subject: Subject, subjectDigest: Digest });
+export const StartInput = S.Struct({ planId: Id, planRevision: Digest, runId: Id, inputs: Inputs });
+export const Command = S.Struct({
+  type: S.Literals(["grant", "dispatch", "hold", "resume", "cancel", "retry", "revoke"]),
+  expectedVersion: S.Int,
+  legId: S.optionalKey(Id),
+  expectedAttempt: S.optionalKey(S.Int),
+  subjectDigest: S.optionalKey(Digest),
+  verdictId: S.optionalKey(Id),
+  approvalIds: S.optionalKey(array(Id)),
+});
+export const RecordInput = S.Struct({ legId: Id, receiptId: Id, expectedVersion: S.Int });
+export const Workspace = { workspaceId: Id };
+export const Flight = { ...Workspace, runId: Id };
+export const Plans = array(Plan);
+export const Runs = array(Run);
+export const Events = array(Event);
+export const Status = S.Struct({
+  workspaceId: Id,
+  activeOperations: S.Int,
+  pendingEvents: S.Int,
+  executorConnected: S.Boolean,
+  verificationConnected: S.Boolean,
+  approvalConnected: S.Boolean,
+  eventSinkConnected: S.Boolean,
+});
+
+/** Effect's validation and JSON Schema facets power the same MCP contracts. */
+export function standard<T extends S.ConstraintDecoder<unknown>>(schema: T) {
+  const validation = S.toStandardSchemaV1(schema, { parseOptions: { onExcessProperty: "error" } });
+  const json = S.toStandardJSONSchemaV1(schema);
+  return { "~standard": { ...validation["~standard"], ...json["~standard"] } };
+}
