@@ -6,12 +6,12 @@ Worker. The Worker runs first only for `/api/*`, `/_fd/*`, `/v1/*`, `/healthz` a
 
 Build and run from `apps/flightdeck`:
 
-- `pnpm run dev` builds the dashboard, then runs `wrangler dev`.
-- `pnpm run ship` builds the dashboard, then runs `wrangler deploy`.
+- `pnpm run dev` builds the dashboard, then runs `cf dev`.
+- `pnpm run ship` builds the dashboard, then runs `cf deploy`.
 
-Don't run `pnpm deploy` (pnpm's built-in command) or a bare `wrangler deploy`: neither
+Don't run `pnpm deploy` (pnpm's built-in command) or a bare `cf deploy`: neither
 builds the dashboard, so the Worker would ship stale or missing assets. For a dry run,
-use `pnpm run build:dashboard && pnpm exec wrangler deploy --dry-run`.
+use `pnpm run build:dashboard && pnpm exec cf deploy --dry-run`.
 
 ## Cloudflare Access
 

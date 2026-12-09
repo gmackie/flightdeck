@@ -1,5 +1,5 @@
 # ForgeGraph delivery for Flightdeck (FLIG-49). `forge deploy create production` deploys the
-# existing `flightdeck` Worker from a ForgeGraph node: `buildCommand` and then `deployCommand` run
+# existing `flightdeck` Worker from a ForgeGraph node: the dashboard build and the Cloudflare CLI run
 # in `appDir` (apps/flightdeck), with Cloudflare credentials from the workspace integration. This
 # replaces the hand-run `pnpm run ship`.
 #
@@ -7,16 +7,16 @@
 # git.forgegraf.com/gmackie/flightdeck copy is kept in sync by the GitHub push/workflow_run webhook.
 #
 # The Worker serves the dashboard SPA from ../dashboard/dist, so the build step builds it before
-# Wrangler uploads. Workspace packages export their TypeScript sources and need no build.
+# the CLI uploads. Workspace packages export their TypeScript sources and need no build.
 #
-# D1 migrations (apps/flightdeck/migrations) are NOT chained into deployCommand. Apply them on
-# purpose with `wrangler d1 migrations apply DB --remote` when a change adds one.
+# D1 migrations (apps/flightdeck/migrations) are applied separately with
+# `pnpm db:migrate` in apps/flightdeck when a change adds one.
 #
 # Only apps/flightdeck deploys. apps/lifecycle-mcp (flightdeck-lifecycle-mcp) is an optional,
 # separate Worker that is not deployed in production; it has no target here.
 #
-# The Worker has no secrets today, so secret sync is off. Its configuration is the `vars` block in
-# apps/flightdeck/wrangler.jsonc.
+# The Worker has no secrets today, so secret sync is off. Its configuration is the bindings in
+# apps/flightdeck/cloudflare.config.ts.
 
 app: flightdeck
 server: https://forgegraf.com
@@ -33,9 +33,8 @@ stages:
         config:
           workerName: flightdeck
           appDir: apps/flightdeck
-          configPath: apps/flightdeck/wrangler.jsonc
-          buildCommand: pnpm install --frozen-lockfile && pnpm build:dashboard
-          deployCommand: pnpm exec wrangler deploy
+          deployTool: cf
+          buildCommand: pnpm build:dashboard
           syncSecrets: false
           # The production health probe ForgeGraph runs after a deploy.
           healthCheckUrl: https://flightdeck.gmac.workers.dev/healthz

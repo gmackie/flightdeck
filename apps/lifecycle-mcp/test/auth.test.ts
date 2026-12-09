@@ -169,7 +169,7 @@ describe("fail-closed configuration", () => {
     }
   });
 
-  it("the deployed defaults (wrangler.jsonc) serve nothing", async () => {
+  it("the deployed defaults (wrangler.test.jsonc) serve nothing", async () => {
     const res = await exports.default.fetch(
       new Request(MCP_URL, {
         method: "POST",

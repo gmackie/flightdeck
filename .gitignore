@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .wrangler/
+.cloudflare/
 worker-configuration.d.ts
 .dev.vars*
 examples/demo-app/public/fd.js
