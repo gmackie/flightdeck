@@ -107,7 +107,7 @@ Use the same Cloudflare account and D1 database as the rest of Flightdeck.
    `app_capabilities`; existing keys keep working. 0006 adds `process_definitions`):
 
    ```bash
-   cd apps/flightdeck && pnpm exec wrangler d1 migrations apply flightdeck --remote
+   cd apps/flightdeck && pnpm db:migrate
    ```
 
 2. **Create the stream, sink and pipeline.** With the dev script (needs `CATALOG_TOKEN_FILE`
@@ -145,7 +145,7 @@ Use the same Cloudflare account and D1 database as the rest of Flightdeck.
 
 4. **Name the lifecycle admins.** Set `LIFECYCLE_ADMINS` in `wrangler.jsonc` `vars` to the
    Access emails or service-token client ids that may manage lifecycle access, and deploy
-   (`wrangler deploy` replaces vars set in the dashboard). Keep the list short.
+   (the configuration declares the Worker’s vars). Keep the list short.
 
 5. **Grant the app** (the app must already be registered), as a lifecycle admin:
 

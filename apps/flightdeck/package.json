@@ -4,9 +4,10 @@
   "type": "module",
   "scripts": {
     "build:dashboard": "pnpm --filter @flightdeckhq/dashboard build",
-    "dev": "pnpm build:dashboard && wrangler dev",
-    "ship": "pnpm build:dashboard && wrangler deploy",
-    "typecheck": "wrangler types --strict-vars false && tsc -p ."
+    "dev": "pnpm build:dashboard && cf dev",
+    "ship": "pnpm build:dashboard && cf deploy",
+    "db:migrate": "cf d1 migrations apply fa1402e6-0f7a-4ba0-ba1b-348d0dee8ae1 --dir migrations",
+    "typecheck": "wrangler types --config wrangler.test.jsonc --strict-vars false && tsc -p ."
   },
   "dependencies": {
     "@flightdeckhq/lifecycle": "workspace:*",
@@ -19,7 +20,8 @@
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "1.8.4",
-    "wrangler": "4.164.0",
-    "@modelcontextprotocol/client": "2.4.0"
+    "@modelcontextprotocol/client": "2.4.0",
+    "cf": "1.0.0-rc.7",
+    "wrangler": "4.171.0"
   }
 }
