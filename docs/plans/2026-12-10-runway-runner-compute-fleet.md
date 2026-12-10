@@ -83,6 +83,14 @@ Ship short-range metrics into the runner fleet DO (for UI trends), durable event
 
 A host showing memory pressure, disk pressure, stale heartbeat or incompatible toolchains must be shown as **degraded/not schedulable** rather than silently ignored. Alert/reconcile tasks should route to Mailroom and Kanbanger/agent-SDLC, with OpenApproval controlling disruptive remediation, two-person changes and break glass. Automated cleanup may run only with exact ownership and idempotency, not an unconstrained remote shell.
 
+## Governed unattended runner operations
+
+The v2 [runner automation guard](../../packages/delivery/src/runner-automation.ts) models **enroll, activate, reserve, drain, reboot, patch, resize, cleanup and retire** as action-bound subjects. Each subject pins runner identity, generation, fleet revision, CPU/RAM/disk budget, toolchain/capability digest, current evidence snapshot and target revision. An authenticated Verify adapter must return current passing required checks. Only the matching OpenApproval one-use `ensure → claim` may permit a trusted executor mutation; the result must be independently observed and recorded, or remain uncertain. [Focused tests](../../packages/delivery/tests/runner-automation.test.ts) cover automatic success, pending human reviews, stale/mismatched evidence, claim replay, failed readback and exact budget generation binding.
+
+The safety interlock that **blocks or quarantines a host** for stale telemetry, suspected duplicate dispatch or unconfirmed cleanup remains fail-closed even if Verify or OpenApproval is offline. That protective deny does not reauthorize reboot/repair/reactivation. Reactivation is a new governed operation. A routine reservation policy can auto-approve within a prepublished capacity and cost envelope; high-impact resizing, signer changes, security exceptions and break-glass must use the applicable human/quorum policy. Never make normal heartbeat delivery wait on an approval service.
+
+These are transport-independent domain guards, **not** integrated with the production runner admission gateway. The native executor, trusted attestation source and deployed OpenApproval authority must be wired before physical host effects are enabled.
+
 ## Scale and remote execution next steps
 
 - **Connector integration:** create a scoped runner enrollment/attestation gateway (Nathan machine grant/Cloudflare Access service token or a stronger mTLS/TPM-bound mechanism) and signed operation/cleanup receipt validation. The `identityRef` on its own is not proof.
