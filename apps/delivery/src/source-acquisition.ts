@@ -26,7 +26,7 @@ function need(condition: unknown, code: string, message: string, status = 409): 
 const sha1 = /^[a-f0-9]{40}$/;
 const sha256 = /^sha256:[a-f0-9]{64}$/;
 const encoder = new TextEncoder();
-const decoder = new TextDecoder("utf-8", { fatal: true });
+const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: false });
 function bytesHex(bytes: Uint8Array) {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
@@ -175,7 +175,7 @@ export async function verifySourceMachineSnapshot(
 }
 
 async function limitedJSON(response: Response, signal: AbortSignal): Promise<unknown> {
-  need(response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() === "application/json",
+  need(response.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() === "application/json",
     "source_transport", "Source response was not JSON.", 503);
   const reader = response.body?.getReader();
   need(reader, "source_transport", "Source returned an empty body.", 503);
