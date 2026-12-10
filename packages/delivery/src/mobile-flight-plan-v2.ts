@@ -269,6 +269,7 @@ export async function publishMobileFlightPlanV2(
   );
   const byId = new Map<string, FlightLegV2>();
   const outputs = new Map<string, FlightLegV2>();
+  const storeTargets = new Set<string>();
   for (const leg of input.legs) {
     ensure(leg && typeof leg === "object", "invalid_v2_leg", "Invalid leg.", 400);
     ensure(
@@ -369,6 +370,12 @@ export async function publishMobileFlightPlanV2(
       validateReference(leg.signingIdentityRef, input.workspaceId);
       keysOnly(leg.signingIdentityRef, ["workspaceId", "authority", "kind", "id", "revision"]);
       ensure(
+        leg.signingIdentityRef.authority === "runway" && leg.signingIdentityRef.kind === "signing-identity",
+        "invalid_v2_signing_ref",
+        "Signing may only use a reviewed Runway signing-identity reference.",
+        400,
+      );
+      ensure(
         leg.output &&
           leg.output.format === (leg.platform === "ios" ? "ios-ipa" : "android-aab"),
         "invalid_v2_signed_output",
@@ -411,6 +418,12 @@ export async function publishMobileFlightPlanV2(
         400,
       );
       keysOnly(leg.destination, ["provider", "track"]);
+      const storeKey = JSON.stringify([
+        leg.platform, leg.applicationId, leg.destination.provider,
+        leg.destination.track, leg.environmentId,
+      ]);
+      ensure(!storeTargets.has(storeKey), "duplicate_v2_store_target", "A store track can have only one writer per flight.", 400);
+      storeTargets.add(storeKey);
       ensure(leg.requiredChecks.length > 0, "unguarded_v2_store", "Store mutation requires policy checks.", 400);
     }
   }
