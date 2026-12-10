@@ -13,6 +13,12 @@ The Runway consolidation branch now includes an **isolated SQLite Durable Object
 
 **Safety:** fleet mutations are internal RPC methods only. They are not a public enrollment, heartbeat or runner management API. The trusted runner identity/attestation transport and real executor cleanup receipt verification must be delivered before wiring live Mac/Hetzner workers. Local workerd tests exercise isolated fixtures and do not prove production hardware readiness.
 
+## Fully automated releases and governed runner operations (v2 proposal)
+
+Runway now includes pure domain guards and unit tests for [automated TestFlight, App Store and npm publishing](../../docs/plans/2026-12-10-automated-store-and-npm-releases.md) and [Verify/OpenApproval-governed runner management](../../docs/plans/2026-12-10-runway-runner-compute-fleet.md). The typed v2 Flight Plan supports npm pack/test/publish with hosted OIDC, immutable tarballs and exact Verify evidence, plus native iOS/Android/Maestro legs.
+
+The `runAutomatedRelease` and `runGovernedRunnerAction` helpers retrieve current trusted Verify verdicts, request OpenApproval's exact decision and one-use claim, dispatch once through a trusted executor, independently read back the actual effect and record it with OpenApproval. Missing verdicts, pending/human review, denial and uncertain provider operations fail closed. OpenApproval's production service, v2 executor adapters, native jobs and Apple/npm credentials are **not** configured/deployed; these helpers are not currently invoked by v1 REST/MCP execution. **No production or store publishing occurs from this change.**
+
 ## What runs
 
 The application provides a private operations UI, an Effect 4 `HttpApi`, generated OpenAPI at `/api/openapi.json`, and official MCP SDK tools at `/mcp`. All three call the same `DeliveryService` and SQLite Durable Object commands. There is no browser-local delivery database and the live UI contains no seeded production records.
