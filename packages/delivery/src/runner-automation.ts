@@ -384,7 +384,11 @@ export async function runGovernedRunnerAction(
       "The runner executor must persist its native operation reference.",
       502,
     );
-    const observed = await ports.executor.readback(req.subject, subjectDigest, submitted.providerOperationId);
+    const observed = await ports.executor.readback(
+      req.subject,
+      subjectDigest,
+      submitted.providerOperationId,
+    );
     ensure(
       observed &&
         observed.outcome === "applied" &&
@@ -406,13 +410,21 @@ export async function runGovernedRunnerAction(
       "OpenApproval did not retain a trustworthy action observation.",
       503,
     );
-    return { status: "applied", operationId: req.subject.operationId, evidenceDigest: observed.evidenceDigest };
+    return {
+      status: "applied",
+      operationId: req.subject.operationId,
+      evidenceDigest: observed.evidenceDigest,
+    };
   } catch {
     try {
       await ports.approval.uncertain(intent, claim.approvalId, claim.claimId!);
     } catch {
       // A lost uncertainty response is not permission to repeat a native effect.
     }
-    return { status: "reconcile", operationId: req.subject.operationId, claimId: claim.claimId ?? null };
+    return {
+      status: "reconcile",
+      operationId: req.subject.operationId,
+      claimId: claim.claimId ?? null,
+    };
   }
 }
