@@ -137,9 +137,9 @@ function validateInput(req: RunnerActionGate): void {
       Number.isSafeInteger(s.fleetRevision) && s.fleetRevision >= 0 &&
       [s.runnerIdentityDigest, s.capabilityDigest, s.evidenceSnapshotDigest, s.targetRevision].every(validDigest) &&
       s.resourceBudget &&
-      Number.isSafeInteger(s.resourceBudget.cpuMillicores) && s.resourceBudget.cpuMillicores >= 0 &&
-      Number.isSafeInteger(s.resourceBudget.memoryMiB) && s.resourceBudget.memoryMiB >= 0 &&
-      Number.isSafeInteger(s.resourceBudget.scratchMiB) && s.resourceBudget.scratchMiB >= 0 &&
+      Number.isSafeInteger(s.resourceBudget.cpuMillicores) && s.resourceBudget.cpuMillicores >= 0 && s.resourceBudget.cpuMillicores <= 10_000_000 &&
+      Number.isSafeInteger(s.resourceBudget.memoryMiB) && s.resourceBudget.memoryMiB >= 0 && s.resourceBudget.memoryMiB <= 1_000_000_000 &&
+      Number.isSafeInteger(s.resourceBudget.scratchMiB) && s.resourceBudget.scratchMiB >= 0 && s.resourceBudget.scratchMiB <= 1_000_000_000 &&
       [req.verdictId, req.approvalGateId, req.requesterId, req.beneficiaryId, req.approvalPolicyRevision].every(validId) &&
       validDigest(req.verifyPolicyRevision) &&
       Number.isSafeInteger(req.maxProofAgeMs) &&
@@ -226,6 +226,20 @@ function checkVerify(req: RunnerActionGate, verdict: TrustedVerifyEvidence, dige
   }
 }
 
+const acceptedGateCodes: Record<string, string> = {
+  ready: "APPROVAL_READY",
+  pending: "APPROVAL_PENDING",
+  claimed: "EXECUTION_CLAIMED",
+  uncertain: "EXECUTION_UNCERTAIN",
+  observed: "EXECUTION_OBSERVED",
+  denied: "APPROVAL_DENIED",
+  expired: "APPROVAL_EXPIRED",
+  cancelled: "APPROVAL_CANCELLED",
+  unavailable: "GATE_UNAVAILABLE",
+  conflict: "IDEMPOTENCY_CONFLICT",
+  activation_required: "EMERGENCY_ACTIVATION_REQUIRED",
+};
+
 function checkApproval(req: RunnerActionGate, gate: TrustedGateResult, intentDigest: string): void {
   ensure(
     gate &&
@@ -236,11 +250,18 @@ function checkApproval(req: RunnerActionGate, gate: TrustedGateResult, intentDig
       validId(gate.approvalId) &&
       Number.isSafeInteger(gate.revision) &&
       gate.revision > 0 &&
-      typeof gate.dispatchAllowed === "boolean",
+      typeof gate.dispatchAllowed === "boolean" &&
+      (gate.code === acceptedGateCodes[gate.kind] ||
+        (gate.kind === "cancelled" && gate.code === "APPROVAL_REVOKED") ||
+        (gate.kind === "unavailable" && gate.code === "APPROVAL_INVALIDATED")) &&
+      typeof gate.approvalUrl === "string" &&
+      gate.approvalUrl.startsWith("https://"),
     "runner_policy_binding_mismatch",
     "OpenApproval returned a different runner action or policy binding.",
     502,
   );
+  if (gate.kind === "claimed")
+    ensure(validId(gate.claimId), "runner_claim_id_missing", "Claimed operations must identify their original claim.", 502);
   if (gate.dispatchAllowed)
     ensure(
       gate.kind === "claimed" && validId(gate.claimId),
