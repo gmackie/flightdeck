@@ -68,8 +68,12 @@ export type MobileMigrationPlan = {
 };
 
 function nonempty(value: unknown, maxLength = 256): value is string {
-  return typeof value === "string" && value.length > 0 && value.length <= maxLength &&
-    value.trim().length > 0;
+  return (
+    typeof value === "string" &&
+    value.length > 0 &&
+    value.length <= maxLength &&
+    value.trim().length > 0
+  );
 }
 
 function comparable(a: MobileMigrationTarget, b: MobileMigrationTarget): number {
@@ -77,7 +81,8 @@ function comparable(a: MobileMigrationTarget, b: MobileMigrationTarget): number 
 }
 
 const sortFindings = (a: MobileMigrationFinding, b: MobileMigrationFinding): number =>
-  [a.code, a.legacyAppId, a.legacyVariantId ?? ""].join(":")
+  [a.code, a.legacyAppId, a.legacyVariantId ?? ""]
+    .join(":")
     .localeCompare([b.code, b.legacyAppId, b.legacyVariantId ?? ""].join(":"), "en");
 
 /**
@@ -100,9 +105,14 @@ export function planPreflightMobileMigration(
   const applications: MobileMigrationPlan["applications"] = [];
   const targets: MobileMigrationTarget[] = [];
   for (const app of input) {
-    if (!app || !nonempty(app.id) || !nonempty(app.name) ||
-      !nonempty(app.status) || !Array.isArray(app.variants) ||
-      app.variants.length > 500) {
+    if (
+      !app ||
+      !nonempty(app.id) ||
+      !nonempty(app.name) ||
+      !nonempty(app.status) ||
+      !Array.isArray(app.variants) ||
+      app.variants.length > 500
+    ) {
       findings.push({
         code: "invalid_app",
         severity: "blocker",
@@ -130,10 +140,14 @@ export function planPreflightMobileMigration(
       legacyVariantIds: [],
     });
     for (const variant of app.variants) {
-      if (!variant || !nonempty(variant.id) || !nonempty(variant.name) ||
+      if (
+        !variant ||
+        !nonempty(variant.id) ||
+        !nonempty(variant.name) ||
         !nonempty(variant.status) ||
         (variant.bundleId !== null && !nonempty(variant.bundleId)) ||
-        (variant.androidApplicationId !== null && !nonempty(variant.androidApplicationId))) {
+        (variant.androidApplicationId !== null && !nonempty(variant.androidApplicationId))
+      ) {
         findings.push({
           code: "invalid_variant",
           severity: "blocker",
@@ -186,7 +200,8 @@ export function planPreflightMobileMigration(
           severity: "warning",
           legacyAppId: app.id,
           legacyVariantId: variant.id,
-          detail: "Variant has no iOS bundle ID or Android application ID; retain it as an unresolved registration.",
+          detail:
+            "Variant has no iOS bundle ID or Android application ID; retain it as an unresolved registration.",
         });
       }
     }
@@ -203,8 +218,14 @@ export function planPreflightMobileMigration(
         severity: "blocker",
         legacyAppId: target.legacyAppId,
         legacyVariantId: target.legacyVariantId,
-        detail: "Active " + target.platform + " identity " + target.applicationId +
-          " also belongs to legacy variant " + prior.legacyVariantId + "; verify Apple/Google ownership before import.",
+        detail:
+          "Active " +
+          target.platform +
+          " identity " +
+          target.applicationId +
+          " also belongs to legacy variant " +
+          prior.legacyVariantId +
+          "; verify Apple/Google ownership before import.",
       });
     } else if (!prior) {
       activeIdentities.set(key, target);
