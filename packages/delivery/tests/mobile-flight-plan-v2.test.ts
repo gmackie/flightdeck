@@ -71,7 +71,7 @@ function mobilePlan(): MobileFlightPlanInputV2 {
       {
         ...base("ios-simulator"),
         kind: "build",
-        compute: iosBuild,
+        compute: structuredClone(iosBuild),
         platform: "ios",
         variantId: variant,
         applicationId: bundle,
@@ -83,7 +83,7 @@ function mobilePlan(): MobileFlightPlanInputV2 {
       {
         ...base("ios-archive"),
         kind: "build",
-        compute: iosBuild,
+        compute: structuredClone(iosBuild),
         platform: "ios",
         variantId: variant,
         applicationId: bundle,
@@ -95,7 +95,7 @@ function mobilePlan(): MobileFlightPlanInputV2 {
       {
         ...base("android-emulator"),
         kind: "build",
-        compute: androidBuild,
+        compute: structuredClone(androidBuild),
         platform: "android",
         variantId: variant,
         applicationId: bundle,
@@ -107,7 +107,7 @@ function mobilePlan(): MobileFlightPlanInputV2 {
       {
         ...base("android-bundle"),
         kind: "build",
-        compute: androidBuild,
+        compute: structuredClone(androidBuild),
         platform: "android",
         variantId: variant,
         applicationId: bundle,
@@ -119,7 +119,7 @@ function mobilePlan(): MobileFlightPlanInputV2 {
       {
         ...base("ios-maestro", ["ios-simulator"]),
         kind: "maestro",
-        compute: iosMaestro,
+        compute: structuredClone(iosMaestro),
         platform: "ios",
         variantId: variant,
         applicationId: bundle,
@@ -132,7 +132,7 @@ function mobilePlan(): MobileFlightPlanInputV2 {
       {
         ...base("android-maestro", ["android-emulator"]),
         kind: "maestro",
-        compute: androidMaestro,
+        compute: structuredClone(androidMaestro),
         platform: "android",
         variantId: variant,
         applicationId: bundle,
@@ -145,7 +145,7 @@ function mobilePlan(): MobileFlightPlanInputV2 {
       {
         ...base("ios-sign", ["ios-archive"]),
         kind: "sign",
-        compute: iosSign,
+        compute: structuredClone(iosSign),
         platform: "ios",
         variantId: variant,
         applicationId: bundle,
@@ -162,7 +162,7 @@ function mobilePlan(): MobileFlightPlanInputV2 {
       {
         ...base("android-sign", ["android-bundle"]),
         kind: "sign",
-        compute: androidSign,
+        compute: structuredClone(androidSign),
         platform: "android",
         variantId: variant,
         applicationId: bundle,
