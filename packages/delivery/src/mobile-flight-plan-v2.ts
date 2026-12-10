@@ -1,6 +1,8 @@
 import { requireCondition as ensure } from "./errors.ts";
 import { digest } from "./hash.ts";
 import { validateReference, validDigest, validId } from "./plan.ts";
+import { validateRunnerRequirements } from "./runner-fleet.ts";
+import type { RunnerRequirements } from "./runner-fleet.ts";
 import type { ObjectRef } from "./types.ts";
 
 /**
@@ -34,6 +36,7 @@ export type FlightLegBaseV2 = {
 
 export type FlightBuildLegV2 = FlightLegBaseV2 & {
   kind: "build";
+  compute: RunnerRequirements;
   platform: MobilePlatformV2;
   variantId: string;
   applicationId: string;
@@ -45,6 +48,7 @@ export type FlightBuildLegV2 = FlightLegBaseV2 & {
 
 export type FlightMaestroLegV2 = FlightLegBaseV2 & {
   kind: "maestro";
+  compute: RunnerRequirements;
   platform: MobilePlatformV2;
   variantId: string;
   inputArtifactKey: string;
@@ -57,6 +61,7 @@ export type FlightMaestroLegV2 = FlightLegBaseV2 & {
 
 export type FlightSignLegV2 = FlightLegBaseV2 & {
   kind: "sign";
+  compute: RunnerRequirements;
   platform: MobilePlatformV2;
   variantId: string;
   applicationId: string;
@@ -217,6 +222,32 @@ function requireDependency(
     400,
   );
 }
+function validateCompute(
+  compute: RunnerRequirements,
+  platform: MobilePlatformV2,
+  kind: "build" | "maestro" | "sign",
+): void {
+  validateRunnerRequirements(compute);
+  keysOnly(compute, [
+    "os", "arch", "pool", "capabilities", "resources", "hostId", "isolation",
+  ]);
+  keysOnly(compute.resources, ["cpuMillicores", "memoryMiB", "scratchMiB"]);
+  ensure(compute.isolation === (kind === "maestro" ? "test" : kind),
+    "invalid_v2_compute_isolation",
+    "Compute isolation must match the native leg.", 400);
+  if (platform === "ios")
+    ensure(compute.os === "macos", "ios_requires_macos", "iOS native builds/tests/signing require a Mac runner.", 400);
+  if (kind === "build")
+    ensure(platform === "ios" ? compute.capabilities.some((value) => value.startsWith("xcode-"))
+      : compute.capabilities.includes("android-sdk"),
+    "missing_native_build_toolchain", "Native builds must pin an eligible OS toolchain capability.", 400);
+  if (kind === "maestro")
+    ensure(compute.capabilities.includes("maestro") &&
+      (platform === "ios" ? compute.capabilities.includes("ios-simulator")
+        : compute.capabilities.some((value) => value === "android-emulator" || value === "android-device")),
+    "missing_maestro_device_capability", "Maestro requires a compatible device and runner CLI.", 400);
+}
+
 const base = [
   "id",
   "name",
@@ -232,6 +263,7 @@ function acceptedFields(leg: FlightLegV2): string[] {
     case "build":
       return [
         ...base,
+        "compute",
         "platform",
         "variantId",
         "applicationId",
@@ -243,6 +275,7 @@ function acceptedFields(leg: FlightLegV2): string[] {
     case "maestro":
       return [
         ...base,
+        "compute",
         "platform",
         "variantId",
         "inputArtifactKey",
@@ -255,6 +288,7 @@ function acceptedFields(leg: FlightLegV2): string[] {
     case "sign":
       return [
         ...base,
+        "compute",
         "platform",
         "variantId",
         "applicationId",
@@ -353,6 +387,7 @@ export async function publishMobileFlightPlanV2(
         "Build platform must be iOS or Android.",
         400,
       );
+      validateCompute(leg.compute, leg.platform, "build");
       ensureText(leg.variantId, "Invalid Create variant ID.");
       ensureText(leg.applicationId, "Native build needs an exact platform application ID.");
       ensureDigest(leg.configurationDigest, "Build configuration must be pinned.");
@@ -377,6 +412,7 @@ export async function publishMobileFlightPlanV2(
         "Maestro platform must be iOS or Android.",
         400,
       );
+      validateCompute(leg.compute, leg.platform, "maestro");
       ensureText(leg.variantId, "Invalid Create variant ID.");
       ensureText(leg.applicationId, "Maestro needs an exact native application ID.");
       ensureText(leg.inputArtifactKey, "Maestro needs a pinned simulator/emulator artifact key.");
@@ -429,6 +465,7 @@ export async function publishMobileFlightPlanV2(
         "Sign platform must be iOS or Android.",
         400,
       );
+      validateCompute(leg.compute, leg.platform, "sign");
       ensureText(leg.variantId, "Invalid Create variant ID.");
       ensureText(leg.applicationId, "Signing needs an exact platform application ID.");
       ensureText(leg.inputArtifactKey, "Sign must consume a pinned unsigned artifact key.");
