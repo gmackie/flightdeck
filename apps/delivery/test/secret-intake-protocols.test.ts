@@ -38,7 +38,7 @@ async function mcpBody(response: Response) {
   );
 }
 
-test("secret intake REST and MCP share the metadata-only authorized operation", async () => {
+test("mint and protected entry share the same metadata-only REST and MCP operation", async () => {
   const calls: unknown[] = [];
   const caller: DeliveryCaller = {
     async call(workspaceId, operation) {
@@ -46,18 +46,21 @@ test("secret intake REST and MCP share the metadata-only authorized operation", 
       return { ok: true, value: { collectionEnabled: false, secretStored: false } };
     },
   };
-  const response = await serveHttpApi(rest(intakeInput()), caller);
-  assert.equal(response.status, 200);
-  const result = await mcpBody(
-    await serveMcp(mcp({ workspaceId: "acme", ...intakeInput() }), caller),
-  );
-  assert.deepEqual(result.result.structuredContent.result, await response.json());
+  for (const method of ["cloudflare-mint", "protected-entry"] as const) {
+    const input = { ...intakeInput(), method };
+    const response = await serveHttpApi(rest(input), caller);
+    assert.equal(response.status, 200);
+    const result = await mcpBody(await serveMcp(mcp({ workspaceId: "acme", ...input }), caller));
+    assert.deepEqual(result.result.structuredContent.result, await response.json());
+  }
   assert.deepEqual(
     calls,
-    Array(2).fill({
-      workspaceId: "acme",
-      operation: { type: "secretIntakePreview", input: intakeInput() },
-    }),
+    ["cloudflare-mint", "protected-entry"].flatMap((method) =>
+      Array(2).fill({
+        workspaceId: "acme",
+        operation: { type: "secretIntakePreview", input: { ...intakeInput(), method } },
+      }),
+    ),
   );
 });
 

@@ -257,4 +257,4 @@ The [flight-manifest plan](2026-12-10-runway-flight-manifests.md) refines the cu
 
 ## Secure intake refinement — December 10, 2026
 
-The [secure-intake plan](2026-12-10-runway-secret-intake.md) defines provider mint-and-store and protected human capture. A custody receipt is separate from a use grant and a flight-leg binding. The Secrets workspace is `/secrets.html`; it is a synthetic demonstration with real credential entry disabled. The [T3 handoff](2026-12-10-runway-t3-secret-intake.md) records the current private-card limits and proposed destination-bound bridge.
+The [secure-intake plan](2026-12-10-runway-secret-intake.md) defines provider mint-and-store and protected human capture. A custody receipt is separate from a use grant and a flight-leg binding. The Secrets workspace is `/secrets.html`; it is a synthetic demonstration with real credential entry disabled. The [protected credential intake contract](2026-12-10-runway-protected-credential-intake.md) defines an isolated authenticated human surface and private provider operations without requiring a particular editor or agent host.

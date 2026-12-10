@@ -130,9 +130,9 @@ The file ledger records hashes from the exact owner-private publication and the 
 
 ## Secure secret intake
 
-The [Secrets workspace](dist/secrets.html) demonstrates environment-scoped Cloudflare mint-and-store and T3 private entry, metadata receipts, expired requests, acknowledgement loss and revocation reconciliation. It accepts no credentials and performs no network collection or live storage. The protected T3 bridge and custody provider are unconnected.
+The [Secrets workspace](dist/secrets.html) demonstrates environment-scoped Cloudflare mint-and-store and host-independent protected credential entry, metadata receipts, expired requests, acknowledgement loss and revocation reconciliation. It accepts no credentials and performs no network collection or live storage. The protected capture bridge and custody provider are unconnected.
 
-Read the [secure-intake plan](docs/2026-12-10-runway-secret-intake.md) and [T3 source audit and handoff](docs/2026-12-10-runway-t3-secret-intake.md). The delivery backend adds a separately authorized metadata preview and a port-driven custody engine with durable-journal and provider contracts. The static export imports neither server runtime nor credentials.
+Read the [secure-intake plan](docs/2026-12-10-runway-secret-intake.md) and [protected credential intake contract](docs/2026-12-10-runway-protected-credential-intake.md). The delivery backend adds a separately authorized metadata preview and a port-driven custody engine with durable-journal and provider contracts. The static export imports neither server runtime nor credentials.
 
 ## OpenApproval clearance gates
 

@@ -22,20 +22,20 @@ The state, audit event and outbox row are committed together. Event delivery is 
 
 ## Repository layout
 
-| Path                                      | Responsibility                                                                                         |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `packages/delivery/src`                   | Domain types, canonical digest, plan validation, state machine, SQLite storage, shared command service |
-| `apps/delivery/src/http-api.ts`           | Effect 4 schemas and REST handlers; generated OpenAPI                                                  |
-| `apps/delivery/src/mcp.ts`                | Official MCP SDK tools over the same commands                                                          |
-| `apps/delivery/src/objects.ts`            | Durable coordination, executor readback, outbox delivery, encrypted session storage                    |
-| `apps/delivery/src/auth.ts`               | Nathan grant validation and Gatekeeper self-evaluation                                                 |
-| `apps/delivery/src/oauth-bridge.ts`       | Reusable dual-resource PKCE BFF and AES-GCM session encryption                                         |
-| `apps/delivery/src/providers.ts`          | Strict Verify/OpenApproval resolvers and trusted executor bridge                                       |
+| Path                                      | Responsibility                                                                                                  |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `packages/delivery/src`                   | Domain types, canonical digest, plan validation, state machine, SQLite storage, shared command service          |
+| `apps/delivery/src/http-api.ts`           | Effect 4 schemas and REST handlers; generated OpenAPI                                                           |
+| `apps/delivery/src/mcp.ts`                | Official MCP SDK tools over the same commands                                                                   |
+| `apps/delivery/src/objects.ts`            | Durable coordination, executor readback, outbox delivery, encrypted session storage                             |
+| `apps/delivery/src/auth.ts`               | Nathan grant validation and Gatekeeper self-evaluation                                                          |
+| `apps/delivery/src/oauth-bridge.ts`       | Reusable dual-resource PKCE BFF and AES-GCM session encryption                                                  |
+| `apps/delivery/src/providers.ts`          | Strict Verify/OpenApproval resolvers and trusted executor bridge                                                |
 | `apps/delivery/src/openapproval.ts`       | Private clearance transport, exact policy registry, durable submissions, execution claims and result settlement |
-| `packages/delivery/src/openapproval.ts`  | Authority record validation and stable admission snapshots                                             |
-| `apps/delivery/public`                    | Live, responsive operations UI                                                                         |
-| `docs/prototypes/flightdeck/dist`         | Interactive design reference included as simulated assets at build time                                |
-| `apps/delivery/docs/executor-contract.md` | Required execution service protocol and fencing obligations                                            |
+| `packages/delivery/src/openapproval.ts`   | Authority record validation and stable admission snapshots                                                      |
+| `apps/delivery/public`                    | Live, responsive operations UI                                                                                  |
+| `docs/prototypes/flightdeck/dist`         | Interactive design reference included as simulated assets at build time                                         |
+| `apps/delivery/docs/executor-contract.md` | Required execution service protocol and fencing obligations                                                     |
 
 The private operations UI and sign-in support Light, Dark, and System appearance. The authenticated design reference shares that preference on the same origin and uses simulated data.
 
@@ -98,26 +98,26 @@ The current adapter uses one registered delivery policy boundary per workspace. 
 
 The repository build uses #69's tested control-plane implementation and the Runway interfaces. The configured Gatekeeper Worker still lacks its dedicated AuthZEN PDP bindings as of December 9, 2026. The following dependencies are required for live delivery:
 
-| Setting or integration                           | Required state                                                                                                             |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| `FLIGHTDECK_ORIGIN`                              | Dedicated reviewed HTTPS origin, no path or trailing slash                                                                 |
-| `NATHAN_ORIGIN`, `NATHAN_ISSUER`                 | Staging identity origin and exact access-token issuer                                                                      |
-| `NATHAN_RESOURCE`                                | A registered Runway resource with read/write scopes and app mapping                                                        |
-| `NATHAN_CLIENT_ID`                               | Registered public PKCE client with exact `${FLIGHTDECK_ORIGIN}/auth/callback` redirect                                     |
-| `GATEKEEPER_RESOURCE`                            | Dedicated registered PDP audience/resource with `authzen:evaluate` scope                                                   |
-| Gatekeeper PDP profile                           | Reviewed `AUTHZEN_PDP_*` configuration, issuer/JWKS trust, client allowlist, Nathan PIP mapping and active action policies |
-| `FLIGHTDECK_GATEKEEPER_RESOURCES`                | JSON map such as `{ "workspace-id": { "delivery": "registered-resource-id" } }`                                            |
-| `SESSION_ENCRYPTION_KEY`                         | Secret containing 32 random bytes encoded as base64url                                                                     |
-| Kanbanger specification acceptance               | Reviewed upstream acceptance of the exact supplied revision; this application has no canonical acceptance resolver         |
-| `VERIFY` / `VERIFY_ORIGIN`                       | Deployed Verify authority exposing immutable verdict reads with current producer-trust checks                              |
-| `VERIFY_NATHAN_TOKEN`, `VERIFY_GATEKEEPER_TOKEN` | Scoped machine grants for the same resolver principal in Verify and the PDP                                                |
-| `OPEN_APPROVAL_CLEARANCE`                       | Private service binding to the named `RunwayClearanceBridge`; required for every new automatic/manual admission             |
-| `OPEN_APPROVAL_RUNWAY_BRIDGE_TOKEN`             | Dedicated machine credential supplied through secure configuration; never a caller or example field                        |
-| `RUNWAY_CLEARANCE_POLICIES`                     | Exact workspace/plan/revision/leg-to-policy registry; missing or malformed registrations fail closed                         |
-| `OPEN_APPROVAL_REVIEW_BASE_URL`                 | Optional authenticated HTTPS review base ending in `/`, without credentials, query or fragment; absent yields `null`         |
-| OpenApproval production authority/human adapter | Current policy, Verify, permission, canonical people/groups and action-bound human assurance; not supplied by this increment |
-| `EXECUTOR`, `EXECUTOR_ADAPTERS`                  | Trusted execution service implementing the documented protocol, with exact adapter ID/revision/kind registry               |
-| `EVENTS`                                         | Optional trusted event sink; unacknowledged events remain durable when disconnected                                        |
+| Setting or integration                           | Required state                                                                                                               |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `FLIGHTDECK_ORIGIN`                              | Dedicated reviewed HTTPS origin, no path or trailing slash                                                                   |
+| `NATHAN_ORIGIN`, `NATHAN_ISSUER`                 | Staging identity origin and exact access-token issuer                                                                        |
+| `NATHAN_RESOURCE`                                | A registered Runway resource with read/write scopes and app mapping                                                          |
+| `NATHAN_CLIENT_ID`                               | Registered public PKCE client with exact `${FLIGHTDECK_ORIGIN}/auth/callback` redirect                                       |
+| `GATEKEEPER_RESOURCE`                            | Dedicated registered PDP audience/resource with `authzen:evaluate` scope                                                     |
+| Gatekeeper PDP profile                           | Reviewed `AUTHZEN_PDP_*` configuration, issuer/JWKS trust, client allowlist, Nathan PIP mapping and active action policies   |
+| `FLIGHTDECK_GATEKEEPER_RESOURCES`                | JSON map such as `{ "workspace-id": { "delivery": "registered-resource-id" } }`                                              |
+| `SESSION_ENCRYPTION_KEY`                         | Secret containing 32 random bytes encoded as base64url                                                                       |
+| Kanbanger specification acceptance               | Reviewed upstream acceptance of the exact supplied revision; this application has no canonical acceptance resolver           |
+| `VERIFY` / `VERIFY_ORIGIN`                       | Deployed Verify authority exposing immutable verdict reads with current producer-trust checks                                |
+| `VERIFY_NATHAN_TOKEN`, `VERIFY_GATEKEEPER_TOKEN` | Scoped machine grants for the same resolver principal in Verify and the PDP                                                  |
+| `OPEN_APPROVAL_CLEARANCE`                        | Private service binding to the named `RunwayClearanceBridge`; required for every new automatic/manual admission              |
+| `OPEN_APPROVAL_RUNWAY_BRIDGE_TOKEN`              | Dedicated machine credential supplied through secure configuration; never a caller or example field                          |
+| `RUNWAY_CLEARANCE_POLICIES`                      | Exact workspace/plan/revision/leg-to-policy registry; missing or malformed registrations fail closed                         |
+| `OPEN_APPROVAL_REVIEW_BASE_URL`                  | Optional authenticated HTTPS review base ending in `/`, without credentials, query or fragment; absent yields `null`         |
+| OpenApproval production authority/human adapter  | Current policy, Verify, permission, canonical people/groups and action-bound human assurance; not supplied by this increment |
+| `EXECUTOR`, `EXECUTOR_ADAPTERS`                  | Trusted execution service implementing the documented protocol, with exact adapter ID/revision/kind registry                 |
+| `EVENTS`                                         | Optional trusted event sink; unacknowledged events remain durable when disconnected                                          |
 
 At the source-build checkpoint, Cloudflare inventory confirmed `nathan-stg-auth` at `nathan-stg.gmac.io` and `gatekeeper-console-dev-m6dudqv2v56h6fh2` at `gatekeeper.gmac.io`. The deployed Gatekeeper service had no dedicated `AUTHZEN_PDP_*` bindings, so that profile was disabled. The app therefore fails closed; this change does not alter existing Gatekeeper authentication. Re-check current inventory before deployment rather than assuming these observations remain current.
 
@@ -135,10 +135,10 @@ The matching MCP tools expose every domain operation, including status, immutabl
 
 ### OpenApproval request, inspection and admission
 
-| Operation | REST route under the workspace root | MCP tool |
-| --- | --- | --- |
-| Submit/reconcile clearance | `POST /flights/:runId/clearance-requests` | `runway_clearance_request` |
-| Inspect current exact request | `GET /flights/:runId/clearance-requests/:requestId` | `runway_clearance_get` |
+| Operation                     | REST route under the workspace root                 | MCP tool                   |
+| ----------------------------- | --------------------------------------------------- | -------------------------- |
+| Submit/reconcile clearance    | `POST /flights/:runId/clearance-requests`           | `runway_clearance_request` |
+| Inspect current exact request | `GET /flights/:runId/clearance-requests/:requestId` | `runway_clearance_get`     |
 
 Submit takes `legId`, `expectedVersion`, `subjectDigest` and, where checks require it, `verdictId`, plus the stable `Idempotency-Key`. MCP wraps these in `input` and supplies `workspaceId`, `runId` and `commandId`. GET supplies the same exact binding as query parameters; MCP read adds `requestId` within `input`. Actor identity and policy come from trusted server context. The existing schema-version-1 subject and historical `flightdeck.leg.dispatch` action remain unchanged.
 
@@ -184,15 +184,17 @@ Persist the accepted registration and lease before dispatch. New starts must res
 
 ## Secure secret intake
 
-`POST /api/v1/workspaces/:workspaceId/secrets/intake/preview` and `runway_secret_intake_preview` accept only `systemId`, `environmentId`, `requirementId`, `consumerId`, `method` (`cloudflare-mint` or `t3-private`), and `accessTtlSeconds`. The review binds the actual registered policy and environment metadata. It creates no capture session, token, secret, grant or binding. Input validation errors never echo submitted values, unexpected property names or paths.
+`POST /api/v1/workspaces/:workspaceId/secrets/intake/preview` and `runway_secret_intake_preview` accept only `systemId`, `environmentId`, `requirementId`, `consumerId`, `method` (`cloudflare-mint` or `protected-entry`), and `accessTtlSeconds`. The review binds the actual registered policy and environment metadata. It creates no capture session, token, secret, grant or binding. Input validation errors never echo submitted values, unexpected property names or paths. The protected-entry contract is independent of a particular editor, agent host or desktop application.
 
 Intake-policy inspection requires the Nathan application scope `runway:secrets:read`, a workspace `secrets` resource in `FLIGHTDECK_GATEKEEPER_RESOURCES`, and Gatekeeper action `runway.secret.inspect`. Add that scope to the Nathan client/resource registration and configured requested scopes when enabling this read-only feature. Existing delivery-read/write scopes do not imply it. Existing flight-leg binding references remain deployment metadata under their prior authorization.
 
 `RUNWAY_SECRET_POLICIES` is an optional deployment-owned array of `SecretIntakePolicy` entries. See the [synthetic policy](../../docs/examples/runway-secret-intake-policy.example.json) and [request](../../docs/examples/runway-secret-intake-request.example.json). The registry rejects unknown fields, conflicting requirements and invalid policy shapes. A policy pins workspace/system/environment revision, ownership epoch, logical requirement, consumers, methods, scope template, maximum use lifetime and short intake lifetime. Destination account/store come from `RUNWAY_ENVIRONMENTS`; callers cannot override them. New intake proposes a new generation name, never overwriting the current environment binding.
 
-The port-driven `SecretCustody` reference engine in `packages/delivery/src/secret-custody.ts` handles transient mint/store and private-capture/store sequencing, authorization rechecks, durable claim/CAS contracts, uncertain outcomes and exact newly minted token compensation. Its ports require a real authenticated policy service, durable journal, native provider adapter and protected host. They are not wired to the public API. The engine's tests use synthetic credentials and an in-memory journal; they do not qualify production durability or Cloudflare behavior.
+The port-driven `SecretCustody` reference engine in `packages/delivery/src/secret-custody.ts` handles transient mint/store and private-capture/store sequencing, authorization rechecks, durable claim/CAS contracts, uncertain outcomes and exact newly minted token compensation. Its ports require a real authenticated policy service, durable journal, native provider adapter and qualified isolated capture surface. They are not wired to the public API. The engine's tests use synthetic credentials and an in-memory journal; they do not qualify production durability or Cloudflare behavior. Provider-side reference transfer is planned and has no live endpoint or added method in this increment.
 
-Read the [secure-intake product and implementation plan](../../docs/plans/2026-12-10-runway-secret-intake.md) and [T3 source audit](../../docs/plans/2026-12-10-runway-t3-secret-intake.md). Values and one-use capture capabilities have no MCP input/output path. Stored, validated, usable and bound remain distinct states.
+Read the [secure-intake product and implementation plan](../../docs/plans/2026-12-10-runway-secret-intake.md) and [protected credential intake contract](../../docs/plans/2026-12-10-runway-protected-credential-intake.md). Humans submit bytes directly through the protected surface; agents request a registered provider operation or refer to an already-authorized source reference. Values and private capture capabilities have no ordinary MCP input/output path. A generic token-returning mint call cannot establish that boundary. Password masking alone does not protect a value from an agent's DOM or screen tools, and an agent-generated script can read credentials injected into its runtime. Stored, validated, usable and bound remain distinct states.
+
+OpenApproval provisioning, use, binding and deployment decisions are separate. The implemented bridge currently gates flight-leg dispatch; secret-action subjects, custody-provider connections and protected human input remain unqualified. Approval records contain intent, policy/evidence identities and safe references, never credential bytes or private upload capabilities. No live secret provider is enabled by these changes.
 
 ## Flight manifest and environment leg previews
 

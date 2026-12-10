@@ -30,7 +30,7 @@ The concrete v1 adapter authorizes the existing `flightdeck.leg.dispatch` action
 | --- | --- | --- |
 | Deploy an environment leg | Existing flight subject, artifact, configuration, environment epoch, predecessors, current Verify and authorization. | Implemented v1 request/admission/claim path; live providers still require qualification. |
 | Promote a flight manifest | Exact composition, target leg, binding snapshot, concrete Alchemy plan and state preconditions. | Existing artifact/manifest references can participate in v1; detailed manifest-plan admission remains future integration. |
-| Mint or privately intake a credential | Approved requirement, destination, consumer, scope template, lifetime, custody operation and ownership epoch. | Future custody authorization adapter; current intake API remains metadata planning. |
+| Provision a credential | Approved requirement, supply method, source reference for supported transfer, destination, consumer, scope template, lifetime, custody operation and ownership epoch. | Future custody authorization adapter; current intake API remains metadata planning. Human entry uses an isolated authenticated surface; agent requests use provider-side mint/store or references. |
 | Use a secret-backed capability | Exact brokered action, consumer, reference, scope and use lifetime. | Future operation-specific use grant. Possessing a reference grants no authority. |
 | Bind a secret generation | Exact environment mapping change, consumer, generation reference and observed runtime compatibility. | Future binding clearance; successful intake does not authorize binding. |
 | Rotate a credential | Old/new mappings, compatibility window, consumer checks, rollback/revocation obligations. | Future staged rotation integration. Values and value hashes stay outside approval records. |
@@ -38,6 +38,8 @@ The concrete v1 adapter authorizes the existing `flightdeck.leg.dispatch` action
 | Roll back or repair deployment | Exact recovery plan, retained artifact, current state, schema/data compatibility and evidence. | Can be represented only by a qualified explicit leg; general recovery planning/execution remains future work. |
 
 These are separate approvals. Permission to provision access does not grant permission to use it; permission to bind access does not authorize deployment. Recovery needs current authority even when it restores an earlier artifact. A manual reviewer cannot waive the subject's mandatory Verify checks; any future exception mechanism requires its own explicit policy and implementation.
+
+The [protected credential intake contract](2026-12-10-runway-protected-credential-intake.md) is host-independent. Credential bytes bypass ordinary model/tool transcripts and OpenApproval records; clients receive safe references and status. Provisioning, use, binding and deployment retain separate decisions even when the UI presents one continuous workflow. No particular editor or agent host is required, and no live secret provider is enabled.
 
 ## Immutable subject and registered policy
 

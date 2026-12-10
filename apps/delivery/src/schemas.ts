@@ -251,7 +251,7 @@ export const SecretIntakeInput = S.Struct({
   environmentId: Id,
   requirementId: Id,
   consumerId: Id,
-  method: S.Literals(["cloudflare-mint", "t3-private"]),
+  method: S.Literals(["cloudflare-mint", "protected-entry"]),
   accessTtlSeconds: S.Int,
 });
 export const Status = S.Struct({

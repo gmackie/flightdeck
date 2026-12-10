@@ -44,7 +44,7 @@ test("scope, environment revision, ownership, consumer and maximum lifetime are 
     { requirementId: "another" },
     { consumers: [{ id: "another", kind: "worker" }] },
     { maxAccessTtlSeconds: 60 },
-    { methods: ["t3-private"] },
+    { methods: ["protected-entry"] },
   ]) {
     await assert.rejects(
       planSecretIntake(intakeInput(), { ...intakePolicy(), ...change }, environment),
@@ -62,22 +62,31 @@ test("scope, environment revision, ownership, consumer and maximum lifetime are 
   );
 });
 
-test("private input has a grant lifetime without claiming provider expiry or creating a value version", async () => {
+test("protected entry is client-independent and keeps values outside planning while provider expiry remains unobserved", async () => {
   const plan = await planSecretIntake(
-    { ...intakeInput(), method: "t3-private" },
+    { ...intakeInput(), method: "protected-entry" },
     intakePolicy(),
     environmentFixture(),
   );
   assert.equal(plan.lifetime.providerExpiry, "requires-provider-observation");
   assert.equal(plan.collection.mode, "destination-bound-private-handoff");
+  assert.equal(plan.collection.agentValueAccess, false);
+  assert.equal(plan.collection.ordinaryToolResultAllowed, false);
+  assert.equal(plan.collection.privateFileFallbackAllowed, false);
+  assert.equal(plan.collectionEnabled, false);
   assert.equal(plan.lifetime.accessTtlSeconds, 3600);
-  assert.ok(plan.blockers.includes("t3-destination-bound-handoff-unqualified"));
+  assert.ok(plan.blockers.includes("protected-entry-handoff-unqualified"));
   const changed = environmentFixture();
   changed.secrets[0].rotationRevision = "r005";
   assert.notEqual(
     plan.digest,
-    (await planSecretIntake({ ...intakeInput(), method: "t3-private" }, intakePolicy(), changed))
-      .digest,
+    (
+      await planSecretIntake(
+        { ...intakeInput(), method: "protected-entry" },
+        intakePolicy(),
+        changed,
+      )
+    ).digest,
   );
 });
 
@@ -91,7 +100,7 @@ test("closed intake schemas reject values, handles, forged URLs and coercion wit
   }
   assert.throws(() => parseSecretIntakeInput({ ...intakeInput(), accessTtlSeconds: "3600" }));
   assert.throws(() =>
-    parseSecretIntakeInput({ ...intakeInput(), method: { toString: () => "t3-private" } }),
+    parseSecretIntakeInput({ ...intakeInput(), method: { toString: () => "protected-entry" } }),
   );
   const policy = intakePolicy();
   assert.throws(() =>

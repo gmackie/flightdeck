@@ -75,7 +75,7 @@ The reference path declares native DO and Workflow bindings, DO-hosted container
 
 ## Secret management across environments
 
-For credential supply by people and agents, use the [secure intake contract](2026-12-10-runway-secret-intake.md). Custody produces a reviewed reference; a separate binding proposal changes the environment leg. Intake success never edits an immutable manifest or grants deployment clearance.
+For credential supply by people and agents, use the [secure intake contract](2026-12-10-runway-secret-intake.md) and [protected credential intake design](2026-12-10-runway-protected-credential-intake.md). Humans enter bytes through an isolated authenticated surface; agents request trusted provider mint/store or reference-to-reference transfer, receiving safe metadata only. Custody produces a reviewed reference; separate use, binding and deployment gates authorize the corresponding operation and environment leg. Intake success never edits an immutable manifest or grants deployment clearance.
 
 The immutable manifest declares logical secret requirements as read-only `secret` bindings, including their consuming Worker unit. The environment maps those requirements to account-local Secrets Store references. The deployed Worker reads the native binding; Runway's public manifest, MCP and UI never need the value.
 

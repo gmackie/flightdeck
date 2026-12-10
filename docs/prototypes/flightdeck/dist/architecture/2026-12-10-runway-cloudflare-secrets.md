@@ -2,7 +2,7 @@
 
 Status: implementation roadmap and provider constraints. Verified December 10, 2026. Complements the [flight manifest plan](2026-12-10-runway-flight-manifests.md) and [ForgeGraph replacement plan](2026-12-10-runway-forgegraph-replacement.md).
 
-The human/agent entry point is now specified in the [secure intake plan](2026-12-10-runway-secret-intake.md): Cloudflare mint-and-store, protected T3 capture, reference-only agent operations, separate policy inspection and explicit custody/recovery states. See the [T3 source audit and integration handoff](2026-12-10-runway-t3-secret-intake.md) before treating its existing private card as an end-to-end Runway integration.
+The human/agent entry point is specified in the [secure intake plan](2026-12-10-runway-secret-intake.md): provider-side mint-and-store, protected human entry, reference-only agent operations, separate policy inspection and explicit custody/recovery states. The [protected credential intake contract](2026-12-10-runway-protected-credential-intake.md) defines the host-independent surface and proposed source-reference transfer. Credential bytes bypass ordinary model/tool transcripts. No live intake provider or reference-transfer route is enabled.
 
 ## Outcome and current boundary
 
@@ -114,4 +114,4 @@ The next increment can therefore make flight legs fully reviewable without solvi
 
 ## Clearance integration follow-up
 
-The [OpenApproval clearance plan](2026-12-10-runway-openapproval-clearance.md) defines independent gates for secret use, binding, rotation, revocation and recovery alongside deployment. The implemented adapter currently covers the existing flight-leg subject; these secret mutations still need versioned subjects and provider integration. A successful intake or manual approval cannot substitute for runtime Verify evidence, authorize a different secret generation or restore a revoked credential. Approval revocation and provider credential revocation remain separate outcomes.
+The [OpenApproval clearance plan](2026-12-10-runway-openapproval-clearance.md) defines independent gates for secret provisioning, use, binding, rotation, revocation and recovery alongside deployment. Provisioning creates custody, use authorizes a particular operation/consumer, binding changes a reviewed environment mapping, and deployment executes an exact flight leg. The implemented adapter currently covers the existing flight-leg subject; these secret mutations still need versioned subjects and provider integration. A successful intake or manual approval cannot substitute for runtime Verify evidence, authorize a different secret generation or restore a revoked credential. Approval revocation and provider credential revocation remain separate outcomes.

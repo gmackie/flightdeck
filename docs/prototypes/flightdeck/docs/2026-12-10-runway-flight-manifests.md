@@ -47,7 +47,7 @@ R2 is the planned content-addressed byte store. BuildDO owns one logical build a
 
 The source build may run on Cloudflare Builds or a qualified private fleet, including the existing Hetzner nodes. Both paths produce the same artifact contract. OCI images must be pushed and available in the destination registry before deployment planning. A target registry reference must end in the manifest's exact OCI digest; a tag is insufficient. Cross-account promotion must qualify copying the image while preserving its digest.
 
-See the complete synthetic [manifest envelope](../examples/runway-flight-manifest.example.json), [staging environment](../examples/runway-staging-environment.example.json), and [derived leg plan](../examples/runway-staging-leg-plan.example.json). They have no executable payloads or provider evidence.
+See the complete synthetic [manifest envelope](https://runway.comfygait128.chatgpt.site/examples/runway-flight-manifest.example.json), [staging environment](https://runway.comfygait128.chatgpt.site/examples/runway-staging-environment.example.json), and [derived leg plan](https://runway.comfygait128.chatgpt.site/examples/runway-staging-leg-plan.example.json). They have no executable payloads or provider evidence.
 
 ## Environment legs
 
@@ -75,7 +75,7 @@ The reference path declares native DO and Workflow bindings, DO-hosted container
 
 ## Secret management across environments
 
-For credential supply by people and agents, use the [secure intake contract](2026-12-10-runway-secret-intake.md). Custody produces a reviewed reference; a separate binding proposal changes the environment leg. Intake success never edits an immutable manifest or grants deployment clearance.
+For credential supply by people and agents, use the [secure intake contract](2026-12-10-runway-secret-intake.md) and [protected credential intake design](2026-12-10-runway-protected-credential-intake.md). Humans enter bytes through an isolated authenticated surface; agents request trusted provider mint/store or reference-to-reference transfer, receiving safe metadata only. Custody produces a reviewed reference; separate use, binding and deployment gates authorize the corresponding operation and environment leg. Intake success never edits an immutable manifest or grants deployment clearance.
 
 The immutable manifest declares logical secret requirements as read-only `secret` bindings, including their consuming Worker unit. The environment maps those requirements to account-local Secrets Store references. The deployed Worker reads the native binding; Runway's public manifest, MCP and UI never need the value.
 

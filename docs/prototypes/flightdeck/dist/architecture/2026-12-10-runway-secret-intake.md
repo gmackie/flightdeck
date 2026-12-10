@@ -1,6 +1,6 @@
 # Runway secure secret intake for people and agents
 
-Status: product prototype, authenticated metadata preview, and port-driven custody reference engine implemented. Durable custody service, native provider adapters, and protected T3 handoff are not connected. Research checked December 10, 2026. Complements the [flight manifest](2026-12-10-runway-flight-manifests.md), [Cloudflare secrets lifecycle](2026-12-10-runway-cloudflare-secrets.md), and [T3 integration handoff](2026-12-10-runway-t3-secret-intake.md).
+Status: product prototype, authenticated metadata preview, and port-driven custody reference engine implemented. Durable custody service, native provider adapters, and protected credential entry are not connected. Research checked December 10, 2026. Complements the [flight manifest](2026-12-10-runway-flight-manifests.md), [Cloudflare secrets lifecycle](2026-12-10-runway-cloudflare-secrets.md), and [protected credential intake contract](2026-12-10-runway-protected-credential-intake.md).
 
 ## Product promise
 
@@ -8,7 +8,7 @@ A person or agent should be able to say “give this application the access it n
 
 Runway is the custody and capability broker for this experience. Cloudflare Secrets Store holds reusable values. Nathan identifies the human, agent, and delegated client; People/Atlas supply ownership; Gatekeeper and OpenApproval determine whether the specific operation is allowed. Source and Verify bind code and acceptance evidence. Create supplies application requirements. Runway attaches the approved reference to a flight leg through a separate binding clearance. Provisioning a credential does not silently deploy it.
 
-This is a default workflow across the gmacko suite, including T3 Code and the existing Hetzner fleet. It should remove the need to copy credentials through chat, shell history, repository configuration, or CI variables merely to give an agent a capability. An already exposed value cannot be made private retroactively; offer replacement/rotation without forwarding that value through another model call.
+This is a default workflow across the gmacko suite and the existing Hetzner fleet, independent of any particular editor, agent host or desktop application. It should remove the need to copy credentials through chat, shell history, repository configuration, or CI variables merely to give an agent a capability. An already exposed value cannot be made private retroactively; offer replacement/rotation without forwarding that value through another model call.
 
 ## Current delivery and honest boundaries
 
@@ -18,7 +18,8 @@ This is a default workflow across the gmacko suite, including T3 Code and the ex
 | Core preview | Closed metadata schemas, canonical policy/environment digest, exact consumer and lifetime checks | A preview cannot issue a session or authorize custody |
 | REST/MCP | Authenticated intake preview with a separate secrets-inspection permission | No value-bearing public tool or credential mutation route |
 | Custody engine | Trusted-port protocol for mint/store and private capture, durable-journal contract, fenced transitions and compensation states | Journal implementation, provider adapter, identity/delegation adapter, runtime binding and conformance |
-| T3 | Audited existing private card, storage, input and provider integration seams | Dedicated Runway destination-bound consumer and qualified protected surface |
+| Protected human entry | Host-independent destination-bound intake contract and synthetic request/status experience | Isolated authenticated input surface, private direct transport and conformance |
+| Reference transfer | Source/destination authorization and recovery requirements specified | Qualified provider-side transfer adapter; no live route or method |
 
 The existing Site MCP gateway remains its remote-build gateway. New backend tools are in the delivery application PR; publishing the design reference does not expose an unqualified intake service through that gateway.
 
@@ -26,7 +27,7 @@ The existing Site MCP gateway remains its remote-build gateway. New backend tool
 
 The main UI is a short list of application requirements for the selected environment. Show purpose, approved consumer, provider, requested scope, expiry/renewal, owner, readiness and the next useful action. “Source access for staging” is more useful than an undifferentiated list of opaque vault keys. Values, partial values, value hashes, one-use capture handles and provider credentials are absent from the list and its exports.
 
-Selecting a missing requirement opens one bounded request. The request review shows the environment, account, application, consumer, operation, permission template and lifetime. The system chooses a supported supply method: provider mint, private paste, or an existing authorized reference. The two implemented demonstrations are provider mint and T3 private entry; reference reuse is a future policy-controlled operation.
+Selecting a missing requirement opens one bounded request. The request review shows the environment, account, application, consumer, operation, permission template and lifetime. The system chooses a supported supply method: provider mint, private paste, or an existing authorized reference. The two implemented demonstrations are provider mint and protected human entry; reference-to-reference transfer is a future policy-controlled operation. The agent requests those operations by intent and safe references; credential bytes travel only within the protected capture or provider path.
 
 Within an existing delegation policy, an agent may request and complete an authorized provider mint without another generic approval prompt. Policy changes, broader scope, sensitive destinations or a required stronger human identity proof follow the applicable approval path. The UI should explain the actual reason and show the exact request. Approving access is separate from exposing a value to the agent.
 
@@ -44,19 +45,23 @@ Use separate narrowly provisioned minter and storage capabilities where the prov
 
 The broker journals intent before any remote mutation. Once mint succeeds, it records the exact token identity before attempting storage. A lost mint response is unresolved: do not issue another token automatically. If storage fails after a known mint, cleanup can revoke only the exact newly minted token under a separately authorized compensation operation. Failed or uncertain revocation remains visible and blocks readiness. Never revoke an imported/pasted credential merely because intake failed.
 
-## Private paste from T3 Code
+## Protected credential entry for people
 
-T3 already has a private card and one-use reference mechanism. The inspected implementation avoids placing the value in its normal orchestration record, but it is not yet the end-to-end Runway path. It uses the main renderer, permits a reveal action, stages values in restricted local files, trims input, and redeems references by project rather than by a specific Runway destination. Its file-delivery alternative intentionally exposes a path to the agent's shell. The [T3 handoff](2026-12-10-runway-t3-secret-intake.md) records the pinned source and concrete changes.
+Runway owns a host-independent intake contract. A person may open its protected entry surface from the Runway application or an authorized request/status card in any capable client. The destination authenticates the person independently and binds the intake to the requester/delegation, workspace, environment, consumer, exact intent, policy and expiry. It sends credential bytes directly to the custody service. The conversation and requesting client receive safe status and a receipt.
 
-The preferred first production route is a Runway-owned secure intake page opened deliberately from a trusted T3 request card. The URL contains only a random, non-authorizing request ID. The page independently authenticates the person and binds that human to the requester/delegation, host session, environment, consumer and intake intent. It sends the value directly to the custody service. T3 receives completion status and a receipt. A bearer upload capability must not be placed in a model-visible URL, query string, fragment, message or notification.
+The navigation URL contains only a random, non-authorizing request ID. No bearer upload capability, secret, OAuth code or pre-authenticated protected access belongs in a model-visible URL, query string, fragment, message or notification. Current identity, intent and policy are rechecked at the destination and before each custody mutation. A client that supports only references can still request and observe the workflow; it does not need a native secret-entry integration.
 
-MCP URL elicitation is designed for sensitive interactions outside the model/client data path. Form elicitation must not collect passwords, API keys or access tokens. The URL must not provide pre-authenticated protected access, and the client must show the destination and obtain navigation consent. The destination must open on a surface the client/LLM cannot inspect. Current T3 Codex and Claude integrations cancel URL elicitation; ACP support depends on its provider flavor. This capability must be implemented and advertised honestly before relying on it. [MCP elicitation](https://modelcontextprotocol.io/specification/2026-07-28/client/elicitation)
+The input surface must be isolated from ordinary agent-accessible DOM evaluation, screenshots, accessibility snapshots, recording, debug inspection and telemetry. A password mask only changes rendering; it does not prevent a script from reading an input value. If the available surface cannot enforce the required separation, keep entry disabled and provide an authorized handoff to an independently authenticated protected surface. Preserve exact input bytes without trimming, avoid persistent browser storage and third-party scripts, and clear transient input after completion/cancel as a best effort. No claim is made that JavaScript erases memory securely, that Runway can erase an operating-system clipboard, or that this protects against a compromised device.
 
-For a native T3 experience, add a Runway-specific capture mode and fixed consumer. The capture session and value never become an ordinary tool argument. A host-owned private handle goes directly to the registered Runway bridge, and the model receives only a non-authorizing Runway reference and receipt. Bind human, agent delegation, project, host, session, request, destination, policy revision, ownership epoch and expiry. Reject cross-target, expired, replayed and superseded capture attempts.
+MCP URL elicitation is the standard mechanism for sensitive interactions outside the ordinary client/model data path when the client supports the required protected surface. Form elicitation must not collect API tokens or passwords. Clients must show the destination, obtain the required navigation consent and keep credentials out of the tool conversation. When these capabilities are unavailable, return the request reference and independent authenticated handoff; never fall back to a secret-valued tool argument. [MCP elicitation](https://modelcontextprotocol.io/specification/2026-07-28/client/elicitation)
 
-Qualify the protected surface independently from the ordinary card. Keep it outside general browser evaluation, screenshots, accessibility snapshots, preview automation, recordings, debug inspection, attachments, draft persistence and analytics paths available to agents. Avoid third-party scripts and persistent browser storage. Preserve exact input bytes without trimming. Clear the in-memory field after completion/cancel as a best effort; do not claim JavaScript garbage collection securely erases memory or that Runway can erase the OS clipboard. Protection from a compromised OS, privileged local process or hostile extension is outside this guarantee.
+The [protected credential intake contract](2026-12-10-runway-protected-credential-intake.md) specifies the request, capture, custody, receipt and qualification boundaries. Its optional host adapters are convenience integrations, not a dependency of Runway. The published prototype cannot accept real values and no live protected capture provider is enabled.
 
-The prototype deliberately cannot accept real values. A password-masked textbox in an unconnected demo would create the wrong expectation and an unnecessary place for credentials to land.
+## Provider-side reference transfer for agents
+
+An agent may need to connect an existing authorized credential to a new Runway requirement without viewing it. The proposed transfer operation takes a source reference and the desired requirement/consumer. Trusted configuration resolves the source backend and destination; current policy independently authorizes source use and destination custody. A qualified broker performs the transfer inside its private value path and returns only the new reference and receipt. Possessing the source reference alone grants no read or transfer authority.
+
+This is a planned capability, not an implemented endpoint or intake method. A source must actually support authorized provider-side transfer or consumption. Cloudflare Secrets Store management does not expose stored values, so a management reference alone cannot be treated as an export mechanism. Use a supported private runtime/broker capability, provider remint, or protected human supply as the authorized workflow requires. Never route the value through an ordinary read tool, agent-generated script, temporary agent-readable file or chat message to complete a transfer. Source and destination mutation acknowledgements remain separate; uncertain outcomes require reconciliation against the original operation identity.
 
 ## Custody, authority and use
 
@@ -105,7 +110,7 @@ The reference engine implements these state boundaries through required ports. I
 
 ## API, MCP and authorization
 
-The implemented operation is `runway_secret_intake_preview`, also `POST /api/v1/workspaces/:workspaceId/secrets/intake/preview`. Inputs are only `systemId`, `environmentId`, `requirementId`, `consumerId`, `method` and `accessTtlSeconds`. Methods are `cloudflare-mint` and `t3-private`. Account/store, scope template, maximum lifetime, environment revision and ownership epoch come from server configuration.
+The implemented operation is `runway_secret_intake_preview`, also `POST /api/v1/workspaces/:workspaceId/secrets/intake/preview`. Inputs are only `systemId`, `environmentId`, `requirementId`, `consumerId`, `method` and `accessTtlSeconds`. Methods are `cloudflare-mint` and `protected-entry`. The protected-entry method is client-independent; reference transfer is not an implemented method. Account/store, scope template, maximum lifetime, environment revision and ownership epoch come from server configuration.
 
 The endpoint requires the Nathan scope `runway:secrets:read` and Gatekeeper action `runway.secret.inspect` against the workspace's registered `secrets` resource. Ordinary `flightdeck:read` or `flightdeck:write` is insufficient for intake-policy inspection. Existing manifest leg binding references remain delivery metadata under their existing policy; they expose no values. This distinction avoids implying that the new scope silently changes historical access rules.
 
@@ -115,7 +120,7 @@ Future commands are request, status, cancel, mint-and-store, use, bind, rotate a
 
 ## Make this the golden path
 
-Create templates should declare logical requirements and approved consumer patterns. T3 should show contextual setup requests beside the blocked task. Runway should show what is missing, who can supply it, what the agent will be allowed to do, and whether the consumer actually works. Atlas/People should identify ownership and offboarding responsibility. Source checks should catch accidental committed values; Verify should evaluate intake/binding evidence rather than treating a passing credential-shaped string check as proof.
+Create templates should declare logical requirements and approved consumer patterns. Authorized clients should show contextual setup requests beside the blocked task and return safe request/status references. Runway should show what is missing, who can supply it, what the agent will be allowed to do, and whether the consumer actually works. Atlas/People should identify ownership and offboarding responsibility. Source checks should catch accidental committed values; Verify should evaluate intake/binding evidence rather than treating a passing credential-shaped string check as proof.
 
 Documentation and agent skills should teach a short routine: request a requirement, choose an authorized supply path, wait for the receipt, perform an approved use or propose a binding, and reconcile uncertainty. Teach agents to rotate an exposed credential rather than quote it back. Keep consent concise and contextual, and avoid repeated approval prompts for unchanged operations covered by an existing grant.
 
@@ -123,15 +128,24 @@ Measure request-to-ready time, completion/abandonment, unnecessary approval coun
 
 ## Implementation milestones
 
-1. **This change:** reference-only preview and policy boundary, custody protocol tests, interactive failure/recovery prototype, grounded T3 handoff.
+1. **This change:** reference-only preview and policy boundary, custody protocol tests, interactive failure/recovery prototype, host-independent protected-intake design.
 2. **Durable custody service:** concrete DO journal, identity/delegation adapter, registered target policy, fixed provider transports, value-free telemetry and lifecycle recovery.
 3. **One synthetic Cloudflare canary:** mint with finite expiry, verify actual permissions, store/readiness observation, exact-token cleanup, lost-response and restart evidence.
-4. **Protected T3 handoff:** fixed-destination bridge and qualified host surface, direct receipt-only completion, no file fallback, raw-byte and cross-session tests.
+4. **Protected human entry:** isolated authenticated surface, fixed-destination private transport, receipt-only completion, exact-byte preservation and cross-session tests. Qualify optional client integrations against this contract.
 5. **First application requirement:** use a brokered operation or native binding, obtain independent Verify evidence, and exercise rotation/revocation with real consumer observation.
-6. **Suite rollout:** Create templates, T3 task UX, People ownership, Source/Verify policy checks, and one controlled ForgeGraph environment migration.
+6. **Suite rollout:** Create templates, client-independent task UX, People ownership, Source/Verify policy checks, qualified reference transfer where supported, and one controlled ForgeGraph environment migration.
 
 Advance based on observed guarantees. The first production demonstration should show the same task completed by a person and an agent while the credential never enters their shared conversation, and should show a lost acknowledgement handled without creating a second credential.
 
 ## Clearance integration follow-up
 
-The [OpenApproval clearance plan](2026-12-10-runway-openapproval-clearance.md) provides the automatic/manual authority contract, stable pending retries and separate execution claims. Its implemented adapter covers flight-leg dispatch; custody, use and binding gates remain future integrations with this engine. Mint/store authorization never grants use, binding or deployment authority. Keep secret values and private capture capabilities outside approval records, and keep current Nathan agent grants separate from independently verified human review.
+The [OpenApproval clearance plan](2026-12-10-runway-openapproval-clearance.md) provides the automatic/manual authority contract, stable pending retries and separate execution claims. Its implemented adapter covers flight-leg dispatch; secret provisioning, use and binding gates remain future integrations with this engine.
+
+| Gate | Exact authorized operation | What its decision does not imply |
+| --- | --- | --- |
+| Provision | Mint/store, protected capture/store, or supported reference transfer into an exact requirement and destination | Permission to use the credential or change a deployed binding |
+| Use | A bounded broker operation or approved runtime consumer under a current grant | Permission to reveal the value, change scope or bind another environment |
+| Bind | Advance a specific environment mapping to a reviewed reference/generation | Permission to deploy arbitrary artifact bytes or other mappings |
+| Deploy | Execute the exact verified flight-leg subject and environment configuration | Proof of consumer health, provider revocation or downstream effect |
+
+Each gate can resolve through automated policy or a required independent human review. Within an existing valid policy grant, avoid repeated generic prompts; broader scope, a changed consumer or an expired/revoked grant requires the appropriate fresh decision. Stable pending retries retain the same reviewed intent and never become success merely because a user opened a review page. Keep values and private capture capabilities outside approval records. Current Nathan agent grants remain separate from independently verified human review. No live secret provider is enabled by this contract.

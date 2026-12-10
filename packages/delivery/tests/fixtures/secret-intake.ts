@@ -16,7 +16,7 @@ export function intakePolicy(): SecretIntakePolicy {
   return {
     schema: "runway.secret-intake-policy/v1",
     id: "payments-staging-intake",
-    revision: "r1",
+    revision: "r2",
     workspaceId: environment.workspaceId,
     systemId: environment.systemId,
     environmentId: environment.id,
@@ -24,7 +24,7 @@ export function intakePolicy(): SecretIntakePolicy {
     ownershipEpoch: environment.ownershipEpoch,
     requirementId: "payments-token",
     consumers: [{ id: "api-unit", kind: "worker" }],
-    methods: ["cloudflare-mint", "t3-private"],
+    methods: ["cloudflare-mint", "protected-entry"],
     maxAccessTtlSeconds: 86400,
     intakeTtlSeconds: 300,
     credentialKind: "cloudflare-account-token",

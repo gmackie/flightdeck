@@ -2,7 +2,8 @@ import { DeliveryError } from "./errors.ts";
 import { type FlightEnvironment, parseFlightEnvironment } from "./flight-manifest.ts";
 import { digest } from "./hash.ts";
 
-export type SecretIntakeMethod = "cloudflare-mint" | "t3-private";
+/** Protected entry is a Runway capability available to independently authorized clients. */
+export type SecretIntakeMethod = "cloudflare-mint" | "protected-entry";
 export type SecretIntakeInput = {
   systemId: string;
   environmentId: string;
@@ -38,7 +39,7 @@ const id = (value: unknown): value is string =>
   typeof value === "string" && /^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/.test(value);
 const boundedInt = (value: unknown, min: number, max: number): value is number =>
   Number.isSafeInteger(value) && (value as number) >= min && (value as number) <= max;
-const methods = ["cloudflare-mint", "t3-private"] as const;
+const methods = ["cloudflare-mint", "protected-entry"] as const;
 function requireInput(condition: unknown): asserts condition {
   if (!condition)
     throw new DeliveryError(
@@ -255,7 +256,7 @@ export async function planSecretIntake(
       "durable-journal-and-provider-adapter-required",
       request.method === "cloudflare-mint"
         ? "mint-and-store-adapter-unqualified"
-        : "t3-destination-bound-handoff-unqualified",
+        : "protected-entry-handoff-unqualified",
       "provider-scope-and-expiry-observation-required",
       "runtime-consumer-validation-required",
       "separate-binding-clearance-required",
