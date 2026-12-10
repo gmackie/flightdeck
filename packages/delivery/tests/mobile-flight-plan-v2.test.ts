@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { FlightLegBaseV2, MobileFlightPlanInputV2 } from "../src/mobile-flight-plan-v2.ts";
-import { mobileFlightPlanWavesV2, publishMobileFlightPlanV2 } from "../src/mobile-flight-plan-v2.ts";
+import {
+  mobileFlightPlanWavesV2,
+  publishMobileFlightPlanV2,
+} from "../src/mobile-flight-plan-v2.ts";
 
 const h = (letter: string) => `sha256:${letter.repeat(64)}`;
 const base = (id: string, dependsOn: string[] = []): FlightLegBaseV2 => ({
