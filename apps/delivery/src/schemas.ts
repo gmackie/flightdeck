@@ -198,6 +198,57 @@ export const Flight = { ...Workspace, runId: Id };
 export const Plans = array(Plan);
 export const Runs = array(Run);
 export const Events = array(Event);
+
+export const RunnerBudget = S.Struct({
+  cpuMillicores: S.Int,
+  memoryMiB: S.Int,
+  scratchMiB: S.Int,
+});
+export const RunnerMetrics = S.Struct({
+  cpuUtilization: S.Number,
+  memoryAvailableMiB: S.Int,
+  scratchAvailableMiB: S.Int,
+  cpuLoad1: S.Number,
+  swapUsedMiB: S.Int,
+  diskIoUtilization: S.Number,
+  memoryPressure: S.Number,
+});
+export const RunnerHost = S.Struct({
+  id: Id,
+  os: S.Literals(["macos", "linux", "windows"]),
+  arch: S.Literals(["arm64", "x64"]),
+  pool: Id,
+  provider: S.Literals(["mac-mini", "hetzner", "cloudflare", "self-hosted"]),
+  status: S.Literals(["healthy", "pressure", "stale", "offline", "draining", "quarantined"]),
+  reason: S.NullOr(S.String),
+  observedAt: S.NullOr(S.Int),
+  capacity: RunnerBudget,
+  allocatable: RunnerBudget,
+  metrics: S.NullOr(RunnerMetrics),
+  outstanding: S.Int,
+});
+export const RunnerFleetView = S.Struct({
+  workspaceId: Id,
+  revision: S.Int,
+  observedAt: S.Int,
+  runners: array(RunnerHost),
+  activeReservations: S.Int,
+  reconcilingReservations: S.Int,
+  eventsCursor: S.Int,
+});
+export const RunnerEvent = S.Struct({
+  sequence: S.Int,
+  type: S.String,
+  runnerId: Id,
+  operationId: S.NullOr(Id),
+  recordedAt: S.Int,
+  reason: S.NullOr(S.String),
+});
+export const RunnerEvents = array(RunnerEvent);
+export const RunnerSamples = array(
+  S.Struct({ observedAt: S.Int, metrics: RunnerMetrics }),
+);
+
 export const Status = S.Struct({
   workspaceId: Id,
   activeOperations: S.Int,
