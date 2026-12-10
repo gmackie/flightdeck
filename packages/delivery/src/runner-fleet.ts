@@ -580,7 +580,14 @@ export function reconcileRunnerFleet(previous: RunnerFleetState, now: number): R
       const runner = state.runners.find((item) => item.spec.id === reservation.runnerId)!;
       runner.admission = "quarantined";
       runner.lastReason = "reservation_expired_cleanup_unconfirmed";
-      record(state, "runner.cleanup_required", reservation.runnerId, reservation.operationId, now, runner.lastReason);
+      record(
+        state,
+        "runner.cleanup_required",
+        reservation.runnerId,
+        reservation.operationId,
+        now,
+        runner.lastReason,
+      );
     }
   }
   for (const runner of state.runners) {
