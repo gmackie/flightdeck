@@ -28,7 +28,7 @@ A single system's flight may deploy Workers through Alchemy, publish an OCI imag
 - `apple.appstore.release`: after App Review acceptance and Pending Developer Release when manual mode is configured, perform the exact release operation; optionally use Apple's phased release. A published version is not a reversible infrastructure deployment.
 
 **Registries:**
-- `npm.stage` and `npm.publish`: publish exact tarball bytes/version with correct visibility; staged publication has its own external npm maintainer/2FA approval. `npm.dist-tag` changes a mutable channel pointer separately, with readback and expected previous tag.
+- `npm.stage` and `npm.publish`: stage/publish exact tarball bytes/version with correct visibility. `npm.stage.await-maintainer-approval` is an **observation/handoff leg**, not an automated approval command: a qualified maintainer completes npm's separate interactive 2FA step, then Runway confirms public availability. `npm.dist-tag` changes a mutable channel pointer separately, with readback and expected previous tag.
 - `upm.publish`: publish a Unity package to a registered, tested npm-compatible *scoped registry*, private or public. Package names use reverse-domain notation such as `com.levelforge.core`, **not** npm's `@scope/name`. Check `package.json`, dependency versions, .meta/GUID integrity, and Unity Editor compatibility. Validate the registry's Unity-compatible discovery endpoints and tarball auth.
 - `upm-git.publish-ref`: optional alternative for projects consuming pinned Git UPM dependencies rather than a registry. Publish a protected immutable ref for a package folder; the consumer's `manifest.json` uses the Git URL and revision. This is **not** an npm registry upload and must have different verification.
 - `oci.push`: upload OCI manifest/index and layers by digest to a registered private/public registry, then read back the digest and platform descriptors. `oci.tag`: separately mutate a tag pointer only after verifying its expected previous digest, with policy over mutable tags.
@@ -78,7 +78,7 @@ Runway's protected secret custody provisions references to narrowly scoped publi
 
 Apple builds requiring Xcode and Apple code signing need **qualified macOS runners**, either an owned Mac fleet or a managed Mac provider. Cloudflare Workers/DOs coordinate; Linux Hetzner runners cannot substitute for Xcode. Upload and App Store Connect REST operations may be brokered separately from compilation/signing, with signed archive receipt and macOS toolchain provenance.
 
-npm trusted publishing currently restricts OIDC to named hosted CI providers; self-hosted Hetzner/Runway executors must not claim native npm OIDC support without provider qualification. A supported hosted publishing workflow, or a narrowly scoped token broker, is an alternative. npm staged approval currently requires maintainer interactive 2FA, even if initial stage was created in CI.
+npm trusted publishing currently restricts OIDC to named hosted CI providers; self-hosted Hetzner/Runway executors must not claim native npm OIDC support without provider qualification. A supported hosted publishing workflow, or a narrowly scoped token broker, is an alternative. npm staged approval currently requires maintainer interactive 2FA, even if initial stage was created in CI. npm's documented migration removes direct publishing via granular bypass-2FA tokens in January 2027. Therefore prefer supported hosted OIDC trusted publishing for fully automated public npm release, or stage-only tokens plus an external maintainer approval leg for the Hetzner/Runway private fleet; never design around long-lived direct-publish tokens.
 
 Private UPM client authentication uses Unity's user `.upmconfig.toml` on the consumer side; do not commit it to a project package. For public scoped registries, validate anonymous installation by a clean Unity project. For OCI, prefer digest-based reads and signatures/attestations, with distinct rights to push bytes and to move mutable tags.
 
@@ -118,6 +118,7 @@ Suggested provider-neutral MCP tools (future, not deployed): `runway_distributio
 - Apple phased release: https://developer.apple.com/help/app-store-connect/update-your-app/release-a-version-update-in-phases
 - npm trusted publishing: https://docs.npmjs.com/trusted-publishers/
 - npm staged publishing: https://docs.npmjs.com/staged-publishing/
+- npm token migration and January 2027 cutoff: https://docs.npmjs.com/getting-started/working_with_tokens/
 - Unity scoped registries: https://docs.unity.cn/6000.2/Documentation/Manual/upm-scoped.html
 - Unity Git dependencies: https://docs.unity.com/en-us/engine/6000.0/manual/packages-list/upm-git
 - Unity private registry auth: https://docs.unity.com/en-us/engine/6000.6/manual/packages-list/upm-scoped/upm-config-scoped

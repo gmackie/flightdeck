@@ -55,9 +55,31 @@
       }
     },
     {
-      "id": "npm-public",
+      "id": "npm-stage",
       "kind": "distribution",
-      "operation": "npm.publish",
+      "operation": "npm.stage",
+      "targetKind": "npm-registry",
+      "targetId": "npmjs-levelforge",
+      "targetRevision": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+      "channel": "stage",
+      "artifact": {
+        "id": "@levelforge/tools",
+        "digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "mediaType": "application/gzip",
+        "version": "0.6.0"
+      },
+      "dependsOn": [],
+      "metadataDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "policyProfileId": "npm-stage-only",
+      "desiredOutcome": "registry_stage_accepted",
+      "precondition": {
+        "kind": "version-absent"
+      }
+    },
+    {
+      "id": "npm-live",
+      "kind": "distribution",
+      "operation": "npm.stage.await-maintainer-approval",
       "targetKind": "npm-registry",
       "targetId": "npmjs-levelforge",
       "targetRevision": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
@@ -68,12 +90,15 @@
         "mediaType": "application/gzip",
         "version": "0.6.0"
       },
-      "dependsOn": [],
+      "dependsOn": [
+        "npm-stage"
+      ],
       "metadataDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "policyProfileId": "public-package",
       "desiredOutcome": "registry_version_readable",
       "precondition": {
-        "kind": "version-absent"
+        "kind": "provider-state",
+        "value": "staged"
       }
     },
     {

@@ -158,7 +158,8 @@
             "upm.publish",
             "oci.push",
             "oci.tag",
-            "upm-git.publish-ref"
+            "upm-git.publish-ref",
+            "npm.stage.await-maintainer-approval"
           ]
         },
         "targetKind": {
@@ -260,7 +261,8 @@
                   "npm.stage",
                   "npm.publish",
                   "npm.dist-tag",
-                  "npm.deprecate"
+                  "npm.deprecate",
+                  "npm.stage.await-maintainer-approval"
                 ]
               }
             }
