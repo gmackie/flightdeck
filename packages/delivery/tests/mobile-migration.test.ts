@@ -1,21 +1,20 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-  planPreflightMobileMigration,
-  type LegacyPreflightApp,
-} from "../src/mobile-migration.ts";
+import { type LegacyPreflightApp, planPreflightMobileMigration } from "../src/mobile-migration.ts";
 
 const app = (overrides: Partial<LegacyPreflightApp> = {}): LegacyPreflightApp => ({
   id: "pfapp_example",
   name: "Example",
   status: "active",
-  variants: [{
-    id: "pfvar_dev",
-    name: "Development",
-    status: "active",
-    bundleId: "com.example.app.dev",
-    androidApplicationId: "com.example.app.dev",
-  }],
+  variants: [
+    {
+      id: "pfvar_dev",
+      name: "Development",
+      status: "active",
+      bundleId: "com.example.app.dev",
+      androidApplicationId: "com.example.app.dev",
+    },
+  ],
   ...overrides,
 });
 
@@ -23,22 +22,35 @@ test("creates separate iOS and Android targets without asserting readiness", () 
   const plan = planPreflightMobileMigration([app()]);
   assert.equal(plan.mode, "read_only_dry_run");
   assert.equal(plan.canProceedToReconciliation, true);
-  assert.deepEqual(plan.targets.map((target) => target.platform), ["android", "ios"]);
-  assert.deepEqual(plan.targets.map((target) => target.signingReadiness), ["unknown", "unknown"]);
-  assert.deepEqual(plan.targets.map((target) => target.sourceBinding), [null, null]);
+  assert.deepEqual(
+    plan.targets.map((target) => target.platform),
+    ["android", "ios"],
+  );
+  assert.deepEqual(
+    plan.targets.map((target) => target.signingReadiness),
+    ["unknown", "unknown"],
+  );
+  assert.deepEqual(
+    plan.targets.map((target) => target.sourceBinding),
+    [null, null],
+  );
   assert.equal(plan.targets[0]?.state, "unverified");
 });
 
 test("preserves registration with no known mobile identity as an unresolved warning", () => {
-  const plan = planPreflightMobileMigration([app({
-    variants: [{
-      id: "pfvar_incomplete",
-      name: "Unconfigured",
-      status: "active",
-      bundleId: null,
-      androidApplicationId: null,
-    }],
-  })]);
+  const plan = planPreflightMobileMigration([
+    app({
+      variants: [
+        {
+          id: "pfvar_incomplete",
+          name: "Unconfigured",
+          status: "active",
+          bundleId: null,
+          androidApplicationId: null,
+        },
+      ],
+    }),
+  ]);
   assert.equal(plan.applications.length, 1);
   assert.equal(plan.targets.length, 0);
   assert.equal(plan.findings[0]?.code, "missing_platform_identity");
@@ -51,18 +63,24 @@ test("blocks conflicting active platform identities until ownership is reviewed"
     app({
       id: "pfapp_other",
       name: "Other",
-      variants: [{
-        id: "pfvar_other",
-        name: "Production",
-        status: "active",
-        bundleId: "com.example.app.dev",
-        androidApplicationId: "com.other.app",
-      }],
+      variants: [
+        {
+          id: "pfvar_other",
+          name: "Production",
+          status: "active",
+          bundleId: "com.example.app.dev",
+          androidApplicationId: "com.other.app",
+        },
+      ],
     }),
   ]);
   assert.equal(plan.canProceedToReconciliation, false);
-  assert.ok(plan.findings.some((finding) =>
-    finding.code === "ambiguous_active_application_identity" && finding.severity === "blocker"));
+  assert.ok(
+    plan.findings.some(
+      (finding) =>
+        finding.code === "ambiguous_active_application_identity" && finding.severity === "blocker",
+    ),
+  );
 });
 
 test("keeps archived variants for audit without importing an active release", () => {
@@ -76,13 +94,15 @@ test("is deterministic, bounded, does not mutate inputs, and never echoes extra 
   const two = app({
     id: "pfapp_two",
     name: "Second",
-    variants: [{
-      id: "pfvar_two",
-      name: "Beta",
-      status: "active",
-      bundleId: null,
-      androidApplicationId: "com.second.beta",
-    }],
+    variants: [
+      {
+        id: "pfvar_two",
+        name: "Beta",
+        status: "active",
+        bundleId: null,
+        androidApplicationId: "com.second.beta",
+      },
+    ],
   });
   const extended = { ...one, secret: "should never appear in output" };
   const a = planPreflightMobileMigration([extended, two]);
