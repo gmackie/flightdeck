@@ -39,6 +39,7 @@ export type ReleaseTarget =
       registry: "https://registry.npmjs.org";
       distTag: string;
       workflowRef: string;
+      workflowDigest: string;
       publisher: "github-actions" | "gitlab-ci";
     };
 
@@ -267,6 +268,7 @@ function ensureSubject(subject: ReleaseSubject): void {
     ensure(
       target.registry === "https://registry.npmjs.org" &&
         textId(target.workflowRef) &&
+        validDigest(target.workflowDigest) &&
         typeof target.packageName === "string" &&
         target.packageName.length <= 214 &&
         /^(@[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*|[a-z0-9][a-z0-9._-]*)$/.test(target.packageName) &&
