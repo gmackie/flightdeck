@@ -1,0 +1,31 @@
+{
+  "name": "@runway/alchemy-adapter",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.11.1"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./provider": "./src/provider.ts"
+  },
+  "scripts": {
+    "test": "node --experimental-strip-types --test test/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm test",
+    "qualify:peers": "npm ls effect @effect/platform-node --all"
+  },
+  "dependencies": {
+    "@alchemy.run/cloudflare": "2.0.0-beta.88",
+    "@effect/platform-node": "4.2.1",
+    "alchemy": "2.0.0-beta.88",
+    "effect": "4.2.1",
+    "es-module-lexer": "3.0.5"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261117.1",
+    "@types/node": "24.10.1",
+    "typescript": "7.0.2"
+  }
+}

@@ -31,13 +31,14 @@ For the optional phone/tablet fixture, serve the prototype root on a separate po
 python3 -m http.server 4174 --bind 127.0.0.1
 ```
 
-Open [the responsive fixture](http://127.0.0.1:4174/tests/responsive-preview.html). Its 390px and 834px frames load the exported Execution page; opening it is a visual inspection aid, not an automated browser test.
+Open [the responsive fixture](http://127.0.0.1:4174/tests/responsive-preview.html). Its 390px and 834px frames load the exported Flight manifest page; opening it is a visual inspection aid, not an automated browser test.
 
 ## What each surface does
 
 | Surface | Entry | Boundary |
 | --- | --- | --- |
 | Operations and flight plans | `index.html#/dashboard`, `#/flights` | Browser-local plan revisions, attempts, clearance and recovery rehearsals |
+| Flight manifest | `manifest.html` | Read-only package bundles, environment legs, native secret references and synthetic draft export |
 | Builds and artifacts | `#/builds`, `#/artifacts` | Synthetic build records and immutable fixture descriptors; no compiler runs |
 | Preview observatory | `#/environments` | Simulated lifecycle, safe-data lineage, exact-generation evidence and teardown |
 | Resource control | `#/control/resources`, `#/control/plans`, `#/control/recovery` | Local desired/live differences, ownership, stale evidence and recovery guards |
@@ -116,3 +117,11 @@ Access to repository source does not grant access to the private hosted Runway, 
 The **Hetzner fleet** tab in `dist/execution.html#fleet` plans adoption of existing Tailscale-connected nodes. It separates hosting, mesh, scheduler owner, control transport and workload lane. The preferred qualification path is an outbound agent bridge; Workers VPC with `cloudflared` is optional. Forgejo Actions and native ForgeGraph CI remain separate provider identities. Inventory is not connected, and copy/export never dispatches work or changes network or ownership.
 
 The planner covers general container CI, serialized database CI and production-host lanes, with explicit restrictions, cache trust partitions and pending drain/revocation/fencing stages. Read the [Hetzner adoption plan](docs/2026-12-10-runway-hetzner-fleet.md). The authenticated registry-based API/MCP and lease binding live in the main delivery backend; this static reference contains the local deterministic planner only.
+
+## Flight manifests and environment legs
+
+The [Flight manifest inspector](dist/manifest.html) adds a concrete release model: six package bundles, two Worker deployment units and three environment legs. DO and Workflow package modules remain visible under their owning Worker, and the OCI image has an explicit Durable Object host. Missing-mapping and rotation scenarios preserve the same synthetic artifact identity while changing environment metadata. The default sample uses one Secrets Store for its one account, with separate environment secret names. No actual payloads, secret values, live provider observations or operations are present.
+
+Read the [flight-manifest plan](docs/2026-12-10-runway-flight-manifests.md) and [Cloudflare-native secret plan](docs/2026-12-10-runway-cloudflare-secrets.md). The backend contracts and REST/MCP previews are in `packages/delivery` and `apps/delivery`; `apps/runway-alchemy` is the isolated Node adapter qualification scaffold. The Site's existing remote-build gateway and this static export remain separate from those backend APIs. The Alchemy dependency/conformance gate is unresolved, and no apply or secret-rotation operation is enabled.
+
+This reference was synchronized with owner-private Site version 19, source commit `6461004866bd4efaba055ba4c3c50638be98197b`. The file ledger records hashes from that exact published source and the final static export.

@@ -1,8 +1,14 @@
 # Runway
 
-Runway (formerly Flightdeck for deployments) is a Cloudflare-native deployment and release platform built around Flight Plans, Flight Legs, and Clearance, with its own resource engine for planning, state, provider coordination and recovery. The [interactive design reference](docs/prototypes/flightdeck/README.md) includes a charcoal cockpit for flights and decisions, full-system preview diagnostics, resource change plans and recovery, build/deployment monitors, and detailed implementation proposals.
+Runway (formerly Flightdeck for deployments) is a Cloudflare-native deployment and release platform built around Flight Manifests, Flight Plans, Flight Legs, and Clearance, with explicit planning, state, provider coordination and recovery. The [interactive design reference](docs/prototypes/flightdeck/README.md) includes a charcoal cockpit for flights and decisions, full-system preview diagnostics, resource change plans and recovery, build/deployment monitors, and detailed implementation proposals.
 
 The [delivery control plane](apps/delivery/README.md) coordinates versioned plans, clearance, and execution through authenticated REST and MCP. The design reference uses simulated data. The existing Flightdeck analytics applications and SDKs follow their separate Dataflare migration.
+
+## Flight manifests, Alchemy and native secret references
+
+A [flight manifest](docs/plans/2026-12-10-runway-flight-manifests.md) seals every package artifact and its owning Worker deployment unit. Environment legs promote the same bundle digests with separately pinned account, configuration, resource and secret mappings. The [core contract](packages/delivery/src/flight-manifest.ts), authenticated REST/MCP previews and [isolated Alchemy adapter reference](apps/runway-alchemy/README.md) implement this foundation; the [responsive manifest inspector](https://runway.comfygait128.chatgpt.site/manifest.html) makes the model reviewable with explicit sample data.
+
+Alchemy is the selected resource executor for this Cloudflare-first path. The existing Go/OpenTofu capability remains a separate profile, with no silent fallback or implicit production adoption. Native secret bindings use destination-local references; the [secret-management plan](docs/plans/2026-12-10-runway-cloudflare-secrets.md) separates mutable store slots from artifact identity, rotation and clearance. Provider planning/dispatch, artifact publication and secret rotation still require the documented qualification evidence.
 
 ## Managed builds, private fleet and ForgeGraph replacement
 

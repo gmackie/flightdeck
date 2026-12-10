@@ -85,3 +85,7 @@ Implement the narrow source-to-artifact vertical slice behind the existing model
 2. [Cloudflare Workflows](https://developers.cloudflare.com/workflows/)
 3. [Cloudflare Sandboxes](https://developers.cloudflare.com/sandbox/)
 4. [Effect Layers](https://effect.website/docs/requirements-management/layers/)
+
+## Flight manifest refinement — December 10, 2026
+
+The [flight-manifest plan](2026-12-10-runway-flight-manifests.md) refines the current composition into individual package bundles, owning Worker deployment units and environment-specific binding snapshots. The new inspector is `/manifest.html`. Alchemy is the selected Cloudflare resource executor for this path; the [native secret plan](2026-12-10-runway-cloudflare-secrets.md) keeps values outside artifacts and treats Secrets Store references as mutable slots. Historical digest-covered records and clearance schemas are unchanged. Live manifest publication, executor dispatch and provider qualification remain separate milestones.

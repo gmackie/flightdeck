@@ -1,0 +1,38 @@
+name: runway-alchemy-offline
+on:
+  push:
+    branches: [main]
+    paths:
+      ["apps/runway-alchemy/**", "packages/delivery/**", ".github/workflows/runway-alchemy.yml"]
+  pull_request:
+    paths:
+      ["apps/runway-alchemy/**", "packages/delivery/**", ".github/workflows/runway-alchemy.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: runway-alchemy-offline-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  offline-adapter:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/runway-alchemy
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24.22.3
+          cache: npm
+          cache-dependency-path: apps/runway-alchemy/package-lock.json
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run typecheck
+      - name: Verify offline boundaries and the disabled provider gate
+        run: npm test
+      - name: Report upstream peer qualification (known blocked, not a deployment gate)
+        id: peer-qualification
+        continue-on-error: true
+        run: npm run qualify:peers
+      - name: Mark provider qualification as blocked
+        if: steps.peer-qualification.outcome == 'failure'
+        run: echo "::warning title=Provider remains unqualified::Alchemy beta.88 requires Effect 4.2 while its published Distilled rc.23 peers require 4.1.7. Only offline checks are passing. Live provider planning is disabled."

@@ -302,6 +302,45 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
         ),
       ),
   );
+  server.registerTool(
+    "runway_manifest_inspect",
+    {
+      description:
+        "Validate and digest a reference-only flight manifest containing package bundles and owning Worker deployment units. Does not upload artifacts, persist a release, attest bytes, or grant Verify clearance.",
+      inputSchema: C.standard(Schema.Struct({ ...C.Workspace, manifest: Schema.Unknown })),
+      annotations: read,
+    },
+    (input) =>
+      output(() =>
+        invoke(
+          caller,
+          input.workspaceId,
+          { type: "manifestInspect", manifest: input.manifest },
+          Schema.Unknown,
+        ),
+      ),
+  );
+  server.registerTool(
+    "runway_manifest_leg_plan",
+    {
+      description:
+        "Preview a sealed flight manifest against a server-registered environment. Binds destination mappings, account, Alchemy version and ownership epoch; secrets are native references only. Creates no operation or deployment and never grants readiness.",
+      inputSchema: C.standard(Schema.Struct({ ...C.Workspace, ...C.ManifestLegInput.fields })),
+      annotations: read,
+    },
+    (input) =>
+      output(() =>
+        invoke(
+          caller,
+          input.workspaceId,
+          {
+            type: "manifestLegPlan",
+            input: { sealed: input.sealed, environmentId: input.environmentId, legId: input.legId },
+          },
+          Schema.Unknown,
+        ),
+      ),
+  );
   return server;
 }
 export async function serveMcp(request: Request, caller: DeliveryCaller): Promise<Response> {

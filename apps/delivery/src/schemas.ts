@@ -232,6 +232,8 @@ export const ExecutionProposal = S.Struct({
   operationCreated: S.Literal(false),
 });
 export const MigrationInput = S.Struct({ configuration: S.Unknown });
+export const ManifestInspectInput = S.Struct({ manifest: S.Unknown });
+export const ManifestLegInput = S.Struct({ sealed: S.Unknown, environmentId: Id, legId: Id });
 export const Status = S.Struct({
   workspaceId: Id,
   activeOperations: S.Int,

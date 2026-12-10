@@ -1,0 +1,210 @@
+{
+  "schema": "runway.environment-leg-plan/v1",
+  "workspaceId": "acme",
+  "legId": "deploy-staging",
+  "manifestDigest": "sha256:2b20b56c53f76a90298cc63e25ba5597cee0968bd207d7e47e2766398d18ec57",
+  "environmentId": "staging",
+  "environmentRevision": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+  "ownershipEpoch": 2,
+  "accountId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "configurationDigest": "sha256:7777777777777777777777777777777777777777777777777777777777777777",
+  "bindingSnapshotDigest": "sha256:e95d65a961e4238b27b22e14effbc2e83e06b936d1cd5bc8fb7af6805f9e1016",
+  "alchemy": {
+    "stack": "payments",
+    "stage": "staging",
+    "providerVersion": "2.0.0-beta.88"
+  },
+  "units": [
+    {
+      "id": "api-unit",
+      "workerComponentId": "api",
+      "componentIds": [
+        "api",
+        "flow",
+        "state",
+        "task"
+      ],
+      "dependsOn": [],
+      "compatibilityDate": "2026-12-01",
+      "compatibilityFlags": [
+        "nodejs_compat"
+      ],
+      "workerName": "payments-api-staging",
+      "workerBundle": {
+        "id": "api-bundle",
+        "kind": "worker",
+        "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "entrypoint": "worker.mjs",
+        "mediaType": "application/vnd.runway.artifact-index.v1+json"
+      },
+      "components": [
+        {
+          "id": "api",
+          "package": "@acme/api",
+          "kind": "worker",
+          "bundleId": "api-bundle",
+          "unitId": "api-unit",
+          "exportName": null,
+          "hostComponentId": null
+        },
+        {
+          "id": "flow",
+          "package": "@acme/flow",
+          "kind": "workflow",
+          "bundleId": "flow-module",
+          "unitId": "api-unit",
+          "exportName": "PaymentWorkflow",
+          "hostComponentId": null
+        },
+        {
+          "id": "state",
+          "package": "@acme/state",
+          "kind": "durable-object",
+          "bundleId": "state-module",
+          "unitId": "api-unit",
+          "exportName": "PaymentState",
+          "hostComponentId": null
+        },
+        {
+          "id": "task",
+          "package": "@acme/task",
+          "kind": "container",
+          "bundleId": "task-image",
+          "unitId": "api-unit",
+          "exportName": null,
+          "hostComponentId": "state"
+        }
+      ],
+      "bindings": [
+        {
+          "unitId": "api-unit",
+          "name": "ARTIFACTS",
+          "kind": "r2",
+          "target": "artifacts",
+          "access": "read-write",
+          "reference": {
+            "requirementId": "artifacts",
+            "kind": "r2",
+            "accountId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "resourceId": "payments-artifacts-staging"
+          }
+        },
+        {
+          "unitId": "api-unit",
+          "name": "FLOW",
+          "kind": "workflow",
+          "target": "flow",
+          "access": "read-write",
+          "reference": {
+            "requirementId": "flow",
+            "kind": "workflow",
+            "accountId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "resourceId": "payments-workflow-staging"
+          }
+        },
+        {
+          "unitId": "api-unit",
+          "name": "PAYMENTS_TOKEN",
+          "kind": "secret",
+          "target": "payments-token",
+          "access": "read",
+          "reference": {
+            "requirementId": "payments-token",
+            "kind": "secrets-store",
+            "accountId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "storeId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "secretName": "payments-staging-token-r004",
+            "rotationRevision": "r004",
+            "semantics": "mutable-slot"
+          }
+        },
+        {
+          "unitId": "api-unit",
+          "name": "STATE",
+          "kind": "durable-object",
+          "target": "state",
+          "access": "read-write",
+          "reference": {
+            "componentId": "state",
+            "exportName": "PaymentState"
+          }
+        },
+        {
+          "unitId": "api-unit",
+          "name": "TASK_IMAGE",
+          "kind": "container",
+          "target": "task",
+          "access": "read-write",
+          "reference": {
+            "requirementId": "task",
+            "kind": "container",
+            "accountId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "resourceId": "registry.cloudflare.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/payments-task@sha256:4444444444444444444444444444444444444444444444444444444444444444"
+          }
+        }
+      ]
+    },
+    {
+      "id": "web-unit",
+      "workerComponentId": "web",
+      "componentIds": [
+        "web"
+      ],
+      "dependsOn": [
+        "api-unit"
+      ],
+      "compatibilityDate": "2026-12-01",
+      "compatibilityFlags": [],
+      "workerName": "payments-web-staging",
+      "workerBundle": {
+        "id": "web-bundle",
+        "kind": "worker",
+        "digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+        "entrypoint": "web.mjs",
+        "mediaType": "application/vnd.runway.artifact-index.v1+json"
+      },
+      "components": [
+        {
+          "id": "web",
+          "package": "@acme/web",
+          "kind": "worker",
+          "bundleId": "web-bundle",
+          "unitId": "web-unit",
+          "exportName": null,
+          "hostComponentId": null
+        }
+      ],
+      "bindings": [
+        {
+          "unitId": "web-unit",
+          "name": "API",
+          "kind": "service",
+          "target": "api-unit",
+          "access": "read-write",
+          "reference": {
+            "requirementId": "api-unit",
+            "kind": "service",
+            "accountId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "resourceId": "payments-api-staging"
+          }
+        }
+      ]
+    }
+  ],
+  "blockers": [
+    "alchemy-state-unobserved",
+    "artifact-bytes-unobserved",
+    "container-rollout-required",
+    "deployment-executor-unqualified",
+    "durable-object-lifecycle-review",
+    "environment-ownership-unobserved",
+    "secret-metadata-unobserved",
+    "secret-runtime-probe-required",
+    "verify-clearance-required",
+    "workflow-instance-policy-required"
+  ],
+  "dispatchEnabled": false,
+  "operationCreated": false,
+  "observedProviderState": false,
+  "digest": "sha256:064e2550d2bf3fa3513244940707ea2b0c39bb4f0471cd6bdaa5b5855483a8f3"
+}

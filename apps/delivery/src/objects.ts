@@ -20,6 +20,7 @@ import {
   fleetAdoptionPreview,
   forgeGraphImportPreview,
 } from "./execution.ts";
+import { inspectManifest, type ManifestLegRequest, previewManifestLeg } from "./manifests.ts";
 import {
   decryptSession,
   type EncryptedRecord,
@@ -34,6 +35,8 @@ export type RpcOperation =
   | { type: "executionPlan"; input: ExecutionRequest }
   | { type: "fleetAdoptionPreview"; providerId: string }
   | { type: "forgeGraphImportPreview"; configuration: unknown }
+  | { type: "manifestInspect"; manifest: unknown }
+  | { type: "manifestLegPlan"; input: ManifestLegRequest }
   | { type: "getPlan"; id: string; revision: string }
   | { type: "publish"; plan: PlanInput }
   | { type: "getRun"; runId: string }
@@ -178,6 +181,14 @@ export class DeliveryCoordinator extends DurableObject<DeliveryEnv> {
         case "fleetAdoptionPreview":
           await service.listRuns(actor, workspaceId);
           value = await fleetAdoptionPreview(this.env, workspaceId, operation.providerId);
+          break;
+        case "manifestInspect":
+          await service.listRuns(actor, workspaceId);
+          value = await inspectManifest(workspaceId, operation.manifest);
+          break;
+        case "manifestLegPlan":
+          await service.listRuns(actor, workspaceId);
+          value = await previewManifestLeg(this.env, workspaceId, operation.input);
           break;
         case "status":
           await service.listRuns(actor, workspaceId);

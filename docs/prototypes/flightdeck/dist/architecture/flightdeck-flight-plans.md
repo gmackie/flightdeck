@@ -250,3 +250,7 @@ Sources below support the current platform observations. The Runway records, pro
 [P8]: https://docs.gitlab.com/ci/environments/deployment_approvals/
 [P9]: https://argo-rollouts.readthedocs.io/en/stable/features/analysis/
 [P10]: https://effect.website/docs/v4/api/effect/workflow/Workflow
+
+## Flight manifest refinement — December 10, 2026
+
+The [flight-manifest plan](2026-12-10-runway-flight-manifests.md) refines the current composition into individual package bundles, owning Worker deployment units and environment-specific binding snapshots. The new inspector is `/manifest.html`. Alchemy is the selected Cloudflare resource executor for this path; the [native secret plan](2026-12-10-runway-cloudflare-secrets.md) keeps values outside artifacts and treats Secrets Store references as mutable slots. Historical digest-covered records and clearance schemas are unchanged. Live manifest publication, executor dispatch and provider qualification remain separate milestones.

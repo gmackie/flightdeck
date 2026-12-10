@@ -27,6 +27,16 @@ export const DeliveryApi = HttpApi.make("runway.delivery.v1").add(
       params: { ...C.Workspace, providerId: C.Id },
       success: Schema.Unknown,
     }),
+    HttpApiEndpoint.post("manifestInspect", `${root}/manifests/inspect`, {
+      params: C.Workspace,
+      payload: C.ManifestInspectInput,
+      success: Schema.Unknown,
+    }),
+    HttpApiEndpoint.post("manifestLegPlan", `${root}/manifests/legs/plan`, {
+      params: C.Workspace,
+      payload: C.ManifestLegInput,
+      success: Schema.Unknown,
+    }),
     HttpApiEndpoint.get("status", `${root}/status`, { params: C.Workspace, success: C.Status }),
     HttpApiEndpoint.get("listPlans", `${root}/plans`, { params: C.Workspace, success: C.Plans }),
     HttpApiEndpoint.get("getPlan", `${root}/plans/:planId`, {
@@ -94,6 +104,34 @@ function handle<T>(operation: () => Promise<T>) {
   );
 }
 export async function serveHttpApi(request: Request, caller: DeliveryCaller): Promise<Response> {
+  // Effect's default struct decoder strips excess properties. Planning endpoints
+  // reject them explicitly so request-supplied environment/credential claims are
+  // never silently accepted. Keep validation failures opaque and value-free.
+  const manifestRoute =
+    request.method === "POST"
+      ? new URL(request.url).pathname.match(
+          /^\/api\/v1\/workspaces\/[^/]+\/manifests\/(inspect|legs\/plan)$/,
+        )?.[1]
+      : undefined;
+  if (manifestRoute) {
+    try {
+      const body: unknown = await request.clone().json();
+      if (manifestRoute === "inspect")
+        Schema.decodeUnknownSync(C.ManifestInspectInput, { onExcessProperty: "error" })(body);
+      else Schema.decodeUnknownSync(C.ManifestLegInput, { onExcessProperty: "error" })(body);
+    } catch {
+      return Response.json(
+        {
+          error: {
+            code: "manifest_request_invalid",
+            message:
+              "Provide only the declared manifest planning inputs; destinations come from the trusted registry.",
+          },
+        },
+        { status: 400, headers: { "cache-control": "no-store" } },
+      );
+    }
+  }
   const handlers = HttpApiBuilder.group(DeliveryApi, "delivery", (handlers) =>
     handlers
       .handle("executionProviders", ({ params }) =>
@@ -127,6 +165,26 @@ export async function serveHttpApi(request: Request, caller: DeliveryCaller): Pr
             caller,
             params.workspaceId,
             { type: "fleetAdoptionPreview", providerId: params.providerId },
+            Schema.Unknown,
+          ),
+        ),
+      )
+      .handle("manifestInspect", ({ params, payload }) =>
+        handle(() =>
+          invoke(
+            caller,
+            params.workspaceId,
+            { type: "manifestInspect", manifest: payload.manifest },
+            Schema.Unknown,
+          ),
+        ),
+      )
+      .handle("manifestLegPlan", ({ params, payload }) =>
+        handle(() =>
+          invoke(
+            caller,
+            params.workspaceId,
+            { type: "manifestLegPlan", input: payload },
             Schema.Unknown,
           ),
         ),
