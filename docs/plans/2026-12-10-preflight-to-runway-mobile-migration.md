@@ -111,6 +111,10 @@ OTA updates must be compatible with the installed binary's declared `runtimeVers
 
 Runway now has an additive proposed resource-aware runner domain, SQLite Durable Object store, REST/MCP health telemetry and a responsive fleet tab. Every native build/Maestro/sign flight leg in proposed plan v2 declares OS, architecture, capabilities, CPU millicores, available memory MiB, scratch disk MiB, pool and workload isolation. See [Runner fleet architecture and qualification](2026-12-10-runway-runner-compute-fleet.md). The current live v1 executor does **not** yet acquire these reservations or dispatch to the Preflight/Mac worker fleet.
 
+## Automated store and package releases
+
+The v2 domain introduces [automated release admission](../../packages/delivery/src/release-automation.ts) via trusted Verify verdicts and OpenApproval one-use claims, plus native `npm-pack`/`npm-test`/`npm-publish` Flight Plan legs. The planned system covers TestFlight processing and tester availability, App Store review submission and observed storefront availability, Google Play tracks, and hosted-OIDC npm publishing. Routine bounded releases can be policy-auto-approved; high-impact changes and external platform review remain asynchronous. See [full automated release contracts](2026-12-10-automated-store-and-npm-releases.md). The v1 production executor has not implemented these v2 operations.
+
 ## 5. Cloudflare control plane, physical execution
 
 Runway's Workers/SQLite Durable Objects remain the durable authority for plans, attempts, idempotency, orchestration, audit, candidate records, actor permissions, credential references and provider observations. R2 retains immutable artifacts, logs, screenshots and videos subject to retention/ACL policies. D1/read models are projections, not authority for completion or approval. Queues/workflows and event outbox provide asynchronous work with durable retries.
