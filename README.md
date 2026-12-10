@@ -4,6 +4,8 @@ Runway (formerly Flightdeck for deployments) is a Cloudflare-native deployment a
 
 The [delivery control plane](apps/delivery/README.md) coordinates versioned plans, clearance, and execution through authenticated REST and MCP. The design reference uses simulated data. The existing Flightdeck analytics applications and SDKs follow their separate Dataflare migration.
 
+**Mobile consolidation:** [Preflight → Runway migration RFC](docs/plans/2026-12-10-preflight-to-runway-mobile-migration.md) defines the planned absorption of native iOS/Android builds, device labs, signing, TestFlight/Play, Expo OTA, and fleet orchestration. A read-only import planner and unit tests have been added to `packages/delivery`; production provider cutover is **not** implemented.
+
 ## Native engine implementation
 
 The [native engine](engine/README.md) now provides a source-pinned Go binary, real HCL planning and builtin `terraform_data` lifecycle execution, sealed plans, exact clearance, authenticated state artifacts, checkpoint recovery, a responsive charcoal/blue console, and built-in MCP. CLI, HTTP and MCP share the same execution authority. The native path directly links the stable OpenTofu core; a separately built original executable is used only for conformance.
