@@ -314,16 +314,14 @@ export class RunnerFleetCoordinator extends DurableObject<DeliveryEnv> {
     const now = Date.now();
     const old = this.load(row.workspace);
     const next = reconcileRunnerFleet(old, now);
-    this.ctx.storage.transactionSync(() => {
-      this.commit(old, next);
-      // Recent host telemetry is a bounded operational cache. Durable
-      // transition/audit events are retained independently; long-range
-      // time series must be exported to Dataflare.
-      this.ctx.storage.sql.exec(
-        "DELETE FROM runner_fleet_samples WHERE observed_at < ?",
-        now - 48 * 60 * 60 * 1000,
-      );
-    });
+    this.commit(old, next);
+    // Recent host telemetry is a bounded operational cache. Durable
+    // transition/audit events are retained independently; long-range
+    // time series must be exported to Dataflare.
+    this.ctx.storage.sql.exec(
+      "DELETE FROM runner_fleet_samples WHERE observed_at < ?",
+      now - 48 * 60 * 60 * 1000,
+    );
     await this.schedule(next, now);
   }
 }
