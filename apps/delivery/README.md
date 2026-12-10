@@ -2,6 +2,17 @@
 
 Runway coordinates application delivery. The existing Flightdeck analytics Worker and SDKs follow their separate Dataflare migration. The delivery application retains its existing OAuth scopes, policy action IDs, and MCP tool names so registered clients can upgrade independently.
 
+## Runner fleet / compute admission (migration in progress)
+
+The Runway consolidation branch now includes an **isolated SQLite Durable Object** for native fleet state and operational telemetry, a conservative OS/CPU/RAM/scratch scheduler, generation/fence-bound reservations, quarantine on unreconciled expiry, and authenticated read-only REST/MCP inspection. The live UI has a **Runner Fleet** tab with real recorded host metrics and explicit empty/unavailable states, not synthetic records.
+
+- REST: `GET /api/v1/workspaces/:workspaceId/fleet`, `/fleet/events?after=N`, `/fleet/runners/:runnerId/samples?limit=N`.
+- MCP: `runway_runner_fleet`, `runway_runner_events`, `runway_runner_samples`.
+- A versioned [native Flight Plan v2](../../docs/plans/2026-12-10-mobile-ci-flight-plan-v2.md) now requires CPU/RAM/disk/OS/toolchain declarations on iOS/Android build, Maestro and signing legs. **The live v1 delivery executor still cannot execute v2 legs.**
+- [Compute fleet RFC and operations/qualification](../../docs/plans/2026-12-10-runway-runner-compute-fleet.md): monitoring cadence, headroom policy, SimLock host affinity, 48-hour short-range telemetry, Dataflare export, required attestation and real dispatch coupling.
+
+**Safety:** fleet mutations are internal RPC methods only. They are not a public enrollment, heartbeat or runner management API. The trusted runner identity/attestation transport and real executor cleanup receipt verification must be delivered before wiring live Mac/Hetzner workers. Local workerd tests exercise isolated fixtures and do not prove production hardware readiness.
+
 ## What runs
 
 The application provides a private operations UI, an Effect 4 `HttpApi`, generated OpenAPI at `/api/openapi.json`, and official MCP SDK tools at `/mcp`. All three call the same `DeliveryService` and SQLite Durable Object commands. There is no browser-local delivery database and the live UI contains no seeded production records.
