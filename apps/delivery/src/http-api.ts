@@ -10,6 +10,20 @@ const commands = { "idempotency-key": C.Id };
 export const DeliveryApi = HttpApi.make("flightdeck.delivery.v1").add(
   HttpApiGroup.make("delivery").add(
     HttpApiEndpoint.get("status", `${root}/status`, { params: C.Workspace, success: C.Status }),
+    HttpApiEndpoint.get("runnerFleet", `${root}/fleet`, {
+      params: C.Workspace,
+      success: C.RunnerFleetView,
+    }),
+    HttpApiEndpoint.get("runnerEvents", `${root}/fleet/events`, {
+      params: C.Workspace,
+      query: { after: Schema.optionalKey(Schema.NumberFromString) },
+      success: C.RunnerEvents,
+    }),
+    HttpApiEndpoint.get("runnerSamples", `${root}/fleet/runners/:runnerId/samples`, {
+      params: { ...C.Workspace, runnerId: C.Id },
+      query: { limit: Schema.optionalKey(Schema.NumberFromString) },
+      success: C.RunnerSamples,
+    }),
     HttpApiEndpoint.get("listPlans", `${root}/plans`, { params: C.Workspace, success: C.Plans }),
     HttpApiEndpoint.get("getPlan", `${root}/plans/:planId`, {
       params: { ...C.Workspace, planId: C.Id },
@@ -80,6 +94,29 @@ export async function serveHttpApi(request: Request, caller: DeliveryCaller): Pr
     handlers
       .handle("status", ({ params }) =>
         handle(() => invoke(caller, params.workspaceId, { type: "status" }, C.Status)),
+      )
+      .handle("runnerFleet", ({ params }) =>
+        handle(() => invoke(caller, params.workspaceId, { type: "fleetRead" }, C.RunnerFleetView)),
+      )
+      .handle("runnerEvents", ({ params, query }) =>
+        handle(() =>
+          invoke(
+            caller,
+            params.workspaceId,
+            { type: "fleetEvents", after: query.after ?? 0 },
+            C.RunnerEvents,
+          ),
+        ),
+      )
+      .handle("runnerSamples", ({ params, query }) =>
+        handle(() =>
+          invoke(
+            caller,
+            params.workspaceId,
+            { type: "fleetSamples", runnerId: params.runnerId, limit: query.limit ?? 60 },
+            C.RunnerSamples,
+          ),
+        ),
       )
       .handle("listPlans", ({ params }) =>
         handle(() => invoke(caller, params.workspaceId, { type: "listPlans" }, C.Plans)),
