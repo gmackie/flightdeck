@@ -28,7 +28,7 @@ node --experimental-transform-types apps/delivery/scripts/check-verify-contract.
 
 The existing cases run the real Runway domain and Verify SQLite services, verifying a canonical subject digest, exact policy, issued verdict, refusal of changed inputs and current producer revocation. This increment adds native Source response and Runway draft identity matching through Verify's `inspectSourceRunwayBuildPlan`, including rejection of altered revision/tree/manifest. It verifies these documents remain caller-context and cannot grant execution.
 
-This check **does not fetch or replay a live Source snapshot**. Actual caller-owned Source MCP returned a three-file complete fixture with commit `e17b135be321ec8df3353fc390e09ef0b8081114`, tree `d9129a7e48f77d318b1453495f2a27537dbe6576` and manifest `sha256:7c9a90aa1b7b76de0074b4bea51d0ca8a6645109e4b70417a2dd3ed0d298782b`. The Runway build-planning MCP accepted the same inputs but reported `source.status:"unverified"`, `ready:false`, and no connected BuildDO. No test or build started.
+This check **does not fetch or replay a live Source snapshot**. A separate owner-private Source qualification fixture was inspected through its authenticated runtime. Runway's disconnected build-plan adapter accepted matching exact source identifiers but remained unverified and not ready to execute. The private Source and Verify integration records retain the actual repository, tree, commit and manifest references. No test, build or protected publication started.
 
 ## Required integration receiver
 
