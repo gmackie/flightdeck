@@ -2,6 +2,12 @@
 
 **Status:** proposed plan-domain contract and validation tests only. The live v1 Runway delivery REST/MCP API and executor **do not accept or execute this schema**. Tracked by [Runway migration PR #82](https://github.com/gmackie/flightdeck/pull/82). 
 
+## Required native compute
+
+The planned v2 `build`, `maestro` and `sign` legs now each require a validated `compute` object: `os` (`macos/linux/windows`), `arch`, `pool`, exact `capabilities`, `resources` (`cpuMillicores`, `memoryMiB`, `scratchMiB`), and `isolation`. An optional exact `hostId` supports host affinity after SimLock chooses/leases a device. iOS requires macOS and a pinned Xcode capability; Android build legs require the Android SDK; Maestro requires its CLI and compatible simulator/emulator/device provider; credentialed signing uses isolated signing-capable compute.
+
+The [Runway compute fleet specification](2026-12-10-runway-runner-compute-fleet.md) supplies the actual atomic resource reservation, heartbeat/health and cleanup/quarantine contract. This contract is **proposed v2 plan validation**, not a completed production runner dispatch adapter.
+
 ## Decision
 
 A Flight Plan is a single versioned DAG of artifact-producing and evidence-producing **flight legs**. For a cross-platform app, Runway orchestrates iOS simulator and archive builds on Mac workers, Android emulator and bundle builds on the qualified Android/Linux fleet, independent Maestro CI legs, Verify decisions, native signing legs and TestFlight/Google Play release legs. No Preflight subprocess or independent Preflight release workflow is necessary after the verified migration.
