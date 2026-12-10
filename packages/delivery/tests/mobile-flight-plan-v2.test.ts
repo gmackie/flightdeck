@@ -4,9 +4,6 @@ import { publishMobileFlightPlanV2, mobileFlightPlanWavesV2 } from "../src/mobil
 import type {
   FlightLegBaseV2,
   MobileFlightPlanInputV2,
-  FlightBuildLegV2,
-  FlightMaestroLegV2,
-  FlightStoreLegV2,
 } from "../src/mobile-flight-plan-v2.ts";
 
 const h = (letter: string) => `sha256:${letter.repeat(64)}`;
