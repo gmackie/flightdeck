@@ -47,6 +47,10 @@ test('export binds immutable source and requirements while retaining qualificati
   assert.equal(blueprint.release.trafficRollbackRestoresDurableData,false);
   assert.equal(blueprint.migration.authorityTransferred,false);
   assert.equal(blueprint.privateFleet.bazelReapi,'private_network_only');
+  assert.equal(blueprint.privateFleet.preferredPath,'qualified_outbound_agent_bridge');
+  assert.equal(blueprint.privateFleet.existingMeshRetained,true);
+  assert.equal(blueprint.privateFleet.schedulingAuthorityTransferred,false);
+  assert.deepEqual(blueprint.privateFleet.optionalGatewayPath,['runway_worker','workers_vpc_service','cloudflared_tunnel','fleet_gateway']);
 });
 test('invalid draft exports omit unvalidated source identity and remain blocked',()=>{
   const blueprint=deploymentBlueprint({...valid,revision:'main',repository:'https://token@example.invalid/repo'});

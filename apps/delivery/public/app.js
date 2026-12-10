@@ -261,7 +261,7 @@ function renderExecutionProviders(catalog) {
     catalog.configuration === "unavailable"
       ? "Configuration unavailable"
       : `${providers.length} registered · ${catalog.dispatchEnabled ? "Dispatch enabled" : "Planning only"}`;
-  node.innerHTML = `<strong>Build providers</strong><span>${summary}</span>${providers.map((provider) => `<div class="integration"><span>${escape(provider.id)}</span><span>${escape(provider.kind)}</span></div>`).join("")}<p>${escape(catalog.reason)}</p><a href="/prototype/execution.html">Explore Cloudflare Builds, private fleet and migration</a>`;
+  node.innerHTML = `<strong>Build providers</strong><span>${summary}</span>${providers.map((provider) => `<div class="integration"><span>${escape(provider.id)}</span><span>${escape(provider.kind)}</span></div>${provider.fleet ? `<p>${escape(provider.fleet.hosting)} · ${escape(provider.fleet.nodeNetwork)} · ${escape(provider.fleet.lane)}<br>Scheduler: ${escape(provider.fleet.scheduler)} · ${escape(provider.fleet.admission)}<br>Registered profile; live inventory unconnected.</p><a href="${escape(base())}/execution/fleets/${encodeURIComponent(provider.id)}/adoption">Inspect fleet adoption plan</a>` : ""}`).join("")}<p>${escape(catalog.reason)}</p><a href="/prototype/execution.html">Explore Cloudflare Builds, private fleet and migration</a> · <a href="/prototype/execution.html#fleet">Hetzner fleet</a>`;
 }
 function renderIntegrations(status) {
   $("#integration-status").hidden = false;

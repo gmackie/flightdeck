@@ -32,7 +32,10 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
     GATEKEEPER_ORIGIN: "https://policy.example",
     GATEKEEPER_RESOURCE: "https://policy.example",
     GATEKEEPER_SCOPES: "authzen:evaluate",
-    FLIGHTDECK_GATEKEEPER_RESOURCES: JSON.stringify({ acme: { delivery: "registered-delivery" } }),
+    FLIGHTDECK_GATEKEEPER_RESOURCES: JSON.stringify({
+      acme: { delivery: "registered-delivery" },
+      "another-workspace": { delivery: "denied-delivery" },
+    }),
     EXECUTOR_ADAPTERS: JSON.stringify([
       { id: "tested-executor", revision: "v1", kinds: ["deploy"] },
     ]),
@@ -194,6 +197,23 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
     assert.equal(reference.status, 200);
     assert.match(await reference.text(), /Design reference · Simulated data/);
     assert.equal((await mf.dispatchFetch(origin + "/api/me")).status, 401);
+    const fleetPath = "/api/v1/workspaces/acme/execution/fleets/hetzner-ci/adoption";
+    assert.equal((await mf.dispatchFetch(origin + fleetPath)).status, 401);
+    const authHeaders = {
+      authorization: "Bearer app-token",
+      "x-gatekeeper-authorization": "Bearer policy-token",
+    };
+    const unavailableFleet = await mf.dispatchFetch(origin + fleetPath, { headers: authHeaders });
+    assert.equal(unavailableFleet.status, 409);
+    assert.equal(
+      ((await unavailableFleet.json()) as { error: { code: string } }).error.code,
+      "build_provider_unavailable",
+    );
+    const deniedFleet = await mf.dispatchFetch(
+      origin + fleetPath.replace("/acme/", "/another-workspace/"),
+      { headers: authHeaders },
+    );
+    assert.equal(deniedFleet.status, 403);
     assert.equal(
       (
         await mf.dispatchFetch(origin + "/api/me", {

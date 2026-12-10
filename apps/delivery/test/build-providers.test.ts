@@ -11,6 +11,7 @@ import {
   describeBuildProvider,
   digestCloudflareTrigger,
   type FleetLease,
+  type FleetProfile,
   type PrivateFleetRegistration,
   planBuild,
 } from "../src/build-providers.ts";
@@ -144,6 +145,21 @@ async function fleet() {
     },
     effects: "candidate-only",
     gatewayOrigin: "https://fleet.internal",
+    fleet: {
+      hosting: "hetzner",
+      nodeNetwork: "tailscale",
+      controlTransport: "outbound-agent",
+      protocol: "runway-fleet-v1",
+      scheduler: "runway",
+      admission: "open",
+      lane: "general-container",
+      executionDriver: "bazel-driver",
+      isolation: "sandboxed",
+      toolchainDigest: h("a"),
+      poolId: "hetzner-ci",
+      poolRevision: h("b"),
+      ownershipEpoch: 2,
+    },
   };
   const request: BuildRequest = {
     providerId: registration.id,
@@ -171,6 +187,13 @@ async function fleet() {
     id: "lease-2",
     epoch: 4,
     expiresAt: new Date(NOW + 60000).toISOString(),
+    allocation: {
+      poolId: "hetzner-ci",
+      poolRevision: h("b"),
+      ownershipEpoch: 2,
+      nodeId: "node-1",
+      slotId: "slot-1",
+    },
   };
   return { registration, request, plan, lease };
 }
@@ -187,6 +210,7 @@ function fleetReceipt(plan: BuildPlan, lease: FleetLease, key: string, state = "
     effects: "candidate-only",
     leaseId: lease.id,
     epoch: lease.epoch,
+    ...(lease.allocation ? { allocation: lease.allocation, leaseExpiresAt: lease.expiresAt } : {}),
     idempotencyKey: key,
     operationId: "job-123",
     state,
@@ -200,6 +224,159 @@ function errorCode(code: string, effect = "none") {
     !error.message.includes(CF_TOKEN) &&
     !error.message.includes(FLEET_GRANT);
 }
+
+test("legacy and restricted Hetzner pools remain inspectable but cannot admit new builds", async () => {
+  const { registration, request, plan, lease } = await fleet();
+  const cases: Array<[Partial<FleetProfile> | undefined, string]> = [
+    [undefined, "fleet_profile_required"],
+    [{ protocol: "forgejo-actions", scheduler: "forgegraph" }, "fleet_protocol_unqualified"],
+    [{ protocol: "forgegraph-native", scheduler: "forgegraph" }, "fleet_protocol_unqualified"],
+    [{ scheduler: "forgegraph" }, "fleet_ownership_unavailable"],
+    [{ admission: "draining" }, "fleet_ownership_unavailable"],
+    [{ admission: "closed" }, "fleet_ownership_unavailable"],
+    [{ lane: "database-serial" }, "fleet_lane_restricted"],
+    [{ lane: "production-host" }, "fleet_lane_restricted"],
+    [{ isolation: "unqualified" }, "fleet_execution_unqualified"],
+    [{ toolchainDigest: null }, "fleet_execution_unqualified"],
+    [{ executionDriver: "legacy" }, "fleet_execution_unqualified"],
+    [{ executionDriver: "container" }, "capability_mismatch"],
+  ];
+  for (const [patch, code] of cases) {
+    const changed = {
+      ...registration,
+      fleet: patch ? { ...registration.fleet!, ...patch } : undefined,
+    };
+    assert.equal(describeBuildProvider(changed, NOW).connection, "unqualified");
+    await assert.rejects(planBuild(changed, request, NOW), errorCode(code));
+    const recorded = recording();
+    await assert.rejects(
+      createPrivateFleetAdapter(changed, {
+        binding: recorded.fetcher,
+        grant: FLEET_GRANT,
+        now: () => NOW,
+      }).start(plan, lease),
+      errorCode(code),
+    );
+    assert.equal(recorded.requests.length, 0);
+  }
+});
+
+test("fleet pool, transport, driver and ownership drift are bound even when the review digest is reused", async () => {
+  const { registration, request, plan } = await fleet();
+  const patches: Partial<FleetProfile>[] = [
+    { hosting: "other" },
+    { nodeNetwork: "private-network" },
+    { controlTransport: "cloudflare-vpc" },
+    { executionDriver: "bazel-reapi" },
+    { toolchainDigest: h("c") },
+    { poolId: "different-pool" },
+    { poolRevision: h("c") },
+    { ownershipEpoch: 3 },
+  ];
+  for (const patch of patches) {
+    const changed = { ...registration, fleet: { ...registration.fleet!, ...patch } };
+    const revised = await planBuild(changed, request, NOW);
+    assert.equal(revised.configurationDigest, plan.configurationDigest);
+    assert.notEqual(revised.registrationDigest, plan.registrationDigest);
+    assert.notEqual(revised.planDigest, plan.planDigest);
+  }
+  for (const value of [["hetzner"], { value: "hetzner" }]) {
+    const malformed = { ...registration, fleet: { ...registration.fleet!, hosting: value } };
+    assert.throws(
+      () => describeBuildProvider(malformed as unknown as PrivateFleetRegistration),
+      errorCode("unsafe_provider_configuration"),
+    );
+  }
+});
+
+test("a profiled lease binds physical allocation and accepted expiry; stale ownership cannot dispatch", async () => {
+  const { registration, plan, lease } = await fleet();
+  const recorded = recording();
+  const adapter = createPrivateFleetAdapter(registration, {
+    binding: recorded.fetcher,
+    grant: FLEET_GRANT,
+    now: () => NOW,
+  });
+  for (const allocation of [
+    undefined,
+    { ...lease.allocation!, ownershipEpoch: 1 },
+    { ...lease.allocation!, poolId: "another-pool" },
+    { ...lease.allocation!, poolRevision: h("c") },
+    { ...lease.allocation!, nodeId: "" },
+    { ...lease.allocation!, slotId: "" },
+  ])
+    await assert.rejects(adapter.start(plan, { ...lease, allocation }), errorCode("invalid_lease"));
+  assert.equal(recorded.requests.length, 0);
+  for (const patch of [
+    { allocation: { ...lease.allocation!, nodeId: "different-node" } },
+    { allocation: { ...lease.allocation!, slotId: "different-slot" } },
+    { allocation: { ...lease.allocation!, ownershipEpoch: 1 } },
+    { leaseExpiresAt: new Date(NOW + 90000).toISOString() },
+  ]) {
+    const wrong = recording(async (request) => {
+      const body = (await request.json()) as { idempotencyKey: string };
+      return Response.json({
+        receipt: { ...fleetReceipt(plan, lease, body.idempotencyKey), ...patch },
+      });
+    });
+    await assert.rejects(
+      createPrivateFleetAdapter(registration, {
+        binding: wrong.fetcher,
+        grant: FLEET_GRANT,
+        now: () => NOW,
+      }).start(plan, lease),
+      errorCode("outcome_unknown", "unknown"),
+    );
+    assert.equal(wrong.requests.length, 1);
+  }
+});
+
+test("an accepted fleet attempt can be cancelled from its saved profile after lease expiry and pool changes", async () => {
+  const { registration, request, plan, lease } = await fleet();
+  const saved = structuredClone(registration);
+  let key = "";
+  let now = NOW;
+  const recorded = recording(
+    async (request) => {
+      key = ((await request.json()) as { idempotencyKey: string }).idempotencyKey;
+      return Response.json({ receipt: fleetReceipt(plan, lease, key) });
+    },
+    async (request) => {
+      const body = (await request.json()) as { allocation: unknown; leaseExpiresAt: string };
+      assert.deepEqual(body.allocation, lease.allocation);
+      assert.equal(body.leaseExpiresAt, lease.expiresAt);
+      return Response.json({ receipt: fleetReceipt(plan, lease, key, "cancelled") });
+    },
+  );
+  const adapter = createPrivateFleetAdapter(saved, {
+    binding: recorded.fetcher,
+    grant: FLEET_GRANT,
+    now: () => now,
+  });
+  const operation = await adapter.start(plan, lease);
+  now += 60001;
+  registration.fleet = {
+    ...registration.fleet!,
+    admission: "draining",
+    ownershipEpoch: 3,
+    poolRevision: h("c"),
+  };
+  await assert.rejects(
+    planBuild(registration, request, now),
+    errorCode("fleet_ownership_unavailable"),
+  );
+  await assert.rejects(
+    adapter.cancel(plan, {
+      ...operation,
+      lease: { ...lease, expiresAt: new Date(now + 1000).toISOString() },
+    }),
+    errorCode("operation_scope_mismatch"),
+  );
+  const cancelled = await adapter.cancel(plan, operation);
+  assert.equal(cancelled.state, "cancelled");
+  assert.deepEqual(cancelled.lease, lease);
+  assert.equal(recorded.requests.length, 2);
+});
 
 test("planning binds source, tenant, configuration and capabilities without credentials or dispatch", async () => {
   const { registration, request, plan } = await cloudflare();

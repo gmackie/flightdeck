@@ -68,8 +68,28 @@ export interface CloudflareBuildsRegistration extends BuildProviderBase {
 }
 export interface PrivateFleetRegistration extends BuildProviderBase {
   kind: "private-fleet";
-  /** Trusted HTTPS origin; requests are sent only through the injected VPC/service Fetcher. */
+  /** Trusted gateway/broker origin; only the injected service Fetcher may reach it. */
   gatewayOrigin: string;
+  /** Required for new admission; optional only for historical read/reconciliation. */
+  fleet?: FleetProfile;
+}
+export interface FleetProfile {
+  hosting: "hetzner" | "other";
+  nodeNetwork: "tailscale" | "private-network";
+  controlTransport: "outbound-agent" | "cloudflare-vpc" | "tailnet-bridge";
+  protocol: "runway-fleet-v1" | "forgejo-actions" | "forgegraph-native";
+  scheduler: "forgegraph" | "runway";
+  /** Draining retains the current scheduler owner until an acknowledged handoff. */
+  admission: "closed" | "draining" | "open";
+  lane: "general-container" | "database-serial" | "production-host";
+  executionDriver: "legacy" | "container" | "bazel-driver" | "bazel-reapi";
+  isolation: "unqualified" | "sandboxed";
+  toolchainDigest: string | null;
+  poolId: string;
+  /** Reviewed identity, capacity partition, limits, toolchain and cache policy revision. */
+  poolRevision: string;
+  /** Scheduler ownership fence, independent of an individual build attempt epoch. */
+  ownershipEpoch: number;
 }
 export type BuildProviderRegistration = CloudflareBuildsRegistration | PrivateFleetRegistration;
 export interface BuildPlan extends BuildRequest {
@@ -111,6 +131,13 @@ export interface FleetLease {
   id: string;
   epoch: number;
   expiresAt: string;
+  allocation?: {
+    poolId: string;
+    poolRevision: string;
+    ownershipEpoch: number;
+    nodeId: string;
+    slotId: string;
+  };
 }
 export interface BuildLogs {
   operation: ProviderOperation;
@@ -232,6 +259,76 @@ function validOrigin(origin: unknown): string {
   );
   return origin;
 }
+function fleetProjection(fleet: FleetProfile): FleetProfile {
+  return {
+    hosting: fleet.hosting,
+    nodeNetwork: fleet.nodeNetwork,
+    controlTransport: fleet.controlTransport,
+    protocol: fleet.protocol,
+    scheduler: fleet.scheduler,
+    admission: fleet.admission,
+    lane: fleet.lane,
+    executionDriver: fleet.executionDriver,
+    isolation: fleet.isolation,
+    toolchainDigest: fleet.toolchainDigest,
+    poolId: fleet.poolId,
+    poolRevision: fleet.poolRevision,
+    ownershipEpoch: fleet.ownershipEpoch,
+  };
+}
+function assertFleetProfile(fleet: FleetProfile, admission: boolean): void {
+  const f = object(fleet);
+  const enums = [
+    [f.hosting, ["hetzner", "other"]],
+    [f.nodeNetwork, ["tailscale", "private-network"]],
+    [f.controlTransport, ["outbound-agent", "cloudflare-vpc", "tailnet-bridge"]],
+    [f.protocol, ["runway-fleet-v1", "forgejo-actions", "forgegraph-native"]],
+    [f.scheduler, ["forgegraph", "runway"]],
+    [f.admission, ["closed", "draining", "open"]],
+    [f.lane, ["general-container", "database-serial", "production-host"]],
+    [f.executionDriver, ["legacy", "container", "bazel-driver", "bazel-reapi"]],
+    [f.isolation, ["unqualified", "sandboxed"]],
+  ] as const;
+  ensure(
+    enums.every(
+      ([value, values]) =>
+        typeof value === "string" && (values as readonly string[]).includes(value),
+    ) &&
+      typeof f.poolId === "string" &&
+      idPattern.test(f.poolId) &&
+      typeof f.poolRevision === "string" &&
+      digestPattern.test(f.poolRevision) &&
+      positiveInteger(f.ownershipEpoch) &&
+      (f.toolchainDigest === null ||
+        (typeof f.toolchainDigest === "string" && digestPattern.test(f.toolchainDigest))) &&
+      Object.keys(f).every((key) => Object.hasOwn(fleetProjection(fleet), key)),
+    "unsafe_provider_configuration",
+    "The fleet profile requires explicit identity, transport, lane and ownership fields.",
+  );
+  if (!admission) return;
+  ensure(
+    fleet.protocol === "runway-fleet-v1",
+    "fleet_protocol_unqualified",
+    "Legacy CI observations require a qualified Runway execution contract before admission.",
+  );
+  ensure(
+    fleet.scheduler === "runway" && fleet.admission === "open",
+    "fleet_ownership_unavailable",
+    "This capacity pool has not been transferred to the Runway scheduler.",
+  );
+  ensure(
+    fleet.lane === "general-container",
+    "fleet_lane_restricted",
+    "Database and production-host lanes require separate admission and isolation contracts.",
+  );
+  ensure(
+    fleet.executionDriver !== "legacy" &&
+      fleet.isolation === "sandboxed" &&
+      fleet.toolchainDigest !== null,
+    "fleet_execution_unqualified",
+    "New fleet work requires a reviewed execution driver, isolation policy and pinned toolchain.",
+  );
+}
 function assertRegistration(
   registration: BuildProviderRegistration,
   now: number,
@@ -287,6 +384,12 @@ function assertRegistration(
   );
   if (registration.kind === "private-fleet") {
     validOrigin(registration.gatewayOrigin);
+    ensure(
+      !admission || registration.fleet !== undefined,
+      "fleet_profile_required",
+      "New private builds require a reviewed pool, ownership and execution profile.",
+    );
+    if (registration.fleet !== undefined) assertFleetProfile(registration.fleet, admission);
     return;
   }
   ensure(
@@ -382,7 +485,11 @@ function registrationProjection(registration: BuildProviderRegistration) {
     },
   };
   if (registration.kind === "private-fleet")
-    return { ...common, gatewayOrigin: registration.gatewayOrigin };
+    return {
+      ...common,
+      gatewayOrigin: registration.gatewayOrigin,
+      ...(registration.fleet ? { fleet: fleetProjection(registration.fleet) } : {}),
+    };
   const mirror = registration.mirrorAuthorization;
   return {
     ...common,
@@ -490,6 +597,17 @@ async function makeBuildPlan(
     "capability_mismatch",
     "The selected provider does not support this build profile or platform.",
   );
+  if (registration.kind === "private-fleet" && registration.fleet) {
+    const driver = registration.fleet.executionDriver;
+    ensure(
+      !admission ||
+        (request.profile === "bazel"
+          ? driver === "bazel-driver" || driver === "bazel-reapi"
+          : driver === "container"),
+      "capability_mismatch",
+      "The requested profile needs a qualified execution driver, independently of its control protocol.",
+    );
+  }
   ensure(
     [request.cpu, request.memoryMiB, request.diskMiB, request.timeoutSeconds].every(
       positiveInteger,
@@ -559,7 +677,8 @@ async function makeBuildPlan(
 }
 
 export function describeBuildProvider(registration: BuildProviderRegistration, now = Date.now()) {
-  assertRegistration(registration, now);
+  // Legacy fleet registrations can be inspected without granting build admission.
+  assertRegistration(registration, now, registration.kind !== "private-fleet");
   return {
     id: registration.id,
     kind: registration.kind,
@@ -580,7 +699,15 @@ export function describeBuildProvider(registration: BuildProviderRegistration, n
     },
     effects: "candidate-only" as const,
     connection: "unqualified" as const,
+    ...(registration.kind === "private-fleet" && registration.fleet
+      ? { fleet: fleetProjection(registration.fleet) }
+      : {}),
   };
+}
+/** Configuration fingerprint only: this does not establish connection or ownership evidence. */
+export async function buildProviderFingerprint(registration: BuildProviderRegistration) {
+  assertRegistration(registration, Date.now(), false);
+  return digest(registrationProjection(registration));
 }
 async function assertPlan(
   registration: BuildProviderRegistration,
@@ -1007,6 +1134,39 @@ export function createPrivateFleetAdapter(
   const registration = structuredClone(configuration);
   const now = options.now ?? Date.now;
   const redact = redactor([options.grant, ...(options.redactSecrets ?? [])]);
+  const validAllocation = (lease: FleetLease): boolean => {
+    const fleet = registration.fleet;
+    const allocation = lease.allocation;
+    if (!fleet) return allocation === undefined;
+    return (
+      !!allocation &&
+      allocation.poolId === fleet.poolId &&
+      allocation.poolRevision === fleet.poolRevision &&
+      allocation.ownershipEpoch === fleet.ownershipEpoch &&
+      typeof allocation.nodeId === "string" &&
+      idPattern.test(allocation.nodeId) &&
+      typeof allocation.slotId === "string" &&
+      idPattern.test(allocation.slotId) &&
+      Object.keys(allocation).every((field) =>
+        ["poolId", "poolRevision", "ownershipEpoch", "nodeId", "slotId"].includes(field),
+      )
+    );
+  };
+  const leaseKey = (plan: BuildPlan, lease: FleetLease) =>
+    digest({
+      planDigest: plan.planDigest,
+      leaseId: lease.id,
+      epoch: lease.epoch,
+      ...(lease.allocation
+        ? { allocation: lease.allocation, leaseExpiresAt: lease.expiresAt }
+        : {}),
+    });
+  const matchingAllocation = (value: unknown, lease: FleetLease): boolean => {
+    if (!lease.allocation) return value === undefined;
+    if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+    const record = value as Record<string, unknown>;
+    return Object.entries(lease.allocation).every(([key, expected]) => record[key] === expected);
+  };
   const request = (path: string, method = "GET", payload?: unknown, key?: string) =>
     requestJson(
       options.binding,
@@ -1038,6 +1198,8 @@ export function createPrivateFleetAdapter(
         value.effects === "candidate-only" &&
         value.leaseId === lease.id &&
         value.epoch === lease.epoch &&
+        matchingAllocation(value.allocation, lease) &&
+        (!lease.allocation || value.leaseExpiresAt === lease.expiresAt) &&
         value.idempotencyKey === key &&
         typeof value.operationId === "string" &&
         idPattern.test(value.operationId) &&
@@ -1059,28 +1221,29 @@ export function createPrivateFleetAdapter(
       ].includes(value.state)
         ? (value.state as BuildState)
         : "outcome_unknown";
-    return { ...receipt(plan, value.operationId, state), lease: { ...lease }, idempotencyKey: key };
+    return {
+      ...receipt(plan, value.operationId, state),
+      lease: structuredClone(lease),
+      idempotencyKey: key,
+    };
   };
   const validateOperation = async (plan: BuildPlan, operation: ProviderOperation) => {
     await assertPlan(registration, plan, now());
     assertOperation(plan, operation);
+    const lease = structuredClone(operation.lease);
     ensure(
-      operation.lease &&
-        typeof operation.lease.id === "string" &&
-        idPattern.test(operation.lease.id) &&
-        positiveInteger(operation.lease.epoch) &&
-        Number.isFinite(Date.parse(operation.lease.expiresAt)) &&
+      lease &&
+        typeof lease.id === "string" &&
+        idPattern.test(lease.id) &&
+        positiveInteger(lease.epoch) &&
+        Number.isFinite(Date.parse(lease.expiresAt)) &&
+        validAllocation(lease) &&
         typeof operation.idempotencyKey === "string" &&
-        operation.idempotencyKey ===
-          (await digest({
-            planDigest: plan.planDigest,
-            leaseId: operation.lease.id,
-            epoch: operation.lease.epoch,
-          })),
+        operation.idempotencyKey === (await leaseKey(plan, lease)),
       "operation_scope_mismatch",
       "The fleet operation lacks its original scoped lease and command identity.",
     );
-    return { lease: operation.lease, key: operation.idempotencyKey };
+    return { lease, key: operation.idempotencyKey };
   };
   const read = async (plan: BuildPlan, operation: ProviderOperation) => {
     const { lease, key } = await validateOperation(plan, operation);
@@ -1095,25 +1258,23 @@ export function createPrivateFleetAdapter(
           typeof lease.id === "string" &&
           idPattern.test(lease.id) &&
           positiveInteger(lease.epoch) &&
+          validAllocation(lease) &&
           Number.isFinite(Date.parse(lease.expiresAt)) &&
           Date.parse(lease.expiresAt) > now() &&
           Date.parse(lease.expiresAt) <= now() + plan.timeoutSeconds * 1000,
         "invalid_lease",
         "The fleet admission lease must be current, scoped, and bounded by the build timeout.",
       );
-      const key = await digest({
-        planDigest: plan.planDigest,
-        leaseId: lease.id,
-        epoch: lease.epoch,
-      });
+      const admittedLease = structuredClone(lease);
+      const key = await leaseKey(plan, admittedLease);
       return mutation(async () => {
         const result = await request(
           "/v1/jobs",
           "POST",
-          { schemaVersion: 1, plan, lease, idempotencyKey: key },
+          { schemaVersion: 1, plan, lease: admittedLease, idempotencyKey: key },
           key,
         );
-        return decode(plan, result.receipt, lease, key);
+        return decode(plan, result.receipt, admittedLease, key);
       });
     },
     read,
@@ -1133,7 +1294,14 @@ export function createPrivateFleetAdapter(
         const response = await request(
           `/v1/jobs/${encodeURIComponent(operation.operationId)}/cancel`,
           "POST",
-          { planDigest: plan.planDigest, leaseId: lease.id, epoch: lease.epoch },
+          {
+            planDigest: plan.planDigest,
+            leaseId: lease.id,
+            epoch: lease.epoch,
+            ...(lease.allocation
+              ? { allocation: lease.allocation, leaseExpiresAt: lease.expiresAt }
+              : {}),
+          },
           key + ":cancel",
         );
         return decode(plan, response.receipt, lease, key, operation.operationId);

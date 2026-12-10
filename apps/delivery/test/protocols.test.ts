@@ -202,6 +202,62 @@ test("Runway provider catalog has identical REST and MCP routing and scoped refu
   assert.equal(denied.status, 403);
 });
 
+test("fleet adoption REST and MCP use the same authorized registry lookup and reject injected claims", async () => {
+  const calls: RpcOperation[] = [];
+  const report = { providerId: "hetzner-ci", transferReady: false, dispatchEnabled: false };
+  const caller: DeliveryCaller = {
+    async call(workspaceId, operation) {
+      assert.equal(workspaceId, "acme");
+      calls.push(operation);
+      return { ok: true, value: report };
+    },
+  };
+  const url = "https://runway.example/api/v1/workspaces/acme/execution/fleets/hetzner-ci/adoption";
+  const rest = await serveHttpApi(new Request(url), caller);
+  assert.equal(rest.status, 200);
+  assert.deepEqual(await rest.json(), report);
+  const request = (args: Record<string, unknown>) =>
+    new Request("https://runway.example/mcp", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+        "mcp-protocol-version": "2025-11-25",
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: { name: "runway_fleet_adoption_preview", arguments: args },
+      }),
+    });
+  const mcp = await serveMcp(request({ workspaceId: "acme", providerId: "hetzner-ci" }), caller);
+  assert.deepEqual((await mcpResult(mcp)).result.structuredContent.result, report);
+  assert.deepEqual(calls, [
+    { type: "fleetAdoptionPreview", providerId: "hetzner-ci" },
+    { type: "fleetAdoptionPreview", providerId: "hetzner-ci" },
+  ]);
+  const injected = await serveMcp(
+    request({
+      workspaceId: "acme",
+      providerId: "hetzner-ci",
+      scheduler: "runway",
+      ownershipEpoch: 99,
+      inventory: { freeSlots: 10 },
+    }),
+    caller,
+  );
+  const refusal = await mcpResult(injected);
+  assert.ok(refusal.error || refusal.result?.isError);
+  assert.equal(calls.length, 2);
+  const denied = await serveHttpApi(new Request(url), {
+    async call() {
+      return { ok: false, error: { code: "access_denied", message: "Denied.", status: 403 } };
+    },
+  });
+  assert.equal(denied.status, 403);
+});
+
 test("canonical Runway commands retain the same guarded operation as legacy aliases", async () => {
   const { result } = await fixture();
   const calls: RpcOperation[] = [];

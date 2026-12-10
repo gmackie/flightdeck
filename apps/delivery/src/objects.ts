@@ -17,6 +17,7 @@ import {
   type ExecutionRequest,
   executionCatalog,
   executionPlan,
+  fleetAdoptionPreview,
   forgeGraphImportPreview,
 } from "./execution.ts";
 import {
@@ -31,6 +32,7 @@ export type RpcOperation =
   | { type: "listPlans" | "listRuns" | "status" }
   | { type: "executionProviders" }
   | { type: "executionPlan"; input: ExecutionRequest }
+  | { type: "fleetAdoptionPreview"; providerId: string }
   | { type: "forgeGraphImportPreview"; configuration: unknown }
   | { type: "getPlan"; id: string; revision: string }
   | { type: "publish"; plan: PlanInput }
@@ -172,6 +174,10 @@ export class DeliveryCoordinator extends DurableObject<DeliveryEnv> {
         case "forgeGraphImportPreview":
           await service.listRuns(actor, workspaceId);
           value = await forgeGraphImportPreview(workspaceId, operation.configuration);
+          break;
+        case "fleetAdoptionPreview":
+          await service.listRuns(actor, workspaceId);
+          value = await fleetAdoptionPreview(this.env, workspaceId, operation.providerId);
           break;
         case "status":
           await service.listRuns(actor, workspaceId);

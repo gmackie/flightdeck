@@ -109,3 +109,10 @@ Source Markdown resolves figures through `dist/architecture`; downloadable Markd
 The reference tests cover build dependency closure and cache identity; scoped previews and release evidence; exact clearance and retry binding; unknown outcomes and competing writers; independent recovery; provider projections; Source/Verify context links; local health observations; and execution-provider routing with invalid inputs and qualification blockers. Passing these checks validates the local models and contracts. It does not establish a connected build runner, fleet capacity, production performance, live Verify admission or completed ForgeGraph cutover.
 
 Access to repository source does not grant access to the private hosted Runway, Source or Verify workspaces. Static hosting must supply any required access enforcement independently.
+
+
+## Existing Hetzner CI fleet
+
+The **Hetzner fleet** tab in `dist/execution.html#fleet` plans adoption of existing Tailscale-connected nodes. It separates hosting, mesh, scheduler owner, control transport and workload lane. The preferred qualification path is an outbound agent bridge; Workers VPC with `cloudflared` is optional. Forgejo Actions and native ForgeGraph CI remain separate provider identities. Inventory is not connected, and copy/export never dispatches work or changes network or ownership.
+
+The planner covers general container CI, serialized database CI and production-host lanes, with explicit restrictions, cache trust partitions and pending drain/revocation/fencing stages. Read the [Hetzner adoption plan](docs/2026-12-10-runway-hetzner-fleet.md). The authenticated registry-based API/MCP and lease binding live in the main delivery backend; this static reference contains the local deterministic planner only.

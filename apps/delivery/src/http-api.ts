@@ -23,6 +23,10 @@ export const DeliveryApi = HttpApi.make("runway.delivery.v1").add(
       payload: C.MigrationInput,
       success: Schema.Unknown,
     }),
+    HttpApiEndpoint.get("fleetAdoptionPreview", `${root}/execution/fleets/:providerId/adoption`, {
+      params: { ...C.Workspace, providerId: C.Id },
+      success: Schema.Unknown,
+    }),
     HttpApiEndpoint.get("status", `${root}/status`, { params: C.Workspace, success: C.Status }),
     HttpApiEndpoint.get("listPlans", `${root}/plans`, { params: C.Workspace, success: C.Plans }),
     HttpApiEndpoint.get("getPlan", `${root}/plans/:planId`, {
@@ -113,6 +117,16 @@ export async function serveHttpApi(request: Request, caller: DeliveryCaller): Pr
             caller,
             params.workspaceId,
             { type: "forgeGraphImportPreview", configuration: payload.configuration },
+            Schema.Unknown,
+          ),
+        ),
+      )
+      .handle("fleetAdoptionPreview", ({ params }) =>
+        handle(() =>
+          invoke(
+            caller,
+            params.workspaceId,
+            { type: "fleetAdoptionPreview", providerId: params.providerId },
             Schema.Unknown,
           ),
         ),

@@ -1,5 +1,6 @@
 import { DeliveryError } from "@flightdeckhq/delivery";
 import { BuildProviderError, describeBuildProvider, planBuild } from "./build-providers.ts";
+import { planFleetAdoption } from "./fleet-adoption.ts";
 import { MigrationError, planForgeGraphImport } from "./migration.ts";
 
 type Registration = Parameters<typeof planBuild>[0];
@@ -100,6 +101,31 @@ export async function forgeGraphImportPreview(workspaceId: string, configuration
       "migration_input_invalid",
       "Provide a valid parsed ForgeGraph deployment configuration without credentials.",
       400,
+    );
+  }
+}
+
+export async function fleetAdoptionPreview(
+  env: Configuration,
+  workspaceId: string,
+  providerId: string,
+) {
+  const registration = registrations(env, workspaceId).find(
+    (provider) => provider.id === providerId,
+  );
+  if (!registration || registration.kind !== "private-fleet")
+    throw new DeliveryError(
+      "build_provider_unavailable",
+      "Select a private fleet registered for this workspace.",
+      409,
+    );
+  try {
+    return await planFleetAdoption(registration);
+  } catch {
+    throw new DeliveryError(
+      "build_providers_invalid",
+      "The trusted fleet provider registration is invalid.",
+      503,
     );
   }
 }

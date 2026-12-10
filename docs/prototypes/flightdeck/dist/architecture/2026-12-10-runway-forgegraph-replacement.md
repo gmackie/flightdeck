@@ -11,7 +11,7 @@ An engineer or agent selects an immutable Source candidate, sees the effective b
 Two execution providers are first-class:
 
 1. **Cloudflare Workers Builds** for supported Worker/web workloads with a connected repository and a reviewed candidate-only build profile.
-2. **A private fleet through Cloudflare Tunnel** for native Source acquisition, Bazel and larger monorepos, custom toolchains, persistent caches, Linux/ARM, macOS, Windows and specialized hardware where a qualified pool exists.
+2. **A private fleet, including the existing Hetzner CI nodes**, for native Source acquisition, Bazel and larger monorepos, custom toolchains, persistent caches, Linux/ARM, macOS, Windows and specialized hardware where a qualified pool exists. Retain Tailscale and start Hetzner adoption through an authenticated outbound agent; Cloudflare Tunnel is an optional gateway transport.
 
 Build-provider choice and deployment destination are independent. A private builder may produce a Worker candidate. A managed build may supply an immutable candidate consumed by Runway's deployment authority. Neither choice creates approval, verification or a health observation.
 
@@ -24,10 +24,11 @@ The scope of the ForgeGraph replacement is deployment orchestration and its buil
 | Hosted workspace | Runway brand, new URL, responsive execution-provider planner, migration rehearsal, architecture and downloads | Design data is labeled; no provider is represented as connected without observations |
 | Provider planning | Workspace/project/source-scoped registrations, immutable source/configuration digests, capability and resource checks | Client requests cannot supply registrations, endpoints or credentials |
 | Managed adapter | Start by pinned commit; current trigger fingerprint check; provider state, logs and cancellation clients | Not connected to production dispatch; needs qualified configuration and durable admission |
-| Private-fleet adapter | HTTPS/JSON service-binding client, operation identity, lease/epoch, receipt validation and cancellation | A gateway, scheduler and isolated build pool must be installed and qualified |
+| Private-fleet adapter | HTTPS/JSON client, operation identity, lease/epoch, bound pool/node/slot allocation, receipt validation and cancellation | No live broker, node agent, capacity authority or fleet dispatch is installed by these contracts |
+| Fleet profile and adoption preview | Server-owned hosting/network/transport/protocol/owner/lane/driver/isolation/toolchain/pool profile; deterministic pending stages and static checks | Inventory is `not-connected`; static declarations do not prove readiness, reserve capacity or transfer authority |
 | Migration inspection | Already-parsed ForgeGraph configuration becomes a deterministic target inventory, mapping blockers and configuration digests | Never executes imported commands or transfers controller ownership |
 | Ownership transfer planning | Fresh target observation, fencing epoch, bound proof references, ordered forward/reverse handshake | Produces reviewable plans only; proof-authority resolution and external mutation are separate work |
-| REST/MCP | Authorized provider catalog, build planning and ForgeGraph import preview | These endpoints create no builds, deployments or clearances |
+| REST/MCP | Authorized provider catalog, build planning, fleet adoption preview and ForgeGraph target import preview | These endpoints create no builds, deployments, node enrollments, ownership transfers or clearances |
 | Existing delivery authority | Durable plans, clearance, attempts, target locking, executor bridge, receipt readback, outbox and audit | Existing production prerequisites and explicit unavailable capabilities remain enforced |
 
 The separate remote Bazel work in PRs [76](https://github.com/gmackie/flightdeck/pull/76) and [78](https://github.com/gmackie/flightdeck/pull/78) supplies the BuildDO/acquisition/executor foundation. It remains a separate branch stack; this change does not silently merge it or claim its activation. Reconcile its contracts with the provider clients before durable remote-build dispatch is enabled.
@@ -39,7 +40,7 @@ flowchart TD
     Source["Source candidate"] --> Runway["Runway API and MCP"]
     Runway --> Build["BuildDO and attempts"]
     Build --> Managed["Cloudflare Builds"]
-    Build --> Fleet["Private fleet gateway"]
+    Build --> Fleet["Private fleet broker or gateway"]
     Managed --> Artifact["Immutable artifact manifest"]
     Fleet --> Artifact
     Artifact --> Verify["Verify verdict"]
@@ -50,6 +51,8 @@ flowchart TD
 ```
 
 BuildDO owns one logical build, not one tunnel or ephemeral process. Attempts retain their own provider operation IDs, configuration/toolchain digests, lease epochs, logs, evidence and artifacts. A provider transition or retry creates an explicit new attempt. It never rewrites a prior attempt or silently changes execution cost, data location or trust policy.
+
+A transport reconnect or change is different from a provider replan: reconcile the original operation before deciding whether a new attempt is safe. Pool capacity must be allocated by one shared authority across BuildDOs, legacy schedulers and transports. A per-build record alone cannot prevent two controllers from counting the same physical slot.
 
 The target coordinator owns the physical target across every workspace and flight. A lock keyed only by a UI workspace is insufficient when two workspaces name the same Worker, host or cluster. Deployment commands bind the expected live revision and ownership epoch, record intent before I/O, and reconcile the same provider operation after an interrupted acknowledgement.
 
@@ -62,6 +65,7 @@ Every execution and promotion must be traceable through:
 ```text
 workspace + project + repository authority + exact source revision + source tree digest
   + build recipe/toolchain/configuration digests + provider registration revision
+  + pool/reviewed pool revision + scheduler ownership epoch + node/slot allocation
   + logical build + attempt + provider operation + lease/fencing epoch
   + artifact manifest digest + Verify subject/verdict + target identity/current epoch
 ```
@@ -83,29 +87,50 @@ Current documented managed limits are summarized with official references in [Bu
 
 Cloudflare build triggers can deploy production by default. Register an upload-only candidate profile or an explicitly isolated preview/staging target. A command string check is a useful guard, not a security boundary: arbitrary build code must not possess production-capable credentials. Keep production mutation in the trusted deployment service, and review the candidate account/target and credential authority separately.
 
-## Private fleet through cloudflared
+## Private fleet and existing Hetzner nodes
+
+The [Hetzner adoption plan](2026-12-10-runway-hetzner-fleet.md) is the execution plan for preserving existing hosts, Tailscale and warm caches while transferring scheduling authority. Its audit found distinct Forgejo Actions and native ForgeGraph CI paths in a pinned GitHub mirror. Forgejo is authoritative, the deployment revision differed from the available mirror, and live node inventory was not exposed. Reconcile that source/deployment gap before relying on the observed contracts at runtime; dated operations capacity is not live capacity.
+
+The outbound agent path is the first adoption target. The existing transport pattern still needs a durable Runway claim, lease, cancellation, terminal outbox and restart-recovery contract. A VPC gateway is an independent optional transport, not a prerequisite for adopting Hetzner nodes.
 
 ```mermaid
 flowchart TD
-    Control["Runway Worker"] --> VPC["Narrow VPC Service"]
+    Control["Runway BuildDO"] --> Capacity["Pool capacity authority"]
+    Capacity --> Broker["Durable fleet broker"]
+    Agent["Outbound runner agent"] <--> Broker
+    Broker --> VPC["Optional VPC Service"]
     VPC --> Connectors["Stable cloudflared replicas"]
     Connectors --> Gateway["Fleet gateway"]
-    Gateway --> Scheduler["Scheduler and leases"]
-    Scheduler --> Linux["Isolated Linux pools"]
-    Scheduler --> Native["Native platform pools"]
-    Linux --> Cache["Private CAS and artifacts"]
-    Native --> Cache
+    Agent --> Pool["Fenced executor partition"]
+    Gateway --> Pool
+    Pool --> Cache["Private CAS and artifacts"]
 ```
 
-Use a Workers VPC Service for the gateway's fixed host and port. Verify origin TLS and use an application-scoped grant; origin mTLS is an additional control where configured. A public HTTPS Tunnel hostname behind Access Service Auth is a fallback for the JSON control API when VPC is unavailable. Never expose arbitrary SSH, Docker sockets or host administration through a build endpoint.
+This is the target runtime architecture. The current increment implements planning/profile and adapter contracts; it does not connect inventory, allocate capacity or dispatch jobs.
+
+When choosing a gateway, use a Workers VPC Service for its fixed host and port. Verify origin TLS and use an application-scoped grant; origin mTLS is an additional control where configured. A public HTTPS Tunnel hostname behind Access Service Auth is another option for the JSON control API when VPC is unavailable. Never expose arbitrary SSH, Docker sockets or host administration through a build endpoint. An ordinary Worker does not acquire tailnet membership by fetching a private hostname; use an explicit gateway bridge or outbound agent.
 
 Tunnel connectors remain stable while build executors scale behind the gateway. Replicas improve connectivity availability; they do not schedule jobs, enforce per-tenant concurrency or replace a load balancer. The scheduler needs pool labels, queue fairness, quotas, isolation, heartbeat/lease expiry, draining, cost accounting, and bounded process-tree cancellation.
 
 Keep Bazel REAPI/gRPC and bulk action data in the supported private network. Public Tunnel hostnames and Access reverse proxy must not be presented as a drop-in Bazel gRPC service. Use HTTPS/JSON for Runway-to-gateway control. Cloudflare's exact networking limits and references are in the provider research document.
 
+### Separate CI paths and lanes
+
+| Existing system or lane | Migration requirement | Initial Runway admission |
+| --- | --- | --- |
+| Forgejo Actions | Retain native runner/job/run IDs, all-label matching, queue ownership, per-job limits and existing work; observe without re-enqueueing | Legacy protocol observations do not admit new Runway work |
+| Native ForgeGraph CI | Preserve repository/host affinity as provenance; replace it with an explicit qualified Runway allocation contract | Legacy driver/protocol remains blocked until qualified |
+| General container lane | Reserve a real partition and reconcile old work before scheduler handoff | Only with the Runway owner, open admission, qualified protocol/driver/sandbox and pinned toolchain |
+| Database-serial lane | Preserve serialization until per-run database isolation and a separate admission contract exist | Blocked in the current private-build planner |
+| Production-host lane | Preserve deployment authority and host headroom; do not use as CI overflow | Blocked in the current private-build planner; target deployment migration remains separate |
+
+The profile separates hosting, node network, control transport, protocol, scheduler, admission, lane, execution driver, isolation, toolchain digest, pool identity/revision and ownership epoch. Every new private build requires a profile; a lease must bind its reviewed pool and ownership epoch to the specific node/slot. Attempt lease epochs remain separate from scheduler ownership epochs. Static fields and valid lease-shaped data do not establish actual capacity or sandbox enforcement.
+
+The fleet adoption preview always retains live-inventory, capacity, runtime qualification, recovery and handoff blockers until the missing services exist. All stages remain pending and activation/mutation flags remain false. Historical reads and cancellation use the original accepted provider snapshot and operation identity, so later admission closure does not strand existing attempts.
+
 ### Fleet admission and recovery
 
-The gateway durably records an operation ID and request digest before starting a process. Repeating that ID with the same digest returns the same operation; a changed digest conflicts. An attempt receives a lease ID, expiry and monotonically increasing epoch. Workers renew only their own active lease. An expired or superseded worker cannot publish artifacts, mark completion or deploy. Cache writes and artifact registration must check the applicable attempt/tenant identity.
+The future broker or gateway durably records an operation ID and request digest before starting a process. Repeating that ID with the same digest returns the same operation; a changed digest conflicts. An attempt receives a lease ID, accepted expiry and monotonically increasing attempt epoch, bound to the pool ownership epoch and physical allocation. Workers renew only their own active lease. An expired or superseded worker cannot publish artifacts, mark completion or deploy. Cache writes and artifact registration must check the applicable attempt/tenant identity. Reusing a slot still requires observed process cleanup; lease expiry or stale-job bookkeeping alone does not prove it is free.
 
 Disconnection is an unknown outcome. The controller reads the same operation; it cannot schedule duplicate work merely because a tunnel or acknowledgement was lost. Cancellation is requested and then observed. Builds already producing side effects require explicit effect classification. Capacity or connector health never substitutes for an execution receipt.
 
@@ -135,6 +160,8 @@ The import API accepts an already-parsed configuration object. Parsing YAML is a
 
 The first output is read-only: `currentWriter: forgegraph`, `executionEnabled: false`. A migration preview cannot establish that the old writer is frozen or that the new writer has credentials.
 
+This target migration is separate from fleet scheduling adoption. The fleet path imports runner identities, reserves a capacity partition, drains current jobs, revokes old admissions and acquires a fresh scheduler ownership epoch with executor acknowledgement. Completing that path does not change target write authority or authorize disabling a deployment webhook. The [fleet adoption stages](2026-12-10-runway-hetzner-fleet.md#executable-adoption-sequence) and the target stages below produce different evidence.
+
 | Phase | Concrete result | Go/no-go condition |
 | --- | --- | --- |
 | Inventory | Imported target, source mapping, secret references, observed current revision, configuration digest | Every live target and existing controller accounted for |
@@ -158,6 +185,7 @@ All production-control-plane paths below require the existing Nathan/Gatekeeper 
 | --- | --- | --- |
 | `GET /api/v1/workspaces/:workspaceId/execution/providers` | `runway_execution_providers` | Safe registered provider summaries |
 | `POST /api/v1/workspaces/:workspaceId/execution/plan` | `runway_build_plan` | Immutable candidate-only build proposal |
+| `GET /api/v1/workspaces/:workspaceId/execution/fleets/:providerId/adoption` | `runway_fleet_adoption_preview` | Read-only fleet profile, static blockers and pending adoption stages; no enrollment or handoff |
 | `POST /api/v1/workspaces/:workspaceId/migration/forgegraph/inspect` | `runway_forgegraph_import_preview` | Read-only target import/mapping report |
 | Existing plans/flights/commands/receipts/events routes | `runway_*` delivery tools | Existing guarded coordinator behavior |
 
@@ -177,20 +205,23 @@ Browser-local prototype history is origin-bound. Renaming the hosted URL does no
 
 1. **Name and inspect:** publish Runway, repair peer navigation, land provider/migration plans and APIs, preserve all existing controller identities.
 2. **Durable build integration:** connect provider clients to BuildDO/attempt storage; record intent before start; reconcile ambiguous acknowledgements, event duplication and cancellation races.
-3. **Private fleet customer zero:** register one gateway and Linux pool, configure VPC/Tunnel and artifact storage, qualify Source acquisition, Bazel action/cache behavior and lease fencing.
+3. **Existing Hetzner fleet customer zero:** implement authenticated inventory and capacity ownership, then the durable outbound broker/agent contract. Retain Tailscale, reserve or drain one general lane, fence the previous scheduler and qualify Source acquisition, isolation, cancellation, cache and artifact behavior. Add VPC/Tunnel only if that transport is selected; qualify the Bazel driver independently.
 4. **Managed build customer zero:** register one isolated Worker candidate profile, confirm source mapping and reviewed trigger digest, deliver events/logs/artifacts and prove no production side effect from untrusted code.
 5. **Deployment and recovery:** qualify Worker promotion/readback, bounded health observation, compatible rollback and exclusive physical target ownership.
 6. **Target cutover:** execute the reviewed freeze/drain/revoke/epoch handshake for one target. Expand to other platforms only after each adapter meets parity.
 
 Acceptance evidence must cover the source/configuration/target identity on each exact candidate. Include unknown start outcome, provider status vocabulary drift, stale trigger settings, duplicate events, dropped log pages, expired leases, stale callbacks, tenant cache isolation, digest mismatches, denied production writes from a build, external target drift, interrupted promotion and recovery. Passing local contract tests is useful evidence about the implementation; it is not a production cutover receipt.
 
+Fleet acceptance additionally requires authoritative source/deployment reconciliation, observed capacity and scratch space, physical partition accounting across both CI systems, durable terminal results, executor cleanup acknowledgement and stale-owner rejection after scheduler handoff. A successful tunnel check, static adoption preview or fresh heartbeat cannot substitute for these receipts.
+
 ## References
 
 - [Verified Cloudflare build and private fleet research](2026-12-10-runway-build-providers.md)
+- [Existing Hetzner fleet adoption, source audit and runtime acceptance plan](2026-12-10-runway-hetzner-fleet.md)
 - [Delivery control plane and activation requirements](https://github.com/gmackie/flightdeck/blob/feat/runway-build-providers-and-forgegraph-migration/apps/delivery/README.md)
 - [Trusted executor contract](https://github.com/gmackie/flightdeck/blob/feat/runway-build-providers-and-forgegraph-migration/apps/delivery/docs/executor-contract.md)
-- [Runway native engine](https://github.com/gmackie/flightdeck/blob/feat/runway-build-providers-and-forgegraph-migration/engine/README.md)
-- [Current public ForgeGraph target configuration](https://github.com/gmackie/flightdeck/blob/main/.forgegraph.yaml)
+- [Runway native engine](../../engine/README.md)
+- [Current public ForgeGraph target configuration](../../.forgegraph.yaml)
 - [Cloudflare Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/)
 - [Workers VPC](https://developers.cloudflare.com/workers-vpc/)
 - [Cloudflare build event subscriptions](https://developers.cloudflare.com/workers/ci-cd/builds/event-subscriptions/)

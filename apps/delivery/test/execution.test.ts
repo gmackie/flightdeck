@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { executionCatalog, executionPlan, forgeGraphImportPreview } from "../src/execution.ts";
+import {
+  executionCatalog,
+  executionPlan,
+  fleetAdoptionPreview,
+  forgeGraphImportPreview,
+} from "../src/execution.ts";
 
 const digest = (char: string) => `sha256:${char.repeat(64)}`;
 const registration = {
@@ -20,6 +25,21 @@ const registration = {
   },
   effects: "candidate-only",
   gatewayOrigin: "https://fleet.example",
+  fleet: {
+    hosting: "hetzner",
+    nodeNetwork: "tailscale",
+    controlTransport: "outbound-agent",
+    protocol: "runway-fleet-v1",
+    scheduler: "runway",
+    admission: "open",
+    lane: "general-container",
+    executionDriver: "bazel-driver",
+    isolation: "sandboxed",
+    toolchainDigest: digest("e"),
+    poolId: "hetzner-ci",
+    poolRevision: digest("f"),
+    ownershipEpoch: 2,
+  },
 };
 const env = { RUNWAY_BUILD_PROVIDERS: JSON.stringify([registration]) };
 const request = {
@@ -117,4 +137,78 @@ test("ForgeGraph preview returns an import plan without changing the existing wr
       return "code" in error && error.code === "raw_secret_forbidden";
     },
   );
+});
+
+test("fleet adoption is server-scoped, deterministic and never treats static configuration as live evidence", async () => {
+  const report = await fleetAdoptionPreview(env, "acme", registration.id);
+  assert.deepEqual(await fleetAdoptionPreview(env, "acme", registration.id), report);
+  assert.equal(
+    report.requirements.every((item) => item.configured),
+    true,
+  );
+  assert.equal(report.evidence.inventory, "not-connected");
+  assert.equal(report.evidence.nodeCount, null);
+  assert.equal(report.evidence.freeSlots, null);
+  assert.equal(report.transferReady, false);
+  assert.equal(report.dispatchEnabled, false);
+  assert.equal(report.operationCreated, false);
+  assert.equal(report.authorityTransferred, false);
+  assert.equal(report.networkChanged, false);
+  assert.equal(
+    report.stages.every((stage) => stage.status === "pending"),
+    true,
+  );
+  assert.ok(report.blockers.includes("acknowledged-owner-handoff"));
+  assert.ok(!JSON.stringify(report).includes("fleet.example"));
+  await assert.rejects(fleetAdoptionPreview(env, "different-workspace", registration.id), {
+    code: "build_provider_unavailable",
+  });
+  await assert.rejects(fleetAdoptionPreview(env, "acme", "unregistered"), {
+    code: "build_provider_unavailable",
+  });
+  const changed = {
+    RUNWAY_BUILD_PROVIDERS: JSON.stringify([
+      { ...registration, fleet: { ...registration.fleet, controlTransport: "cloudflare-vpc" } },
+    ]),
+  };
+  const revised = await fleetAdoptionPreview(changed, "acme", registration.id);
+  assert.notEqual(revised.registrationDigest, report.registrationDigest);
+  assert.notEqual(revised.planDigest, report.planDigest);
+});
+
+test("legacy fleet planning preserves scheduler ownership and exposes missing qualification without enabling builds", async () => {
+  for (const protocol of ["forgejo-actions", "forgegraph-native"]) {
+    const fleet = {
+      ...registration.fleet,
+      protocol,
+      scheduler: "forgegraph",
+      admission: "draining",
+      executionDriver: "legacy",
+      isolation: "unqualified",
+      toolchainDigest: null,
+    };
+    const legacy = { RUNWAY_BUILD_PROVIDERS: JSON.stringify([{ ...registration, fleet }]) };
+    const report = await fleetAdoptionPreview(legacy, "acme", registration.id);
+    assert.equal(executionCatalog(legacy, "acme").providers[0]?.fleet?.scheduler, "forgegraph");
+    assert.equal(report.fleet?.scheduler, "forgegraph");
+    assert.equal(report.fleet?.admission, "draining");
+    assert.ok(report.blockers.includes("control-contract"));
+    assert.ok(report.blockers.includes("scheduler-owner"));
+    await assert.rejects(executionPlan(legacy, "acme", request), {
+      code: "fleet_protocol_unqualified",
+    });
+  }
+  const old = { RUNWAY_BUILD_PROVIDERS: JSON.stringify([{ ...registration, fleet: undefined }]) };
+  assert.equal((await fleetAdoptionPreview(old, "acme", registration.id)).fleet, null);
+  await assert.rejects(executionPlan(old, "acme", request), { code: "fleet_profile_required" });
+  const invalid = {
+    RUNWAY_BUILD_PROVIDERS: JSON.stringify([
+      { ...registration, fleet: { ...registration.fleet, token: "must-stay-private" } },
+    ]),
+  };
+  await assert.rejects(fleetAdoptionPreview(invalid, "acme", registration.id), (error: unknown) => {
+    assert(error instanceof Error);
+    assert.ok(!error.message.includes("must-stay-private"));
+    return "code" in error && error.code === "build_providers_invalid";
+  });
 });

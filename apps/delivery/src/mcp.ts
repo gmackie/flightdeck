@@ -284,6 +284,24 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
         ),
       ),
   );
+  server.registerTool(
+    "runway_fleet_adoption_preview",
+    {
+      description:
+        "Inspect a workspace-registered private fleet and its pending adoption gates. Static configuration never proves live capacity or transferred scheduling authority. Creates no jobs and changes no network or ownership.",
+      inputSchema: C.standard(Schema.Struct({ ...C.Workspace, providerId: C.Id })),
+      annotations: read,
+    },
+    (input) =>
+      output(() =>
+        invoke(
+          caller,
+          input.workspaceId,
+          { type: "fleetAdoptionPreview", providerId: input.providerId },
+          Schema.Unknown,
+        ),
+      ),
+  );
   return server;
 }
 export async function serveMcp(request: Request, caller: DeliveryCaller): Promise<Response> {
