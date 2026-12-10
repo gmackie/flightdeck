@@ -4,6 +4,7 @@ export * from "./mobile-flight-plan-v2.ts";
 export * from "./mobile-migration.ts";
 export * from "./plan.ts";
 export * from "./release-automation.ts";
+export * from "./runner-automation.ts";
 export * from "./runner-fleet.ts";
 export * from "./runtime.ts";
 export * from "./service.ts";
