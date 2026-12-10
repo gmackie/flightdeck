@@ -5,6 +5,7 @@ import {
   mobileFlightPlanWavesV2,
   publishMobileFlightPlanV2,
 } from "../src/mobile-flight-plan-v2.ts";
+import type { RunnerRequirements } from "../src/runner-fleet.ts";
 
 const h = (letter: string) => `sha256:${letter.repeat(64)}`;
 const base = (id: string, dependsOn: string[] = []): FlightLegBaseV2 => ({
@@ -18,6 +19,44 @@ const base = (id: string, dependsOn: string[] = []): FlightLegBaseV2 => ({
 });
 const variant = "example-release";
 const bundle = "com.example.release";
+const iosBuild: RunnerRequirements = {
+  os: "macos",
+  arch: "arm64",
+  pool: "native",
+  capabilities: ["xcode-26"],
+  resources: { cpuMillicores: 4000, memoryMiB: 8192, scratchMiB: 24000 },
+  isolation: "build",
+};
+const androidBuild: RunnerRequirements = {
+  os: "linux",
+  arch: "x64",
+  pool: "native",
+  capabilities: ["android-sdk"],
+  resources: { cpuMillicores: 4000, memoryMiB: 4096, scratchMiB: 12000 },
+  isolation: "build",
+};
+const iosMaestro: RunnerRequirements = {
+  ...iosBuild,
+  capabilities: ["ios-simulator", "maestro"],
+  isolation: "test",
+};
+const androidMaestro: RunnerRequirements = {
+  ...androidBuild,
+  capabilities: ["android-emulator", "maestro"],
+  isolation: "test",
+};
+const iosSign: RunnerRequirements = {
+  ...iosBuild,
+  capabilities: ["signing-isolated"],
+  resources: { cpuMillicores: 1000, memoryMiB: 1024, scratchMiB: 3000 },
+  isolation: "sign",
+};
+const androidSign: RunnerRequirements = {
+  ...androidBuild,
+  capabilities: ["signing-isolated"],
+  resources: { cpuMillicores: 1000, memoryMiB: 1024, scratchMiB: 3000 },
+  isolation: "sign",
+};
 const ios = h("a");
 const android = h("b");
 
@@ -32,6 +71,7 @@ function mobilePlan(): MobileFlightPlanInputV2 {
       {
         ...base("ios-simulator"),
         kind: "build",
+        compute: iosBuild,
         platform: "ios",
         variantId: variant,
         applicationId: bundle,
@@ -43,6 +83,7 @@ function mobilePlan(): MobileFlightPlanInputV2 {
       {
         ...base("ios-archive"),
         kind: "build",
+        compute: iosBuild,
         platform: "ios",
         variantId: variant,
         applicationId: bundle,
@@ -54,6 +95,7 @@ function mobilePlan(): MobileFlightPlanInputV2 {
       {
         ...base("android-emulator"),
         kind: "build",
+        compute: androidBuild,
         platform: "android",
         variantId: variant,
         applicationId: bundle,
@@ -65,6 +107,7 @@ function mobilePlan(): MobileFlightPlanInputV2 {
       {
         ...base("android-bundle"),
         kind: "build",
+        compute: androidBuild,
         platform: "android",
         variantId: variant,
         applicationId: bundle,
@@ -76,6 +119,7 @@ function mobilePlan(): MobileFlightPlanInputV2 {
       {
         ...base("ios-maestro", ["ios-simulator"]),
         kind: "maestro",
+        compute: iosMaestro,
         platform: "ios",
         variantId: variant,
         applicationId: bundle,
@@ -88,6 +132,7 @@ function mobilePlan(): MobileFlightPlanInputV2 {
       {
         ...base("android-maestro", ["android-emulator"]),
         kind: "maestro",
+        compute: androidMaestro,
         platform: "android",
         variantId: variant,
         applicationId: bundle,
@@ -100,6 +145,7 @@ function mobilePlan(): MobileFlightPlanInputV2 {
       {
         ...base("ios-sign", ["ios-archive"]),
         kind: "sign",
+        compute: iosSign,
         platform: "ios",
         variantId: variant,
         applicationId: bundle,
@@ -116,6 +162,7 @@ function mobilePlan(): MobileFlightPlanInputV2 {
       {
         ...base("android-sign", ["android-bundle"]),
         kind: "sign",
+        compute: androidSign,
         platform: "android",
         variantId: variant,
         applicationId: bundle,
@@ -282,4 +329,30 @@ test("store targets are single-writer and signing refs cannot point at arbitrary
   const signer = mobilePlan();
   getLeg(signer, "ios-sign", "sign").signingIdentityRef.authority = "untrusted";
   await assert.rejects(publishMobileFlightPlanV2(signer), { code: "invalid_v2_signing_ref" });
+});
+
+test("native Flight Plan v2 requires explicit OS/CPU/RAM/disk and toolchain admission", async () => {
+  const macRequired = mobilePlan();
+  getLeg(macRequired, "ios-simulator", "build").compute.os = "linux";
+  await assert.rejects(publishMobileFlightPlanV2(macRequired), { code: "ios_requires_macos" });
+
+  const cpuRequired = mobilePlan();
+  getLeg(cpuRequired, "android-emulator", "build").compute.resources.cpuMillicores = 0;
+  await assert.rejects(publishMobileFlightPlanV2(cpuRequired), { code: "invalid_runner_requirements" });
+
+  const diskRequired = mobilePlan();
+  getLeg(diskRequired, "ios-maestro", "maestro").compute.resources.scratchMiB = 0;
+  await assert.rejects(publishMobileFlightPlanV2(diskRequired), { code: "invalid_runner_requirements" });
+
+  const signingRequired = mobilePlan();
+  getLeg(signingRequired, "ios-sign", "sign").compute.isolation = "build";
+  await assert.rejects(publishMobileFlightPlanV2(signingRequired), { code: "invalid_v2_compute_isolation" });
+
+  const noAgent = mobilePlan();
+  getLeg(noAgent, "android-maestro", "maestro").compute.capabilities = ["android-emulator"];
+  await assert.rejects(publishMobileFlightPlanV2(noAgent), { code: "missing_maestro_device_capability" });
+
+  const unknownField = mobilePlan();
+  Object.assign(getLeg(unknownField, "ios-simulator", "build").compute, { rootKey: "not-allowed" });
+  await assert.rejects(publishMobileFlightPlanV2(unknownField), { code: "unknown_v2_field" });
 });
