@@ -9,8 +9,8 @@
 <g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(32.4 1024.4)">
 <title>architecture</title>
 <polygon fill="#0e1922" stroke="transparent" points="-32.4,32.4 -32.4,-1024.4 772.4,-1024.4 772.4,32.4 -32.4,32.4"/>
-<text text-anchor="middle" x="368.5" y="-973.6" font-family="DejaVu Sans" font-size="18.00" fill="#edf5f8">10 &#160;/ &#160;Native delivery and migration bridges</text>
-<text text-anchor="middle" x="368.5" y="-953.6" font-family="DejaVu Sans" font-size="18.00" fill="#edf5f8">Planned full replacement: Flightdeck compiler, planner, state and reconciliation</text>
+<text text-anchor="middle" x="358" y="-973.6" font-family="DejaVu Sans" font-size="18.00" fill="#edf5f8">10 &#160;/ &#160;Native delivery and migration bridges</text>
+<text text-anchor="middle" x="358" y="-953.6" font-family="DejaVu Sans" font-size="18.00" fill="#edf5f8">Planned full replacement: Runway compiler, planner, state and reconciliation</text>
 <!-- spec -->
 <g id="node1" class="node">
 <title>spec</title>
@@ -23,7 +23,7 @@
 <g id="node2" class="node">
 <title>compiler</title>
 <path fill="#182a36" stroke="#3a5363" stroke-width="1.2" d="M220,-841C220,-841 12,-841 12,-841 6,-841 0,-835 0,-829 0,-829 0,-799 0,-799 0,-793 6,-787 12,-787 12,-787 220,-787 220,-787 226,-787 232,-793 232,-799 232,-799 232,-829 232,-829 232,-835 226,-841 220,-841"/>
-<text text-anchor="middle" x="116" y="-823.2" font-family="DejaVu Sans" font-size="11.00" fill="#eaf2f7">Flightdeck compiler</text>
+<text text-anchor="middle" x="116" y="-823.2" font-family="DejaVu Sans" font-size="11.00" fill="#eaf2f7">Runway compiler</text>
 <text text-anchor="middle" x="116" y="-811.2" font-family="DejaVu Sans" font-size="11.00" fill="#eaf2f7">Desired&#45;state IR + dependency graph</text>
 <text text-anchor="middle" x="116" y="-799.2" font-family="DejaVu Sans" font-size="11.00" fill="#eaf2f7">Replaces the cdk8s frontend role</text>
 </g>
@@ -139,7 +139,7 @@
 <g id="node9" class="node">
 <title>native</title>
 <path fill="#182a36" stroke="#3a5363" stroke-width="1.2" d="M341.5,-284C341.5,-284 130.5,-284 130.5,-284 124.5,-284 118.5,-278 118.5,-272 118.5,-272 118.5,-242 118.5,-242 118.5,-236 124.5,-230 130.5,-230 130.5,-230 341.5,-230 341.5,-230 347.5,-230 353.5,-236 353.5,-242 353.5,-242 353.5,-272 353.5,-272 353.5,-278 347.5,-284 341.5,-284"/>
-<text text-anchor="middle" x="236" y="-266.2" font-family="DejaVu Sans" font-size="11.00" fill="#eaf2f7">Flightdeck native reconcilers</text>
+<text text-anchor="middle" x="236" y="-266.2" font-family="DejaVu Sans" font-size="11.00" fill="#eaf2f7">Runway native reconcilers</text>
 <text text-anchor="middle" x="236" y="-254.2" font-family="DejaVu Sans" font-size="11.00" fill="#eaf2f7">Cloudflare / Kubernetes / AWS / Vercel</text>
 <text text-anchor="middle" x="236" y="-242.2" font-family="DejaVu Sans" font-size="11.00" fill="#eaf2f7">Qualified resource + field semantics</text>
 </g>

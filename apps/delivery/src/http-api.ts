@@ -7,8 +7,17 @@ import * as C from "./schemas.ts";
 
 const root = "/api/v1/workspaces/:workspaceId";
 const commands = { "idempotency-key": C.Id };
-export const DeliveryApi = HttpApi.make("flightdeck.delivery.v1").add(
+export const DeliveryApi = HttpApi.make("runway.delivery.v1").add(
   HttpApiGroup.make("delivery").add(
+    HttpApiEndpoint.get("executionProviders", `${root}/execution/providers`, {
+      params: C.Workspace, success: C.ExecutionCatalog,
+    }),
+    HttpApiEndpoint.post("executionPlan", `${root}/execution/plan`, {
+      params: C.Workspace, payload: C.ExecutionRequest, success: C.ExecutionProposal,
+    }),
+    HttpApiEndpoint.post("forgeGraphImportPreview", `${root}/migration/forgegraph/inspect`, {
+      params: C.Workspace, payload: C.MigrationInput, success: Schema.Unknown,
+    }),
     HttpApiEndpoint.get("status", `${root}/status`, { params: C.Workspace, success: C.Status }),
     HttpApiEndpoint.get("listPlans", `${root}/plans`, { params: C.Workspace, success: C.Plans }),
     HttpApiEndpoint.get("getPlan", `${root}/plans/:planId`, {
@@ -78,6 +87,15 @@ function handle<T>(operation: () => Promise<T>) {
 export async function serveHttpApi(request: Request, caller: DeliveryCaller): Promise<Response> {
   const handlers = HttpApiBuilder.group(DeliveryApi, "delivery", (handlers) =>
     handlers
+      .handle("executionProviders", ({ params }) =>
+        handle(() => invoke(caller, params.workspaceId, { type: "executionProviders" }, C.ExecutionCatalog)),
+      )
+      .handle("executionPlan", ({ params, payload }) =>
+        handle(() => invoke(caller, params.workspaceId, { type: "executionPlan", input: payload }, C.ExecutionProposal)),
+      )
+      .handle("forgeGraphImportPreview", ({ params, payload }) =>
+        handle(() => invoke(caller, params.workspaceId, { type: "forgeGraphImportPreview", configuration: payload.configuration }, Schema.Unknown)),
+      )
       .handle("status", ({ params }) =>
         handle(() => invoke(caller, params.workspaceId, { type: "status" }, C.Status)),
       )

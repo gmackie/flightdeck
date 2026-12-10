@@ -38,7 +38,7 @@ Deduplicated projections · replay cursors"];
   }
   ecosystem [label="People · Atlas
 Directory · catalog + ownership
-Verify · Flightdeck
+Verify · Runway
 Evidence · delivery authority",fillcolor="#292c47",color="#aaa2db"];
   providers [label="External integrations
 Calendar · email · e-sign · HRIS",fillcolor="#352c21",color="#bfa16e"];

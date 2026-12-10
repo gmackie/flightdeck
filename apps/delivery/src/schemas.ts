@@ -198,6 +198,29 @@ export const Flight = { ...Workspace, runId: Id };
 export const Plans = array(Plan);
 export const Runs = array(Run);
 export const Events = array(Event);
+export const ExecutionRequest = S.Struct({
+  providerId: Id, projectId: Id, buildId: Id, attemptId: Id,
+  configurationDigest: Digest,
+  source: S.Struct({
+    authority: S.Literals(["source", "github", "gitlab", "artifacts", "origin"]),
+    repositoryId: Id,
+    revision: S.String.check(S.isPattern(/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/)),
+    treeDigest: Digest,
+  }),
+  profile: S.Literals(["worker", "bazel", "native"]),
+  platform: Id, cpu: S.Int, memoryMiB: S.Int, diskMiB: S.Int, timeoutSeconds: S.Int,
+  targets: array(S.String),
+});
+export const ExecutionCatalog = S.Struct({
+  workspaceId: Id, providers: array(S.Unknown),
+  configuration: S.Literals(["configured", "unconfigured"]),
+  dispatchEnabled: S.Literal(false), reason: S.String,
+});
+export const ExecutionProposal = S.Struct({
+  workspaceId: Id, plan: S.Unknown,
+  dispatchEnabled: S.Literal(false), operationCreated: S.Literal(false),
+});
+export const MigrationInput = S.Struct({ configuration: S.Unknown });
 export const Status = S.Struct({
   workspaceId: Id,
   activeOperations: S.Int,

@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
 
-  root.FlightdeckDashboard = function (ctx) {
+  root.RunwayDashboard = root.FlightdeckDashboard = function (ctx) {
     const {ui,catalog,flightPlans,builds,store,esc,icon,fmt,setHTML} = ctx;
     const terminal = new Set(['succeeded','failed','cancelled','rolled_back']);
     const names = {succeeded:'Succeeded',failed:'Failed',running:'Running',waiting:'Queued',awaiting_clearance:'Awaiting clearance',held:'Held',cancelled:'Cancelled',canceled:'Cancelled',rolled_back:'Recovered',rolling_back:'Recovering',reconciling:'Reconciling',unknown:'Outcome unknown',needs_approval:'Needs clearance',checking:'Collecting evidence',approved:'Cleared',inconclusive:'Inconclusive',stale:'Stale',rejected:'Rejected',pass:'Passed',passed:'Passed',pending:'Observing',observing:'Observing',degraded:'Degraded',paused:'Held',recovering:'Recovering',recovered:'Recovered',stable:'Stable'};

@@ -20,9 +20,13 @@ import {
   type OAuthRecord,
 } from "./oauth-bridge.ts";
 import { deliveryPorts, dispatchOperation } from "./providers.ts";
+import { executionCatalog, executionPlan, forgeGraphImportPreview, type ExecutionRequest } from "./execution.ts";
 
 export type RpcOperation =
   | { type: "listPlans" | "listRuns" | "status" }
+  | { type: "executionProviders" }
+  | { type: "executionPlan"; input: ExecutionRequest }
+  | { type: "forgeGraphImportPreview"; configuration: unknown }
   | { type: "getPlan"; id: string; revision: string }
   | { type: "publish"; plan: PlanInput }
   | { type: "getRun"; runId: string }
@@ -151,6 +155,18 @@ export class DeliveryCoordinator extends DurableObject<DeliveryEnv> {
           break;
         case "events":
           value = await service.events(actor, workspaceId, operation.runId, operation.after);
+          break;
+        case "executionProviders":
+          await service.listRuns(actor, workspaceId);
+          value = executionCatalog(this.env, workspaceId);
+          break;
+        case "executionPlan":
+          await service.listRuns(actor, workspaceId);
+          value = await executionPlan(this.env, workspaceId, operation.input);
+          break;
+        case "forgeGraphImportPreview":
+          await service.listRuns(actor, workspaceId);
+          value = await forgeGraphImportPreview(workspaceId, operation.configuration);
           break;
         case "status":
           await service.listRuns(actor, workspaceId);

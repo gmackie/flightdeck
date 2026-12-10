@@ -241,10 +241,10 @@ test('restore rejects cleared compile-failure schedules and incomplete published
   assert.equal(repaired.compose(build.id).ok,true);
 });
 
-test('provider projections distinguish Flightdeck artifacts from Verify authority and expose no connected mutation endpoint',()=>{
+test('provider projections distinguish Runway artifacts from Verify authority and expose no connected mutation endpoint',()=>{
   const s=new Store(),snapshot=s.providerSnapshot({systemId:'checkout'});
   assert.equal(snapshot.mode,'full_snapshot');assert.equal(snapshot.delivery.connected,false);assert.equal(snapshot.delivery.commandsEndpoint,null);
-  assert.ok(snapshot.entities.filter(e=>e.kind==='Build').every(e=>e.authority==='Flightdeck'&&e.spec.systemRef==='service:atlas/checkout'));
+  assert.ok(snapshot.entities.filter(e=>e.kind==='Build').every(e=>e.authority==='Runway'&&e.spec.systemRef==='service:atlas/checkout'));
   assert.ok(snapshot.entities.filter(e=>e.kind==='VerificationEvidence').every(e=>e.authority==='Verify'));
   assert.ok(snapshot.entities.every(e=>e.entityRef&&Array.isArray(e.relations)));
   assert.ok(snapshot.relations.some(r=>r.type==='produces'));

@@ -1,6 +1,6 @@
 (function (root, factory) {
   'use strict';
-  root.FlightdeckPreviewObservatory = factory;
+  root.RunwayPreviewObservatory = root.FlightdeckPreviewObservatory = factory;
   if (typeof module === 'object' && module.exports) module.exports = factory;
 })(typeof window === 'undefined' ? globalThis : window, function (ctx) {
   'use strict';

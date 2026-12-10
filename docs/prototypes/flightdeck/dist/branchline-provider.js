@@ -1,7 +1,7 @@
 (function (root, factory) {
   'use strict';
   const provider = factory();
-  root.BranchlineProvider = provider;
+  root.RunwayProvider = root.BranchlineProvider = provider;
   if (typeof module === 'object' && module.exports) module.exports = provider;
 })(typeof window === 'undefined' ? globalThis : window, function () {
   'use strict';
@@ -26,7 +26,7 @@
       const manifest = builds.getCandidate(build.id);
       if (!manifest?.digest) continue;
       const manifestRef = ref('composition', manifest.digest);
-      add({kind:'ArtifactManifest', id:manifest.id, ref:manifestRef, authority:'Flightdeck', spec:{
+      add({kind:'ArtifactManifest', id:manifest.id, ref:manifestRef, authority:'Runway', spec:{
         digest:manifest.digest, projectId:manifest.projectId, systemId:manifest.systemId,
         sourceRevision:manifest.revision, repository:manifest.repository,
         root:manifest.root, artifacts:clone(manifest.artifacts), immutable:true
@@ -35,7 +35,7 @@
       for (const artifact of manifest.artifacts) relate(manifestRef, 'contains', ref('artifact', artifact.digest));
       for (const receipt of [...(build.verificationHistory || []),build.verification].filter(receipt => receipt?.id)) {
         const evidenceRef = 'verification:verify/' + receipt.id;
-        add({kind:'VerificationEvidence',id:receipt.id,ref:evidenceRef,authority:'Verify',projectedBy:'Flightdeck',spec:clone(receipt)});
+        add({kind:'VerificationEvidence',id:receipt.id,ref:evidenceRef,authority:'Verify',projectedBy:'Runway',spec:clone(receipt)});
         relate(evidenceRef,'evaluates',manifestRef);
         relate(ref('build',build.id),'hasEvidence',evidenceRef);
       }
@@ -44,7 +44,7 @@
     const environments = previews.list(scope);
     for (const env of environments) {
       const environmentRef = ref('environment', env.id);
-      add({kind:'Environment', id:env.id, ref:environmentRef, authority:'Flightdeck', spec:{
+      add({kind:'Environment', id:env.id, ref:environmentRef, authority:'Runway', spec:{
         projectId:env.projectId, systemId:env.systemId, name:env.name, type:'preview',
         state:env.state, generation:env.generation, desiredArtifact:env.artifact,
         manifestDigest:env.manifestDigest || null, buildId:env.buildId || null,
@@ -64,11 +64,11 @@
       const releaseRef = ref('release', meta.systemId + '/' + meta.releaseId);
       const deploymentRef = ref('deployment', deployment.id);
       const environmentRef = ref('environment', meta.systemId + '/' + meta.environment);
-      add({kind:'Environment', id:meta.systemId + '/' + meta.environment, ref:environmentRef, authority:'Flightdeck', spec:{
+      add({kind:'Environment', id:meta.systemId + '/' + meta.environment, ref:environmentRef, authority:'Runway', spec:{
         projectId:meta.projectId, systemId:meta.systemId, name:meta.environment, type:'persistent',
         observationSource:'simulated deployment controller'
       }});
-      add({kind:'Release', id:meta.releaseId, ref:releaseRef, authority:'Flightdeck', spec:{
+      add({kind:'Release', id:meta.releaseId, ref:releaseRef, authority:'Runway', spec:{
         projectId:meta.projectId, systemId:meta.systemId, sourceRef:meta.branch,
         sourceRevision:meta.artifactManifest?.revision || null,
         manifestDigest:meta.manifestDigest || null, buildId:meta.buildId || null,
@@ -76,7 +76,7 @@
         verificationReceipt:clone(meta.verificationReceipt || null),
         provenance:meta.artifactManifest ? 'build-backed' : 'seeded release fixture'
       }, links:{branchline:'#/deployments/' + encodeURIComponent(deployment.id) + '/release'}});
-      add({kind:'Deployment', id:deployment.id, ref:deploymentRef, authority:'Flightdeck', spec:{
+      add({kind:'Deployment', id:deployment.id, ref:deploymentRef, authority:'Runway', spec:{
         projectId:meta.projectId, systemId:meta.systemId, releaseRef, environmentRef,
         state:roll.state, desired:{artifact:roll.greenArtifact,greenAllocation:roll.desired},
         observed:{greenAllocation:roll.observed,verdict:deployment.decision.verdict,
@@ -91,7 +91,7 @@
       if (meta.manifestDigest) relate(releaseRef, 'usesComposition', ref('composition', meta.manifestDigest));
       if (meta.verificationReceipt?.id) {
         const receipt=meta.verificationReceipt,evidenceRef='verification:verify/' + receipt.id;
-        add({kind:'VerificationEvidence',id:receipt.id,ref:evidenceRef,authority:'Verify',projectedBy:'Flightdeck',spec:clone(receipt)});
+        add({kind:'VerificationEvidence',id:receipt.id,ref:evidenceRef,authority:'Verify',projectedBy:'Runway',spec:clone(receipt)});
         relate(releaseRef,'admittedBy',evidenceRef);
         relate(evidenceRef,'evaluates',ref('composition',meta.manifestDigest));
       }
@@ -111,7 +111,7 @@
       consistency:'Read projection of independent local demo controllers; not a cross-entity transaction.',
       completeWithinScope:true, watermarks, entityCount:entities.length, entities, relations:uniqueRelations,
       counts:entities.reduce((counts,entity) => {counts[entity.kind]=(counts[entity.kind]||0)+1;return counts;},{}),
-      authority:{...source.authority,Flightdeck:['builds','artifact manifests','environment intent','releases','deployment observations'],
+      authority:{...source.authority,Runway:['builds','artifact manifests','environment intent','releases','deployment observations'],
         Verify:['verification policy','subject-bound receipts'],Atlas:['accepted service identity','accepted ownership'],
         Source:['repository identity','immutable source revisions']},
       delivery:{transport:'local demo projection',connected:false,commandsEndpoint:null,

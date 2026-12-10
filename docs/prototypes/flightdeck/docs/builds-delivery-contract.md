@@ -1,23 +1,23 @@
-# Flightdeck Builds and Delivery
+# Runway Builds and Delivery
 
 ## Implemented increment
 
-The primary Flightdeck workspace now models source selection, target planning, execution, immutable artifact publication, Verify acceptance, preview materialization, and release admission. These are interactive deterministic simulations in the existing static application. Build and preview histories, artifact metadata, and build-backed deployments persist in the browser when storage is available. There is no connected source host, real build runner, signed Verify service, remote Atlas delivery, or provisioned Durable Object backend in this increment.
+The primary Runway workspace now models source selection, target planning, execution, immutable artifact publication, Verify acceptance, preview materialization, and release admission. These are interactive deterministic simulations in the existing static application. Build and preview histories, artifact metadata, and build-backed deployments persist in the browser when storage is available. There is no connected source host, real build runner, signed Verify service, remote Atlas delivery, or provisioned Durable Object backend in this increment.
 
 The semantic model is intentionally executable without the UI. Domain checks cover cache applicability, dependency closure, immutable retries, exact evidence, persistence, handoff guards, and provider projections. The purpose is to settle product behavior and authority boundaries before connecting execution infrastructure.
 
 ## Product boundaries
 
-| Product | Authority | Flightdeck consumes |
+| Product | Authority | Runway consumes |
 | --- | --- | --- |
 | ADLC | Intent and approved specification | Intent and specification references |
 | Source / GitHub / GitLab | Repository identity, immutable source revisions, refs, accepted changes | Exact repository, revision, and path |
-| Flightdeck Builds | Build plans, attempts, execution, output manifests, artifact provenance | Build targets and versioned recipes |
+| Runway Builds | Build plans, attempts, execution, output manifests, artifact provenance | Build targets and versioned recipes |
 | Verify | Verification requirements, execution evidence, subject-bound acceptance | A receipt for an exact artifact composition |
-| Flightdeck Delivery | Environment intent, release admission, deployment control, observed rollout and recovery | Verified immutable compositions |
-| Atlas | Accepted service identity, ownership, catalog relationships and discovery | Read projections from Flightdeck and the other authorities |
+| Runway Delivery | Environment intent, release admission, deployment control, observed rollout and recovery | Verified immutable compositions |
+| Atlas | Accepted service identity, ownership, catalog relationships and discovery | Read projections from Runway and the other authorities |
 
-Flightdeck may expose a Verify receipt as a foreign projection. It does not become the evidence authority by displaying that receipt. Atlas receives discovery records and links; build and deployment commands still enter the Flightdeck control API. The present applications have independent fixture stores, and contextual references are not a live integration.
+Runway may expose a Verify receipt as a foreign projection. It does not become the evidence authority by displaying that receipt. Atlas receives discovery records and links; build and deployment commands still enter the Runway control API. The present applications have independent fixture stores, and contextual references are not a live integration.
 
 ## Build identity and cache behavior
 
@@ -67,7 +67,7 @@ The following is the implementation target, not code deployed by this increment.
 | Deployment | `DeploymentDO(tenant, deploymentId)` | Environment-bound release, staged exposure, observations and recovery |
 | Provider installation | `ProviderInstallationDO(tenant, installationId)` | Cursor, retry budget, reconciliation and outbound projection status |
 
-People, groups, services, and repository identities are referenced across their owning products. Flightdeck should not create a second authoritative Person DO or Service DO merely because the UI displays them. List pages and search read materialized projections; they should not fan out to every entity DO to render a table. Large artifact bytes, logs, and history archives also do not belong in an entity's active in-memory state.
+People, groups, services, and repository identities are referenced across their owning products. Runway should not create a second authoritative Person DO or Service DO merely because the UI displays them. List pages and search read materialized projections; they should not fan out to every entity DO to render a table. Large artifact bytes, logs, and history archives also do not belong in an entity's active in-memory state.
 
 Effect services should define the ports: `SourceReader`, `TargetResolver`, `Runner`, `ArtifactStore`, `VerifyClient`, `DeploymentAdapter`, `EventJournal`, `ProjectionPublisher`, and `Clock`. Tests provide deterministic layers; production layers call the actual providers. Effect handles typed errors, cancellation, bounded concurrency, tracing, and resource scopes within an invocation. Durable state and resumable execution still belong to DO storage and explicit Workflows or alarm-driven state machines. An in-memory fiber is not durable execution.
 

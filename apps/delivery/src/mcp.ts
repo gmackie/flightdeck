@@ -46,8 +46,8 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
     idempotentHint: true,
     openWorldHint: true,
   };
-  server.registerTool(
-    "flightdeck_status",
+  for (const toolName of ["runway_status", "flightdeck_status"]) server.registerTool(
+    toolName,
     {
       description:
         "Read the workspace's executor/proof integrations and active operation/outbox counts.",
@@ -56,8 +56,8 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
     },
     (input) => output(() => invoke(caller, input.workspaceId, { type: "status" }, C.Status)),
   );
-  server.registerTool(
-    "flightdeck_plans",
+  for (const toolName of ["runway_plans", "flightdeck_plans"]) server.registerTool(
+    toolName,
     {
       description: "List published Flight Plans visible to the current principal.",
       inputSchema: C.standard(Schema.Struct(C.Workspace)),
@@ -65,8 +65,8 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
     },
     (input) => output(() => invoke(caller, input.workspaceId, { type: "listPlans" }, C.Plans)),
   );
-  server.registerTool(
-    "flightdeck_plan_publish",
+  for (const toolName of ["runway_plan_publish", "flightdeck_plan_publish"]) server.registerTool(
+    toolName,
     {
       description:
         "Publish an immutable, cycle-checked plan revision. No leg runs until its separate clearance and dispatch commands.",
@@ -78,8 +78,8 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
         invoke(caller, input.workspaceId, { type: "publish", plan: input.plan }, C.Plan),
       ),
   );
-  server.registerTool(
-    "flightdeck_plan",
+  for (const toolName of ["runway_plan", "flightdeck_plan"]) server.registerTool(
+    toolName,
     {
       description: "Read one exact immutable Flight Plan revision.",
       inputSchema: C.standard(Schema.Struct({ ...C.Workspace, id: C.Id, revision: C.Digest })),
@@ -95,8 +95,8 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
         ),
       ),
   );
-  server.registerTool(
-    "flightdeck_flights",
+  for (const toolName of ["runway_flights", "flightdeck_flights"]) server.registerTool(
+    toolName,
     {
       description: "List visible flights and observed status.",
       inputSchema: C.standard(Schema.Struct(C.Workspace)),
@@ -104,8 +104,8 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
     },
     (input) => output(() => invoke(caller, input.workspaceId, { type: "listRuns" }, C.Runs)),
   );
-  server.registerTool(
-    "flightdeck_flight",
+  for (const toolName of ["runway_flight", "flightdeck_flight"]) server.registerTool(
+    toolName,
     {
       description: "Read one flight with version, legs, receipts and audit events.",
       inputSchema: C.standard(Schema.Struct(C.Flight)),
@@ -116,8 +116,8 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
         invoke(caller, input.workspaceId, { type: "getRun", runId: input.runId }, C.Run),
       ),
   );
-  server.registerTool(
-    "flightdeck_start",
+  for (const toolName of ["runway_start", "flightdeck_start"]) server.registerTool(
+    toolName,
     {
       description:
         "Start a flight from a pinned Kanbanger specification, source candidate, artifact and published plan revision. Use a stable commandId when retrying.",
@@ -136,8 +136,8 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
         ),
       ),
   );
-  server.registerTool(
-    "flightdeck_binding",
+  for (const toolName of ["runway_binding", "flightdeck_binding"]) server.registerTool(
+    toolName,
     {
       description:
         "Resolve the exact versioned clearance subject and SHA-256 digest for a leg. Use this subject when requesting Verify and OpenApproval proof.",
@@ -154,8 +154,8 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
         ),
       ),
   );
-  server.registerTool(
-    "flightdeck_command",
+  for (const toolName of ["runway_command", "flightdeck_command"]) server.registerTool(
+    toolName,
     {
       description:
         "Grant, dispatch, hold, resume, cancel, retry or revoke a flight command at an exact expectedVersion. Proofs are resolved by trusted service references. Dispatch consumes clearance once; cancellation does not claim rollback.",
@@ -177,8 +177,8 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
         ),
       ),
   );
-  server.registerTool(
-    "flightdeck_receipt_record",
+  for (const toolName of ["runway_receipt_record", "flightdeck_receipt_record"]) server.registerTool(
+    toolName,
     {
       description:
         "Reconcile an existing operation by resolving an immutable executor receipt ID. Caller-supplied receipt bodies are never accepted.",
@@ -204,8 +204,8 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
         ),
       ),
   );
-  server.registerTool(
-    "flightdeck_events",
+  for (const toolName of ["runway_events", "flightdeck_events"]) server.registerTool(
+    toolName,
     {
       description: "Replay durable flight events after a sequence cursor; safe across reconnects.",
       inputSchema: C.standard(Schema.Struct({ ...C.Flight, after: Schema.Int })),
@@ -220,6 +220,33 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
           C.Events,
         ),
       ),
+  );
+  server.registerTool(
+    "runway_execution_providers",
+    {
+      description: "List trusted build provider registrations for this authorized workspace. Configuration does not establish execution readiness.",
+      inputSchema: C.standard(Schema.Struct(C.Workspace)),
+      annotations: read,
+    },
+    input => output(() => invoke(caller, input.workspaceId, { type: "executionProviders" }, C.ExecutionCatalog)),
+  );
+  server.registerTool(
+    "runway_build_plan",
+    {
+      description: "Bind an immutable build request to a workspace-registered Cloudflare Builds or private fleet profile. Creates no operation, build, deployment, or clearance.",
+      inputSchema: C.standard(Schema.Struct({ ...C.Workspace, request: C.ExecutionRequest })),
+      annotations: read,
+    },
+    input => output(() => invoke(caller, input.workspaceId, { type: "executionPlan", input: input.request }, C.ExecutionProposal)),
+  );
+  server.registerTool(
+    "runway_forgegraph_import_preview",
+    {
+      description: "Inspect parsed ForgeGraph deployment configuration and produce a scoped migration inventory. No secrets, commands, resources, or controller ownership are changed.",
+      inputSchema: C.standard(Schema.Struct({ ...C.Workspace, configuration: Schema.Unknown })),
+      annotations: read,
+    },
+    input => output(() => invoke(caller, input.workspaceId, { type: "forgeGraphImportPreview", configuration: input.configuration }, Schema.Unknown)),
   );
   return server;
 }

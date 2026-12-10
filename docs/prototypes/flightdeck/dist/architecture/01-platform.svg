@@ -155,7 +155,7 @@
 <path fill="#292c47" stroke="#aaa2db" stroke-width="1.2" d="M618,-66C618,-66 442,-66 442,-66 436,-66 430,-60 430,-54 430,-54 430,-12 430,-12 430,-6 436,0 442,0 442,0 618,0 618,0 624,0 630,-6 630,-12 630,-12 630,-54 630,-54 630,-60 624,-66 618,-66"/>
 <text text-anchor="middle" x="530" y="-48.2" font-family="DejaVu Sans" font-size="11.00" fill="#eaf2f7">People · Atlas</text>
 <text text-anchor="middle" x="530" y="-36.2" font-family="DejaVu Sans" font-size="11.00" fill="#eaf2f7">Directory · catalog + ownership</text>
-<text text-anchor="middle" x="530" y="-24.2" font-family="DejaVu Sans" font-size="11.00" fill="#eaf2f7">Verify · Flightdeck</text>
+<text text-anchor="middle" x="530" y="-24.2" font-family="DejaVu Sans" font-size="11.00" fill="#eaf2f7">Verify · Runway</text>
 <text text-anchor="middle" x="530" y="-12.2" font-family="DejaVu Sans" font-size="11.00" fill="#eaf2f7">Evidence · delivery authority</text>
 </g>
 <!-- views&#45;&gt;ecosystem -->

@@ -128,3 +128,13 @@ Plans support at most 64 legs, one artifact-producing build leg, 16 concurrent l
 A confirmed failed operation with applied effects intentionally leaves the target fenced. This control plane has no generic safe compensation primitive and must not automatically erase that lock. Implement a reviewed recovery operation with its own exact binding and provider reconciliation before enabling workflows that require unattended recovery. Unknown outcomes, in contrast, can be resolved by authoritative readback of the existing operation.
 
 No live build, deployment, provider health check, public Site publication or analytics migration is claimed by these local checks.
+
+## Runway build providers and ForgeGraph migration
+
+The canonical MCP tools now use the `runway_` prefix. Existing `flightdeck_` tool names are aliases of the same authorized handlers. Registered OAuth scope names, Gatekeeper action keys, legacy environment-variable names, event identities and Durable Object namespaces are unchanged; migrating those identities requires explicit policy/state migration rather than a branding replacement.
+
+The authenticated API adds `GET /api/v1/workspaces/:workspaceId/execution/providers`, `POST /api/v1/workspaces/:workspaceId/execution/plan`, and `POST /api/v1/workspaces/:workspaceId/migration/forgegraph/inspect`. Their MCP counterparts are `runway_execution_providers`, `runway_build_plan`, and `runway_forgegraph_import_preview`. Workspace read authorization runs before each planning operation. Import accepts parsed configuration and never runs its commands.
+
+`RUNWAY_BUILD_PROVIDERS` is an optional deployment-owned JSON array of scoped provider registrations. The types in `src/build-providers.ts` define the contract. Credentials are supplied only to server-side adapter factories, never this public planning request. Catalogs redact connection endpoints and report unqualified registrations; planning returns `dispatchEnabled: false` and creates no operation. The independent executor bridge still owns actual dispatch. A configured registration does not automatically attach a provider client to that durable bridge.
+
+`build-providers.ts` supplies tested managed Cloudflare Builds and private fleet HTTP/VPC clients. `migration.ts` supplies deterministic import/ownership planning, not a mutation service. See the [full replacement plan](../../docs/plans/2026-12-10-runway-forgegraph-replacement.md) and [official provider research](../../docs/plans/2026-12-10-runway-build-providers.md) for wiring, isolation, fencing, health, and cutover gates. No current ForgeGraph writer is disabled by this change.

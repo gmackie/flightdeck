@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const Integrations = require('../dist/flightdeck-integrations.js');
+const Integrations = require('../dist/runway-integrations.js');
 let count = 0;
 const test = (name,fn) => {fn();count++;console.log('✓ '+name);};
 const map = new Map();

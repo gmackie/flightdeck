@@ -26,6 +26,8 @@ export type DeliveryEnv = Omit<Cloudflare.Env, "NATHAN" | "DELIVERY" | "SESSIONS
   OPEN_APPROVAL?: Fetcher;
   EXECUTOR?: Fetcher;
   EVENTS?: Fetcher;
+  /** Trusted, workspace-scoped provider registrations. Credentials stay in separate secrets. */
+  RUNWAY_BUILD_PROVIDERS?: string;
   SESSION_ENCRYPTION_KEY?: string;
   VERIFY_NATHAN_TOKEN?: string;
   VERIFY_GATEKEEPER_TOKEN?: string;

@@ -1,8 +1,8 @@
-# Flightdeck: flight plans, legs, and clearance
+# Runway: flight plans, legs, and clearance
 
 **Design proposal · December 6, 2026**
 
-Flightdeck is the delivery system in the ecosystem. It owns release artifacts, full-system previews, infrastructure plans, deployment execution, rollout decisions, drift, and recovery. It replaces the Branchline product name. The earlier `gmackie/flightdeck` analytics product is now **Dataflare**; Dataflare can supply telemetry to Flightdeck and remains a separate system.
+Runway is the delivery system in the ecosystem. It owns release artifacts, full-system previews, infrastructure plans, deployment execution, rollout decisions, drift, and recovery. It replaces the Flightdeck and Branchline deployment product names. The earlier `gmackie/flightdeck` analytics product is now **Dataflare**; Dataflare can supply telemetry to Runway and remains a separate system.
 
 This document specifies the intended backend and product behavior. The accompanying site is an interactive browser-local prototype with synthetic projects, artifacts, checks, approvals, and events. Its state changes demonstrate the contract; they do not provision infrastructure, collect live metrics, issue production approvals, or provide a working MCP service.
 
@@ -18,7 +18,7 @@ The default plan follows the reference sketch:
 
 Clearance appears between these legs. In the data model it belongs to the destination leg and declares `fromLegIds`; on the canvas it sits after its predecessors. This supports both a simple sequence and a join that requires several completed regional legs. Regional order is configurable, and a production region is a logical deployment target rather than a promise that a globally deployed Worker runs only in that geography.
 
-The sketch's failed build and later deployments must be different executions or attempts. Flightdeck never depicts a failed build as having produced a valid release without showing the successful replacement attempt. The failure remains in history. The dashed rollback arrow opens a recovery action with a named target and checkpoint; it does not imply that North America can be restored by traversing backward into the European leg.
+The sketch's failed build and later deployments must be different executions or attempts. Runway never depicts a failed build as having produced a valid release without showing the successful replacement attempt. The failure remains in history. The dashed rollback arrow opens a recovery action with a named target and checkpoint; it does not imply that North America can be restored by traversing backward into the European leg.
 
 ## 2. Immutable definitions and durable executions
 
@@ -69,14 +69,14 @@ Each adapter publishes a versioned capability manifest: target kinds, supported 
 |---|---|---|
 | Wrangler / Cloudflare | Pinned job or direct API operations with explicit account/resource binding | Cloudflare resource reconcilers, code/artifact admission, binding graph, state and observed rollout ownership |
 | Alchemy | Pinned source/assembly and job receipts while Alchemy owns its state | Import desired resources and observations; transfer only qualified resource domains |
-| Terraform / OpenTofu / Atlantis | Import plan evidence and invoke the original engine under its lock/state rules; Flightdeck replaces the coordination surface | Flightdeck compiler, planner, native state, drift and reconcilers; no legacy engine required after accepted handover |
+| Terraform / OpenTofu / Atlantis | Import plan evidence and invoke the original engine under its lock/state rules; Runway replaces the coordination surface | Runway compiler, planner, native state, drift and reconcilers; no legacy engine required after accepted handover |
 | cdk8s | Synthesize pinned manifests and retain compiler provenance | Typed SystemSpec lowers to desired Kubernetes objects; replace the manifest-authoring frontend where chosen |
 | CDK / CloudFormation | Consume assembly/stack receipts; declare CloudFormation as the child-resource controller | Native stack ownership or qualified direct-resource ownership; never both for the same fields |
 | Kubernetes / Helm / GitOps | Reconcile declared objects or delegate chart/GitOps ownership with native receipts | Qualified Kubernetes resource/field ownership; retain selected controllers explicitly |
 | Vercel | Provider deployment/project APIs and observed alias/domain routing capabilities | Qualified native project/deployment reconciliation with provider-specific previews and routing |
 | Customer/custom systems | Versioned adapter or Go executor job protocol | Expand native coverage from proven resource identity, diff, import, mutation and recovery semantics |
 
-Full replacement is the target for declared native domains, including Terraform-style engine responsibilities and the cdk8s frontend role. Migration bridges are useful but do not fulfill that claim by themselves. Resource handover requires a quiesced old writer, verified inventory, imported state, a no-op or explained diff, lineage continuity, and an independently recoverable checkpoint. Atlas records ownership and references executable definitions; Flightdeck is the command authority. Verify supplies evidence. People resolves staff/group identity. Confluence is an external documentation/catalog provider, not a privileged approval authority.
+Full replacement is the target for declared native domains, including Terraform-style engine responsibilities and the cdk8s frontend role. Migration bridges are useful but do not fulfill that claim by themselves. Resource handover requires a quiesced old writer, verified inventory, imported state, a no-op or explained diff, lineage continuity, and an independently recoverable checkpoint. Atlas records ownership and references executable definitions; Runway is the command authority. Verify supplies evidence. People resolves staff/group identity. Confluence is an external documentation/catalog provider, not a privileged approval authority.
 
 ## 4. Clearance: policy, evidence, and people
 
@@ -92,7 +92,7 @@ Every clearance is a proposed action on an exact transition. The reviewer sees t
 
 Human review never turns failed or unknown mandatory evidence into a pass. A policy exception is a separate, explicitly authorized, narrowly scoped object with a reason, risk owner, expiry and audit trail. Some rules, such as tenant isolation or prohibited data export, are non-waivable. The prototype may omit policy exceptions entirely; its approve button must then reject incomplete evidence.
 
-GitHub environments provide useful precedents for job protection, reviewer requirements, preventing self-review, and controlling bypass. GitLab likewise distinguishes deployment approvals from execution. Flightdeck carries those concepts down to the artifact, state and evidence binding required by a full-system transition. Approval does not prove execution occurred. [P7], [P8]
+GitHub environments provide useful precedents for job protection, reviewer requirements, preventing self-review, and controlling bypass. GitLab likewise distinguishes deployment approvals from execution. Runway carries those concepts down to the artifact, state and evidence binding required by a full-system transition. Approval does not prove execution occurred. [P7], [P8]
 
 ### Exact authorization binding
 
@@ -143,7 +143,7 @@ Stateful systems need one declared live authority and compatible readers/writers
 
 ### Metric evidence contract
 
-Every gate records query/version, source, stable/candidate populations, region/environment, artifact identity, window boundaries, watermark, required sample count, coverage, freshness, aggregation, threshold, and verdict reason. Metrics providers can include Dataflare, customer Prometheus-compatible backends, provider telemetry, and domain/event measurements. Dataflare supplies evidence; Flightdeck owns the promotion decision.
+Every gate records query/version, source, stable/candidate populations, region/environment, artifact identity, window boundaries, watermark, required sample count, coverage, freshness, aggregation, threshold, and verdict reason. Metrics providers can include Dataflare, customer Prometheus-compatible backends, provider telemetry, and domain/event measurements. Dataflare supplies evidence; Runway owns the promotion decision.
 
 Illustrative policies might require three complete five-minute error-rate windows, at least 200 eligible requests per window, no unresolved provider outcome, bounded queue age, a latency regression budget, and complete critical user journeys. These are configuration examples, not default customer SLOs or statistical evidence of causation. Low-traffic systems need longer windows or declared representative synthetic activity; fabricated volume must never pass a sample threshold.
 
@@ -153,7 +153,7 @@ Fail, inconclusive and collector error are distinct. Policy can fail a known gua
 
 An API timeout after `apply`, `publish`, or `switchTraffic` may mean the provider changed state. Persist `outcome_unknown`, quarantine the affected state domain, and reconcile by provider receipt, operation ID, resource identity and observed state. Only then may policy decide to continue, compensate, or safely retry. Lease expiration fences local ownership; it cannot cancel an already issued external request.
 
-Workflow retry and rollback support does not make provider mutations exactly once. Cloudflare documents individually retryable steps and saga rollback handlers. Flightdeck must persist its own intent/receipt and qualified compensation semantics, and observe whether compensation itself succeeded. Automatic saga unwinding must not accidentally undo already accepted independent regions. [P1], [P2]
+Workflow retry and rollback support does not make provider mutations exactly once. Cloudflare documents individually retryable steps and saga rollback handlers. Runway must persist its own intent/receipt and qualified compensation semantics, and observe whether compensation itself succeeded. Automatic saga unwinding must not accidentally undo already accepted independent regions. [P1], [P2]
 
 Recovery outcomes distinguish requested, running, partially recovered, recovered, failed and outcome unknown. Original failure receipts remain visible after recovery. A package publish failure can leave a partially published version: reconcile the registry first. An already public immutable package version may require a new corrective version or deprecation, not a fictional “unpublish rollback.” The plan declares irreversible publication separately and can require stronger clearance.
 
@@ -163,7 +163,7 @@ The customer installation hosts the command plane, secrets and retained evidence
 
 | Placement | Responsibility |
 |---|---|
-| `flightdeck-edge` Worker | UI/API and built-in MCP transport, authenticated actor context, command schema validation and tenant scope |
+| `runway-edge` Worker | UI/API and built-in MCP transport, authenticated actor context, command schema validation and tenant scope |
 | Domain Worker with DO classes | `FlightPlanDO` revision admission; `FlightRunDO` progression, clearance consumption and outbox; `ArtifactDO`, `EnvironmentDO`, `StateDomainDO`, `OperationDO` and rollout/recovery authorities |
 | Workflows | Durable run/leg orchestration, waits, timers, checkpointed steps and bounded compensation; commands re-check DO authority |
 | D1 | Searchable systems, flights, previews, approval inboxes and event summaries; projection watermarks make staleness visible |
@@ -180,7 +180,7 @@ Effect provides schemas, services/Layers, typed errors, dependency composition, 
 
 Go or Rust services are not required just to host the control plane. Start with TypeScript/Effect on Workers and a narrow Go job protocol for real native/private execution needs. Ordinary Workers are not generic subprocess hosts. Every executor job gets short-lived scoped capabilities, a verified artifact/input digest, cancellation/reconciliation behavior, resource limits and no tenant-wide credentials by default.
 
-Flightdeck can deploy itself, Atlas, Verify, People, Dataflare and the recruiting platform. Self-upgrade still needs an independently accessible bootstrap/recovery path and retained compatible control-plane state. A broken active release must not be the only mechanism able to restore the delivery system.
+Runway can deploy itself, Atlas, Verify, People, Dataflare and the recruiting platform. Self-upgrade still needs an independently accessible bootstrap/recovery path and retained compatible control-plane state. A broken active release must not be the only mechanism able to restore the delivery system.
 
 ## 8. Realtime mobile, tablet, and diagnostics
 
@@ -225,7 +225,7 @@ The mock prototype should demonstrate these invariants through inspectable state
 
 ## Primary-source notes
 
-Sources below support the current platform observations. The Flightdeck records, protocols, UI and ownership choices are proposed design decisions. Requalify versions and platform limits during implementation.
+Sources below support the current platform observations. The Runway records, protocols, UI and ownership choices are proposed design decisions. Requalify versions and platform limits during implementation.
 
 | Ref | Source | Specific relevance |
 |---|---|---|

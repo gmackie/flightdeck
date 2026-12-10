@@ -4,6 +4,12 @@ Runway (formerly Flightdeck for deployments) is a Cloudflare-native deployment a
 
 The [delivery control plane](apps/delivery/README.md) coordinates versioned plans, clearance, and execution through authenticated REST and MCP. The design reference uses simulated data. The existing Flightdeck analytics applications and SDKs follow their separate Dataflare migration.
 
+## Managed builds, private fleet and ForgeGraph replacement
+
+Runway now has [build-provider adapters and planning](apps/delivery/src/build-providers.ts), [a read-only ForgeGraph import and ownership-transfer planner](apps/delivery/src/migration.ts), and matching authorized REST/MCP planning routes. The [replacement plan](docs/plans/2026-12-10-runway-forgegraph-replacement.md) defines target-by-target migration, and the [provider research](docs/plans/2026-12-10-runway-build-providers.md) verifies Cloudflare Builds and private fleet connectivity through Workers VPC and cloudflared. These adapters are not wired to live provider dispatch; execution and production cutover require the documented qualification gates.
+
+The owner-private Runway workspace is [runway.comfygait128.chatgpt.site](https://runway.comfygait128.chatgpt.site), including an [execution-provider and migration planner](https://runway.comfygait128.chatgpt.site/execution.html). The repository remains `gmackie/flightdeck` while it also contains the separately migrated analytics applications and SDKs. Runway is the deployment product name; registered legacy identities remain compatibility contracts.
+
 ## Native engine implementation
 
 The [native engine](engine/README.md) now provides a source-pinned Go binary, real HCL planning and builtin `terraform_data` lifecycle execution, sealed plans, exact clearance, authenticated state artifacts, checkpoint recovery, a responsive charcoal/blue console, and built-in MCP. CLI, HTTP and MCP share the same execution authority. The native path directly links the stable OpenTofu core; a separately built original executable is used only for conformance.
@@ -24,7 +30,7 @@ Design and implementation plans live in [`docs/plans/`](docs/plans/). RFCs live 
 
 ## License
 
-Existing independent packages and build tooling are MIT; see [`LICENSE`](LICENSE). The native engine's covered source and Flightdeck Go facade are MPL-2.0, with retained upstream and dependency notices. See the explicit [engine licensing and source-distribution map](engine/LICENSES.md).
+Existing independent packages and build tooling are MIT; see [`LICENSE`](LICENSE). The native engine's covered source and Runway Go facade are MPL-2.0, with retained upstream and dependency notices. See the explicit [engine licensing and source-distribution map](engine/LICENSES.md).
 
 Draft lifecycle + MCP integration provenance, checks and release gates: [integration matrix](docs/operations/lifecycle-mcp-integration.md).
 
@@ -40,7 +46,7 @@ The [replacement gap analysis](docs/plans/2026-12-06-flightdeck-replacement-gap-
 
 The [deprecation assurance plan](docs/plans/2026-12-06-flightdeck-deprecation-assurance-plan.md) turns the Atlantis/Terraform gaps into separate controller and resource-engine retirement tracks. It defines trusted policy, physical ownership, exact plan execution, partial-state recovery, customer installation, and shared UI/MCP behavior, with four system/state diagrams. Its [qualification ledger](docs/plans/flightdeck-deprecation-qualification.json) contains 28 proposed gates and explicit future evidence cases; all remain unqualified. The proposal does not activate production execution or merge the draft backend.
 
-The current [OpenTofu replacement decision](docs/plans/2026-12-06-flightdeck-opentofu-replacement.md) makes a Flightdeck-owned Go engine, initially derived from a pinned OpenTofu core, the direct implementation target. It supersedes bridge-first sequencing in earlier design material. Its [native implementation](engine/README.md) now supplies the first real evaluation, state, recovery and operator-interface capability profile. Original upstream executables remain optional migration and independent comparison tools; native capability rejection never silently falls back to another engine.
+The current [OpenTofu replacement decision](docs/plans/2026-12-06-flightdeck-opentofu-replacement.md) makes a Runway-owned Go engine, initially derived from a pinned OpenTofu core, the direct implementation target. It supersedes bridge-first sequencing in earlier design material. Its [native implementation](engine/README.md) now supplies the first real evaluation, state, recovery and operator-interface capability profile. Original upstream executables remain optional migration and independent comparison tools; native capability rejection never silently falls back to another engine.
 
 Run the reference checks from the repository root:
 
@@ -48,4 +54,4 @@ Run the reference checks from the repository root:
 node docs/prototypes/flightdeck/scripts/test.mjs
 ```
 
-The existing hosted Flightdeck Site remains owner-only. Repository access does not confer Site access, and this static export includes no hosting credentials or access-policy implementation.
+The existing hosted Runway Site remains owner-only. Repository access does not confer Site access, and this static export includes no hosting credentials or access-policy implementation.

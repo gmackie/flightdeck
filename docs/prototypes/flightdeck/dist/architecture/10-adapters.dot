@@ -3,12 +3,12 @@ digraph architecture {
       node [shape=box, style="rounded,filled", fillcolor="#182a36", color="#3a5363", fontcolor="#eaf2f7", fontname="DejaVu Sans", fontsize=11, margin="0.17,0.12", penwidth=1.2];
       edge [color="#668296", fontcolor="#adc0ce", fontname="DejaVu Sans", fontsize=9, arrowsize=0.65, penwidth=1.2];
     
-label="10  /  Native delivery and migration bridges\nPlanned full replacement: Flightdeck compiler, planner, state and reconciliation";
+label="10  /  Native delivery and migration bridges\nPlanned full replacement: Runway compiler, planner, state and reconciliation";
 
   spec [label="Typed SystemSpec
 Components + desired resources
 Effect Schema / versioned inputs",fillcolor="#213951",color="#739bd1"];
-  compiler [label="Flightdeck compiler
+  compiler [label="Runway compiler
 Desired-state IR + dependency graph
 Replaces the cdk8s frontend role"];
   rust [label="Optional Rust compute kernels
@@ -29,7 +29,7 @@ Durable checkpoints + provider budgets"];
   operation [label="OperationDO
 Intent / steps / receipts / unknown
 Reconcile before retry or takeover",fillcolor="#193c34",color="#68bd9e"];
-  native [label="Flightdeck native reconcilers
+  native [label="Runway native reconcilers
 Cloudflare / Kubernetes / AWS / Vercel
 Qualified resource + field semantics"];
   bridges [label="Migration + interoperability bridges

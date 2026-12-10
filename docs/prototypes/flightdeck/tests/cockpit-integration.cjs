@@ -4,10 +4,10 @@ const elements=new Map(),listeners=new Map(),data=new Map();
 function element(id){if(!elements.has(id))elements.set(id,{id,innerHTML:'',textContent:'',dataset:{},inert:false,isConnected:true,contains:()=>false,classList:{add(){},remove(){},toggle(){}},querySelector:()=>null,querySelectorAll:()=>[],focus(){},style:{}});return elements.get(id);}
 const location={hash:'',search:'',origin:'https://flightdeck.test'},history={pushState(_,__,url){location.hash=url;},replaceState(_,__,url){location.hash=url;}};
 const document={hidden:false,activeElement:null,body:element('body'),documentElement:element('html'),getElementById:element,querySelector:()=>null,querySelectorAll:()=>[],addEventListener(){},createElement:()=>element('created')};
-const sandbox={console,TextEncoder,TextDecoder,URL,URLSearchParams,structuredClone,location,history,document,navigator:{},matchMedia:()=>({matches:false}),setInterval:()=>1,setTimeout:()=>1,clearTimeout(){},requestAnimationFrame:fn=>fn(),addEventListener:(name,fn)=>listeners.set(name,fn),localStorage:{getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)}};
+const sandbox={console,TextEncoder,TextDecoder,URL,URLSearchParams,structuredClone,location,history,document,navigator:{},matchMedia:()=>({matches:false,addEventListener(){}}),setInterval:()=>1,setTimeout:()=>1,clearTimeout(){},requestAnimationFrame:fn=>fn(),addEventListener:(name,fn)=>listeners.set(name,fn),localStorage:{getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)}};
 sandbox.window=sandbox;vm.createContext(sandbox);
 const dist=path.resolve(__dirname,'../dist'),html=fs.readFileSync(path.join(dist,'index.html'),'utf8');
-for(const match of html.matchAll(/<script defer src="([^"]+)"/g))vm.runInContext(fs.readFileSync(path.join(dist,match[1]),'utf8'),sandbox,{filename:match[1]});
+for(const match of html.matchAll(/<script (?:defer )?src="([^"]+)"/g))vm.runInContext(fs.readFileSync(path.join(dist,match[1]),'utf8'),sandbox,{filename:match[1]});
 const app=sandbox.FlightdeckApp;
 let passed=0,failed=0;
 function check(name,fn){try{fn();passed++;console.log('PASS '+name);}catch(error){failed++;console.error('FAIL '+name+'\n'+String(error.message).split('\n')[0]);}}
