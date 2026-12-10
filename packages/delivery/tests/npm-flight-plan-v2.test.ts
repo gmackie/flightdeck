@@ -77,6 +77,7 @@ function npmPlan(): MobileFlightPlanInputV2 {
         trustedPublisher: {
           provider: "github-actions",
           workflowRef: "gmackie/mono/.github/workflows/publish-npm.yml@a1234567",
+          workflowDigest: hash("9"),
           runner: "hosted",
         },
         provenance: "required",
