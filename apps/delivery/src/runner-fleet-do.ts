@@ -4,7 +4,6 @@ import {
   beginRunnerOperation,
   changeRunnerAdmission,
   createRunnerFleet,
-  DeliveryError,
   listRunnerFleet,
   recordRunnerHeartbeat,
   reconcileRunnerFleet,
@@ -23,7 +22,6 @@ import {
 import type { DeliveryEnv } from "./bindings.ts";
 
 type FleetStateRow = { revision: number; value: string };
-type CountRow = { total: number };
 type FleetSample = { observedAt: number; metrics: RunnerMetrics };
 
 /**
