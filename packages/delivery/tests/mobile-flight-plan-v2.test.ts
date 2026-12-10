@@ -257,3 +257,14 @@ test("invalid flow paths, device shards, injected credential fields and unknown 
   (version as unknown as { schemaVersion: number }).schemaVersion = 1;
   await assert.rejects(publishMobileFlightPlanV2(version), { code: "invalid_v2_version" });
 });
+
+test("store targets are single-writer and signing refs cannot point at arbitrary authorities", async () => {
+  const colliding = mobilePlan();
+  const store = getLeg(colliding, "ios-store", "store");
+  colliding.legs.push({ ...structuredClone(store), id: "ios-store-duplicate", name: "Duplicate release" });
+  await assert.rejects(publishMobileFlightPlanV2(colliding), { code: "duplicate_v2_store_target" });
+
+  const signer = mobilePlan();
+  getLeg(signer, "ios-sign", "sign").signingIdentityRef.authority = "untrusted";
+  await assert.rejects(publishMobileFlightPlanV2(signer), { code: "invalid_v2_signing_ref" });
+});
