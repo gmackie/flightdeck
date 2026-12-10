@@ -90,12 +90,60 @@ export type FlightStoreLegV2 = FlightLegBaseV2 & {
   };
 };
 
+/**
+ * npm distribution is also a Flight Plan destination. Pack/test are ordinary
+ * compute legs; the final publish runs only in the pinned trusted OIDC workflow.
+ * Never execute npm publish with an untrusted self-hosted build token.
+ */
+export type FlightNpmPackLegV2 = FlightLegBaseV2 & {
+  kind: "npm-pack";
+  compute: RunnerRequirements;
+  packageName: string;
+  packageVersion: string;
+  configurationDigest: string;
+  packageManifestDigest: string;
+  lockfileDigest: string;
+  recipeDigest: string;
+  output: { key: string; format: "npm-tgz" };
+};
+
+export type FlightNpmTestLegV2 = FlightLegBaseV2 & {
+  kind: "npm-test";
+  compute: RunnerRequirements;
+  packageName: string;
+  packageVersion: string;
+  inputArtifactKey: string;
+  suiteDigest: string;
+  evidenceKey: string;
+};
+
+export type FlightNpmPublishLegV2 = FlightLegBaseV2 & {
+  kind: "npm-publish";
+  packageName: string;
+  packageVersion: string;
+  artifactKey: string;
+  verifiedBy: string;
+  environmentId: string;
+  registry: "https://registry.npmjs.org";
+  distTag: string;
+  trustedPublisher: {
+    provider: "github-actions" | "gitlab-ci";
+    workflowRef: string;
+    runner: "hosted";
+  };
+  provenance: "required" | "optional";
+  sourceVisibility: "public" | "private";
+};
+
 export type FlightLegV2 =
   | FlightBuildLegV2
   | FlightMaestroLegV2
   | FlightSignLegV2
   | FlightVerifyLegV2
-  | FlightStoreLegV2;
+  | FlightStoreLegV2
+  | FlightNpmPackLegV2
+  | FlightNpmTestLegV2
+  | FlightNpmPublishLegV2;
 
 export type MobileFlightPlanInputV2 = {
   schemaVersion: 2;
@@ -187,6 +235,21 @@ function ensureLegBase(leg: FlightLegV2): void {
   );
   keysOnly(p, ["mode", "requiredApprovals", "policyRevision", "maxAgeSeconds"]);
 }
+/** npm package/version naming is validated before a release can be planned. */
+function ensureNpmIdentity(name: string, version: string): void {
+  ensure(
+    typeof name === "string" &&
+      name.length <= 214 &&
+      /^(@[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*|[a-z0-9][a-z0-9._-]*)$/.test(name) &&
+      typeof version === "string" &&
+      version.length <= 128 &&
+      /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(version),
+    "invalid_v2_npm_identity",
+    "npm package name and semver must be explicit and pinned.",
+    400,
+  );
+}
+
 function platform(value: unknown): value is MobilePlatformV2 {
   return value === "ios" || value === "android";
 }
@@ -316,6 +379,12 @@ function acceptedFields(leg: FlightLegV2): string[] {
       ];
     case "verify":
       return [...base, "evidenceKeys", "verdictKey"];
+    case "npm-pack":
+      return [...base, "compute", "packageName", "packageVersion", "configurationDigest", "packageManifestDigest", "lockfileDigest", "recipeDigest", "output"];
+    case "npm-test":
+      return [...base, "compute", "packageName", "packageVersion", "inputArtifactKey", "suiteDigest", "evidenceKey"];
+    case "npm-publish":
+      return [...base, "packageName", "packageVersion", "artifactKey", "verifiedBy", "environmentId", "registry", "distTag", "trustedPublisher", "provenance", "sourceVisibility"];
     case "store":
       return [
         ...base,
@@ -370,10 +439,11 @@ export async function publishMobileFlightPlanV2(
   const byId = new Map<string, FlightLegV2>();
   const outputs = new Map<string, FlightLegV2>();
   const storeTargets = new Set<string>();
+  const npmTargets = new Set<string>();
   for (const leg of input.legs) {
     ensure(leg && typeof leg === "object", "invalid_v2_leg", "Invalid leg.", 400);
     ensure(
-      ["build", "maestro", "sign", "verify", "store"].includes(leg.kind),
+      ["build", "maestro", "sign", "verify", "store", "npm-pack", "npm-test", "npm-publish"].includes(leg.kind),
       "invalid_v2_leg",
       "Unsupported v2 mobile leg kind.",
       400,
@@ -504,6 +574,97 @@ export async function publishMobileFlightPlanV2(
       );
       keysOnly(leg.output, ["key", "format"]);
       requireOutputKey(leg.output.key, outputs, leg);
+
+    } else if (leg.kind === "npm-pack") {
+      validateRunnerRequirements(leg.compute);
+      keysOnly(leg.compute, [
+        "os", "arch", "pool", "capabilities", "resources", "hostId", "isolation",
+      ]);
+      keysOnly(leg.compute.resources, ["cpuMillicores", "memoryMiB", "scratchMiB"]);
+      ensure(
+        leg.compute.isolation === "build" &&
+          leg.compute.capabilities.includes("node") &&
+          leg.compute.capabilities.includes("npm"),
+        "invalid_v2_npm_compute",
+        "npm packing requires a resource-budgeted Node/npm build runner.",
+        400,
+      );
+      ensureNpmIdentity(leg.packageName, leg.packageVersion);
+      ensureDigest(leg.configurationDigest, "npm build config must be pinned.");
+      ensureDigest(leg.packageManifestDigest, "npm package.json must be pinned.");
+      ensureDigest(leg.lockfileDigest, "npm lockfile must be pinned.");
+      ensureDigest(leg.recipeDigest, "npm recipe must be pinned.");
+      ensure(
+        leg.output?.format === "npm-tgz",
+        "invalid_v2_npm_artifact",
+        "npm pack must produce an immutable tarball artifact.",
+        400,
+      );
+      keysOnly(leg.output, ["key", "format"]);
+      requireOutputKey(leg.output.key, outputs, leg);
+    } else if (leg.kind === "npm-test") {
+      validateRunnerRequirements(leg.compute);
+      keysOnly(leg.compute, [
+        "os", "arch", "pool", "capabilities", "resources", "hostId", "isolation",
+      ]);
+      keysOnly(leg.compute.resources, ["cpuMillicores", "memoryMiB", "scratchMiB"]);
+      ensure(
+        leg.compute.isolation === "test" &&
+          leg.compute.capabilities.includes("node") &&
+          leg.compute.capabilities.includes("npm"),
+        "invalid_v2_npm_compute",
+        "npm test needs a qualified isolated Node/npm test runner.",
+        400,
+      );
+      ensureNpmIdentity(leg.packageName, leg.packageVersion);
+      ensureText(leg.inputArtifactKey, "npm test requires a packed tarball artifact.");
+      ensureDigest(leg.suiteDigest, "npm test suite must be pinned.");
+      requireOutputKey(leg.evidenceKey, outputs, leg);
+    } else if (leg.kind === "npm-publish") {
+      ensureNpmIdentity(leg.packageName, leg.packageVersion);
+      ensureText(leg.artifactKey, "npm publish needs a packed artifact.");
+      ensureText(leg.verifiedBy, "npm publish needs the exact Verify leg.");
+      ensureText(leg.environmentId, "npm publish needs a fenced registry target.");
+      ensure(
+        leg.registry === "https://registry.npmjs.org" &&
+          /^[a-z][a-z0-9._-]{0,63}$/.test(leg.distTag) &&
+          !["node_modules", "latest-next"].includes(leg.distTag),
+        "invalid_v2_npm_target",
+        "npm publish targets must use a reviewed npm registry and dist-tag.",
+        400,
+      );
+      ensure(
+        leg.trustedPublisher &&
+          ["github-actions", "gitlab-ci"].includes(leg.trustedPublisher.provider) &&
+          leg.trustedPublisher.runner === "hosted" &&
+          validId(leg.trustedPublisher.workflowRef),
+        "invalid_v2_npm_publisher",
+        "npm publishing requires an explicitly pinned hosted OIDC workflow.",
+        400,
+      );
+      keysOnly(leg.trustedPublisher, ["provider", "workflowRef", "runner"]);
+      ensure(
+        ["public", "private"].includes(leg.sourceVisibility) &&
+          ["required", "optional"].includes(leg.provenance) &&
+          !(leg.provenance === "required" && leg.sourceVisibility !== "public"),
+        "invalid_v2_npm_provenance",
+        "Mandatory npm provenance requires a public source repository and trusted publisher.",
+        400,
+      );
+      ensure(
+        leg.requiredChecks.length > 0,
+        "unguarded_v2_npm_publish",
+        "npm publishing requires verification checks and clearance.",
+        400,
+      );
+      const key = JSON.stringify([leg.registry, leg.packageName, leg.packageVersion]);
+      ensure(
+        !npmTargets.has(key),
+        "duplicate_v2_npm_publish",
+        "A package version can have only one publisher in this flight.",
+        400,
+      );
+      npmTargets.add(key);
     } else if (leg.kind === "verify") {
       ensure(
         Array.isArray(leg.evidenceKeys) &&
@@ -599,13 +760,51 @@ export async function publishMobileFlightPlanV2(
       for (const key of leg.evidenceKeys) {
         const producer = outputs.get(key);
         ensure(
-          producer?.kind === "maestro",
+          (producer?.kind === "maestro" || producer?.kind === "npm-test"),
           "invalid_v2_verify_evidence",
-          "Verify must consume Maestro result evidence, not a build result or arbitrary key.",
+          "Verify must consume trusted test evidence, not a build result or arbitrary key.",
           400,
         );
         requireDependency(producer, leg, byId);
       }
+    } else if (leg.kind === "npm-test") {
+      const producer = outputs.get(leg.inputArtifactKey);
+      ensure(
+        producer?.kind === "npm-pack" &&
+          producer.packageName === leg.packageName &&
+          producer.packageVersion === leg.packageVersion,
+        "invalid_v2_npm_test_artifact",
+        "npm tests must consume the exact packed package and version.",
+        400,
+      );
+      requireDependency(producer, leg, byId);
+    } else if (leg.kind === "npm-publish") {
+      const packed = outputs.get(leg.artifactKey);
+      const gate = byId.get(leg.verifiedBy);
+      ensure(
+        packed?.kind === "npm-pack" &&
+          packed.packageName === leg.packageName &&
+          packed.packageVersion === leg.packageVersion &&
+          gate?.kind === "verify",
+        "invalid_v2_npm_provenance",
+        "npm publication needs an exact package artifact and a Verify verdict.",
+        400,
+      );
+      requireDependency(packed, leg, byId);
+      requireDependency(gate, leg, byId);
+      const tested = gate.evidenceKeys.some((key) => {
+        const evidence = outputs.get(key);
+        return evidence?.kind === "npm-test" &&
+          evidence.packageName === leg.packageName &&
+          evidence.packageVersion === leg.packageVersion &&
+          evidence.inputArtifactKey === leg.artifactKey;
+      });
+      ensure(
+        tested,
+        "missing_v2_npm_test_gate",
+        "npm publish must depend on Verify evidence for the exact tarball.",
+        400,
+      );
     } else if (leg.kind === "store") {
       const signed = outputs.get(leg.artifactKey);
       const gate = byId.get(leg.verifiedBy);
