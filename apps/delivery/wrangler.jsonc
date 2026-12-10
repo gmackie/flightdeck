@@ -10,7 +10,8 @@
   "durable_objects": {
     "bindings": [
       { "name": "DELIVERY", "class_name": "DeliveryCoordinator" },
-      { "name": "SESSIONS", "class_name": "DeliverySessions" }
+      { "name": "SESSIONS", "class_name": "DeliverySessions" },
+      { "name": "RUNNER_FLEET", "class_name": "RunnerFleetCoordinator" }
     ]
   },
   "migrations": [
