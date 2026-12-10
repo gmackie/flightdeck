@@ -234,6 +234,14 @@ export const ExecutionProposal = S.Struct({
 export const MigrationInput = S.Struct({ configuration: S.Unknown });
 export const ManifestInspectInput = S.Struct({ manifest: S.Unknown });
 export const ManifestLegInput = S.Struct({ sealed: S.Unknown, environmentId: Id, legId: Id });
+export const SecretIntakeInput = S.Struct({
+  systemId: Id,
+  environmentId: Id,
+  requirementId: Id,
+  consumerId: Id,
+  method: S.Literals(["cloudflare-mint", "t3-private"]),
+  accessTtlSeconds: S.Int,
+});
 export const Status = S.Struct({
   workspaceId: Id,
   activeOperations: S.Int,
@@ -249,4 +257,30 @@ export function standard<T extends S.ConstraintDecoder<unknown>>(schema: T) {
   const validation = S.toStandardSchemaV1(schema, { parseOptions: { onExcessProperty: "error" } });
   const json = S.toStandardJSONSchemaV1(schema);
   return { "~standard": { ...validation["~standard"], ...json["~standard"] } };
+}
+
+/** Intake validation never reflects submitted values, property names or paths. */
+export function opaqueIntakeStandard<T extends S.ConstraintDecoder<unknown>>(schema: T) {
+  const base = standard(schema)["~standard"];
+  const failure = () => ({
+    issues: [
+      {
+        message:
+          "Provide only the declared intake metadata. Credentials belong in the protected channel.",
+      },
+    ],
+  });
+  return {
+    "~standard": {
+      ...base,
+      validate: async (value: unknown) => {
+        try {
+          const result = await base.validate(value);
+          return result.issues ? failure() : result;
+        } catch {
+          return failure();
+        }
+      },
+    },
+  };
 }

@@ -47,7 +47,7 @@ R2 is the planned content-addressed byte store. BuildDO owns one logical build a
 
 The source build may run on Cloudflare Builds or a qualified private fleet, including the existing Hetzner nodes. Both paths produce the same artifact contract. OCI images must be pushed and available in the destination registry before deployment planning. A target registry reference must end in the manifest's exact OCI digest; a tag is insufficient. Cross-account promotion must qualify copying the image while preserving its digest.
 
-See the complete synthetic [manifest envelope](examples/runway-flight-manifest.example.json), [staging environment](examples/runway-staging-environment.example.json), and [derived leg plan](examples/runway-staging-leg-plan.example.json). They have no executable payloads or provider evidence.
+See the complete synthetic [manifest envelope](../examples/runway-flight-manifest.example.json), [staging environment](../examples/runway-staging-environment.example.json), and [derived leg plan](../examples/runway-staging-leg-plan.example.json). They have no executable payloads or provider evidence.
 
 ## Environment legs
 
@@ -74,6 +74,8 @@ Use Alchemy's Cloudflare Worker/DO state backend, pre-bootstrapped by an adminis
 The reference path declares native DO and Workflow bindings, DO-hosted container images and Secrets Store lookups. Unsupported binding types fail closed rather than provision arbitrary resources. Follow its adapter capability table before selecting a manifest for a live conformance test.
 
 ## Secret management across environments
+
+For credential supply by people and agents, use the [secure intake contract](2026-12-10-runway-secret-intake.md). Custody produces a reviewed reference; a separate binding proposal changes the environment leg. Intake success never edits an immutable manifest or grants deployment clearance.
 
 The immutable manifest declares logical secret requirements as read-only `secret` bindings, including their consuming Worker unit. The environment maps those requirements to account-local Secrets Store references. The deployed Worker reads the native binding; Runway's public manifest, MCP and UI never need the value.
 

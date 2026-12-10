@@ -18,3 +18,5 @@ body{font-size:16px}
 .carry-list>div{align-items:flex-start}.carry-list .badge{margin-top:1px}
 @media(max-width:760px){.tabs{gap:10px}.page-heading h1{font-size:30px}.page-heading p{max-width:340px}.package-type{max-width:70px}.carry-list .badge{display:none}.facts>div{grid-template-columns:115px minmax(0,1fr)}.secret-card .facts>div{grid-template-columns:1fr;gap:5px}.secret-state>span:first-child{align-items:flex-start}.panel-header{flex-wrap:wrap}.identity-top>.badge{margin-left:47px}.identity-top h2 span{font-size:13px}.scenario-panel label{width:100%}.button{min-height:44px}.resource-chips button{min-height:42px}}
 @media(max-width:370px){.tabs{gap:7px}.package-type{display:none}.facts>div{grid-template-columns:1fr;gap:5px}.identity-top>.badge{margin-left:0}.manifest-stats>div{gap:8px}}
+
+.secret-manage{display:inline-flex;align-items:center;min-height:44px;font-size:14px;margin-top:10px}

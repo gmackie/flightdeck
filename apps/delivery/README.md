@@ -151,6 +151,18 @@ Persist the accepted registration and lease before dispatch. New starts must res
 
 `fleet-adoption.ts` returns deterministic read-only proposals with unknown inventory, pending stages, and false dispatch/transfer/network-change flags. Live inventory ingestion, node enrollment, capacity allocation, durable broker/agent dispatch, node-enforced fencing and production handoff remain unconnected. The current changes do not change Tailscale, restart runners, re-enqueue existing jobs or transfer deployment ownership.
 
+## Secure secret intake
+
+`POST /api/v1/workspaces/:workspaceId/secrets/intake/preview` and `runway_secret_intake_preview` accept only `systemId`, `environmentId`, `requirementId`, `consumerId`, `method` (`cloudflare-mint` or `t3-private`), and `accessTtlSeconds`. The review binds the actual registered policy and environment metadata. It creates no capture session, token, secret, grant or binding. Input validation errors never echo submitted values, unexpected property names or paths.
+
+Intake-policy inspection requires the Nathan application scope `runway:secrets:read`, a workspace `secrets` resource in `FLIGHTDECK_GATEKEEPER_RESOURCES`, and Gatekeeper action `runway.secret.inspect`. Add that scope to the Nathan client/resource registration and configured requested scopes when enabling this read-only feature. Existing delivery-read/write scopes do not imply it. Existing flight-leg binding references remain deployment metadata under their prior authorization.
+
+`RUNWAY_SECRET_POLICIES` is an optional deployment-owned array of `SecretIntakePolicy` entries. See the [synthetic policy](../../docs/examples/runway-secret-intake-policy.example.json) and [request](../../docs/examples/runway-secret-intake-request.example.json). The registry rejects unknown fields, conflicting requirements and invalid policy shapes. A policy pins workspace/system/environment revision, ownership epoch, logical requirement, consumers, methods, scope template, maximum use lifetime and short intake lifetime. Destination account/store come from `RUNWAY_ENVIRONMENTS`; callers cannot override them. New intake proposes a new generation name, never overwriting the current environment binding.
+
+The port-driven `SecretCustody` reference engine in `packages/delivery/src/secret-custody.ts` handles transient mint/store and private-capture/store sequencing, authorization rechecks, durable claim/CAS contracts, uncertain outcomes and exact newly minted token compensation. Its ports require a real authenticated policy service, durable journal, native provider adapter and protected host. They are not wired to the public API. The engine's tests use synthetic credentials and an in-memory journal; they do not qualify production durability or Cloudflare behavior.
+
+Read the [secure-intake product and implementation plan](../../docs/plans/2026-12-10-runway-secret-intake.md) and [T3 source audit](../../docs/plans/2026-12-10-runway-t3-secret-intake.md). Values and one-use capture capabilities have no MCP input/output path. Stored, validated, usable and bound remain distinct states.
+
 ## Flight manifest and environment leg previews
 
 `packages/delivery/src/flight-manifest.ts` defines a versioned immutable release composition. Each Worker, DO, Workflow and Container package has a bundle digest; DO/Workflow module outputs belong to a physical Worker deployment unit, while Container images retain their OCI digest and explicit DO host. The existing `Artifact.manifestRef` carries the new manifest without rewriting historical clearance subjects.

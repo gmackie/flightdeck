@@ -254,3 +254,7 @@ Sources below support the current platform observations. The Runway records, pro
 ## Flight manifest refinement — December 10, 2026
 
 The [flight-manifest plan](2026-12-10-runway-flight-manifests.md) refines the current composition into individual package bundles, owning Worker deployment units and environment-specific binding snapshots. The new inspector is `/manifest.html`. Alchemy is the selected Cloudflare resource executor for this path; the [native secret plan](2026-12-10-runway-cloudflare-secrets.md) keeps values outside artifacts and treats Secrets Store references as mutable slots. Historical digest-covered records and clearance schemas are unchanged. Live manifest publication, executor dispatch and provider qualification remain separate milestones.
+
+## Secure intake refinement — December 10, 2026
+
+The [secure-intake plan](2026-12-10-runway-secret-intake.md) defines provider mint-and-store and protected human capture. A custody receipt is separate from a use grant and a flight-leg binding. The Secrets workspace is `/secrets.html`; it is a synthetic demonstration with real credential entry disabled. The [T3 handoff](2026-12-10-runway-t3-secret-intake.md) records the current private-card limits and proposed destination-bound bridge.

@@ -341,6 +341,36 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
         ),
       ),
   );
+  server.registerTool(
+    "runway_secret_intake_preview",
+    {
+      description:
+        "Review a registered secret requirement, destination, consumer, method and lifetime. Requires the separate secrets-read permission. Accepts metadata only: never pass a value, token, private handle or upload URL. Creates no collection session and performs no credential or storage mutation.",
+      inputSchema: C.opaqueIntakeStandard(
+        Schema.Struct({ ...C.Workspace, ...C.SecretIntakeInput.fields }),
+      ),
+      annotations: read,
+    },
+    (input) =>
+      output(() =>
+        invoke(
+          caller,
+          input.workspaceId,
+          {
+            type: "secretIntakePreview",
+            input: {
+              systemId: input.systemId,
+              environmentId: input.environmentId,
+              requirementId: input.requirementId,
+              consumerId: input.consumerId,
+              method: input.method,
+              accessTtlSeconds: input.accessTtlSeconds,
+            },
+          },
+          Schema.Unknown,
+        ),
+      ),
+  );
   return server;
 }
 export async function serveMcp(request: Request, caller: DeliveryCaller): Promise<Response> {

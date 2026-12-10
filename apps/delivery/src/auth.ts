@@ -138,10 +138,44 @@ export async function authorize(
   resource: DeliveryResource,
   config: GatekeeperConfig,
 ): Promise<void> {
-  ensure(auth.expiresAt > Date.now(), "invalid_grant", "The Nathan grant has expired.", 401);
   const neededScope = ["flightdeck.read", "flightdeck.list"].includes(action)
     ? "flightdeck:read"
     : "flightdeck:write";
+  return authorizeCatalogResource(
+    auth,
+    action,
+    resource.workspaceId,
+    config,
+    "delivery",
+    neededScope,
+  );
+}
+
+/** Intake policy inspection has its own resource; existing deployment binding references retain delivery authorization. */
+export async function authorizeSecretPlanning(
+  auth: AuthContext,
+  workspaceId: string,
+  config: GatekeeperConfig,
+): Promise<void> {
+  return authorizeCatalogResource(
+    auth,
+    "runway.secret.inspect",
+    workspaceId,
+    config,
+    "secrets",
+    "runway:secrets:read",
+  );
+}
+
+async function authorizeCatalogResource(
+  auth: AuthContext,
+  action: string,
+  workspaceId: string,
+  config: GatekeeperConfig,
+  catalog: "delivery" | "secrets",
+  neededScope: string,
+): Promise<void> {
+  ensure(auth.expiresAt > Date.now(), "invalid_grant", "The Nathan grant has expired.", 401);
   ensure(
     auth.scopes.includes(neededScope),
     "insufficient_scope",
@@ -160,14 +194,14 @@ export async function authorize(
   }
   const workspace =
     mapping && typeof mapping === "object" && !Array.isArray(mapping)
-      ? (mapping as Record<string, unknown>)[resource.workspaceId]
+      ? (mapping as Record<string, unknown>)[workspaceId]
       : null;
   const row =
     workspace && typeof workspace === "object" && !Array.isArray(workspace)
       ? (workspace as Record<string, unknown>)
       : null;
   // The workspace catalog is one registered policy boundary. Object IDs remain local authority data.
-  const registeredId = row?.delivery;
+  const registeredId = row?.[catalog];
   ensure(
     typeof registeredId === "string" &&
       registeredId.length > 0 &&
@@ -175,7 +209,7 @@ export async function authorize(
       config.binding &&
       config.origin.startsWith("https://"),
     "policy_not_configured",
-    "Register this workspace's delivery resource and Gatekeeper binding.",
+    "Register this workspace's policy resource and Gatekeeper binding.",
     503,
   );
   ensure(

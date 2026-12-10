@@ -75,6 +75,8 @@ The reference path declares native DO and Workflow bindings, DO-hosted container
 
 ## Secret management across environments
 
+For credential supply by people and agents, use the [secure intake contract](2026-12-10-runway-secret-intake.md). Custody produces a reviewed reference; a separate binding proposal changes the environment leg. Intake success never edits an immutable manifest or grants deployment clearance.
+
 The immutable manifest declares logical secret requirements as read-only `secret` bindings, including their consuming Worker unit. The environment maps those requirements to account-local Secrets Store references. The deployed Worker reads the native binding; Runway's public manifest, MCP and UI never need the value.
 
 Current Secrets Store references use a store and name and expose no documented immutable value-version selector. The implemented `semantics: "mutable-slot"` makes that limitation explicit. `rotationRevision` is Runway mapping metadata. Changing it invalidates the leg plan, but it does not prove that the underlying value is unchanged or recoverable. A saved Worker version cannot freeze an independently mutable store slot. See the [native Worker integration](https://developers.cloudflare.com/secrets-store/integrations/workers/).

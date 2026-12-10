@@ -74,6 +74,26 @@ export async function inspectManifest(workspaceId: string, input: unknown) {
   };
 }
 
+/** Call only after the relevant workspace policy has authorized metadata access. */
+export function registeredFlightEnvironment(
+  env: Configuration,
+  workspaceId: string,
+  systemId: string,
+  environmentId: string,
+): FlightEnvironment {
+  const environment = environments(env).find(
+    (item) =>
+      item.workspaceId === workspaceId && item.systemId === systemId && item.id === environmentId,
+  );
+  if (!environment)
+    throw new DeliveryError(
+      "flight_environment_unavailable",
+      "Select an environment registered for this workspace and system.",
+      409,
+    );
+  return environment;
+}
+
 export async function previewManifestLeg(
   env: Configuration,
   workspaceId: string,
@@ -86,17 +106,11 @@ export async function previewManifestLeg(
       "Use a manifest scoped to the authorized workspace.",
       400,
     );
-  const environment = environments(env).find(
-    (item) =>
-      item.workspaceId === workspaceId &&
-      item.id === request.environmentId &&
-      item.systemId === sealed.manifest.systemId,
+  const environment = registeredFlightEnvironment(
+    env,
+    workspaceId,
+    sealed.manifest.systemId,
+    request.environmentId,
   );
-  if (!environment)
-    throw new DeliveryError(
-      "flight_environment_unavailable",
-      "Select an environment registered for this workspace and system.",
-      409,
-    );
   return planManifestLeg(sealed, environment, request.legId);
 }

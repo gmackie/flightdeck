@@ -2,6 +2,8 @@
 
 Status: implementation roadmap and provider constraints. Verified December 10, 2026. Complements the [flight manifest plan](2026-12-10-runway-flight-manifests.md) and [ForgeGraph replacement plan](2026-12-10-runway-forgegraph-replacement.md).
 
+The human/agent entry point is now specified in the [secure intake plan](2026-12-10-runway-secret-intake.md): Cloudflare mint-and-store, protected T3 capture, reference-only agent operations, separate policy inspection and explicit custody/recovery states. See the [T3 source audit and integration handoff](2026-12-10-runway-t3-secret-intake.md) before treating its existing private card as an end-to-end Runway integration.
+
 ## Outcome and current boundary
 
 A flight promotes the same immutable artifact bundles through its legs. Each destination supplies its own resource bindings and secret references. Building, reviewing, or inspecting a flight must never require revealing the credentials that its deployed applications will use.

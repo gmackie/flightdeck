@@ -12,6 +12,7 @@ import {
   SqlFlightStore,
   validId,
 } from "@flightdeckhq/delivery";
+import { authorizeSecretPlanning } from "./auth.ts";
 import type { AuthContext, DeliveryEnv } from "./bindings.ts";
 import {
   type ExecutionRequest,
@@ -28,6 +29,7 @@ import {
   type OAuthRecord,
 } from "./oauth-bridge.ts";
 import { deliveryPorts, dispatchOperation } from "./providers.ts";
+import { previewSecretIntake } from "./secret-intake.ts";
 
 export type RpcOperation =
   | { type: "listPlans" | "listRuns" | "status" }
@@ -37,6 +39,7 @@ export type RpcOperation =
   | { type: "forgeGraphImportPreview"; configuration: unknown }
   | { type: "manifestInspect"; manifest: unknown }
   | { type: "manifestLegPlan"; input: ManifestLegRequest }
+  | { type: "secretIntakePreview"; input: unknown }
   | { type: "getPlan"; id: string; revision: string }
   | { type: "publish"; plan: PlanInput }
   | { type: "getRun"; runId: string }
@@ -189,6 +192,14 @@ export class DeliveryCoordinator extends DurableObject<DeliveryEnv> {
         case "manifestLegPlan":
           await service.listRuns(actor, workspaceId);
           value = await previewManifestLeg(this.env, workspaceId, operation.input);
+          break;
+        case "secretIntakePreview":
+          await authorizeSecretPlanning(auth, workspaceId, {
+            origin: this.env.GATEKEEPER_ORIGIN,
+            resources: this.env.FLIGHTDECK_GATEKEEPER_RESOURCES,
+            binding: this.env.GATEKEEPER,
+          });
+          value = await previewSecretIntake(this.env, workspaceId, operation.input);
           break;
         case "status":
           await service.listRuns(actor, workspaceId);

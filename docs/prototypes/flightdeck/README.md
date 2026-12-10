@@ -125,3 +125,9 @@ The [Flight manifest inspector](dist/manifest.html) adds a concrete release mode
 Read the [flight-manifest plan](docs/2026-12-10-runway-flight-manifests.md) and [Cloudflare-native secret plan](docs/2026-12-10-runway-cloudflare-secrets.md). The backend contracts and REST/MCP previews are in `packages/delivery` and `apps/delivery`; `apps/runway-alchemy` is the isolated Node adapter qualification scaffold. The Site's existing remote-build gateway and this static export remain separate from those backend APIs. The Alchemy dependency/conformance gate is unresolved, and no apply or secret-rotation operation is enabled.
 
 This reference was synchronized with owner-private Site version 19, source commit `6461004866bd4efaba055ba4c3c50638be98197b`. The file ledger records hashes from that exact published source and the final static export.
+
+## Secure secret intake
+
+The [Secrets workspace](dist/secrets.html) demonstrates environment-scoped Cloudflare mint-and-store and T3 private entry, metadata receipts, expired requests, acknowledgement loss and revocation reconciliation. It accepts no credentials and performs no network collection or live storage. The protected T3 bridge and custody provider are unconnected.
+
+Read the [secure-intake plan](docs/2026-12-10-runway-secret-intake.md) and [T3 source audit and handoff](docs/2026-12-10-runway-t3-secret-intake.md). The delivery backend adds a separately authorized metadata preview and a port-driven custody engine with durable-journal and provider contracts. The static export imports neither server runtime nor credentials.

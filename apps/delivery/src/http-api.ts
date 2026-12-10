@@ -37,6 +37,11 @@ export const DeliveryApi = HttpApi.make("runway.delivery.v1").add(
       payload: C.ManifestLegInput,
       success: Schema.Unknown,
     }),
+    HttpApiEndpoint.post("secretIntakePreview", `${root}/secrets/intake/preview`, {
+      params: C.Workspace,
+      payload: C.SecretIntakeInput,
+      success: Schema.Unknown,
+    }),
     HttpApiEndpoint.get("status", `${root}/status`, { params: C.Workspace, success: C.Status }),
     HttpApiEndpoint.get("listPlans", `${root}/plans`, { params: C.Workspace, success: C.Plans }),
     HttpApiEndpoint.get("getPlan", `${root}/plans/:planId`, {
@@ -132,6 +137,27 @@ export async function serveHttpApi(request: Request, caller: DeliveryCaller): Pr
       );
     }
   }
+  if (
+    request.method === "POST" &&
+    /^\/api\/v1\/workspaces\/[^/]+\/secrets\/intake\/preview$/.test(new URL(request.url).pathname)
+  ) {
+    try {
+      Schema.decodeUnknownSync(C.SecretIntakeInput, { onExcessProperty: "error" })(
+        await request.clone().json(),
+      );
+    } catch {
+      return Response.json(
+        {
+          error: {
+            code: "secret_intake_request_invalid",
+            message:
+              "Provide only declared intake metadata. Credentials belong in the protected channel.",
+          },
+        },
+        { status: 400, headers: { "cache-control": "no-store" } },
+      );
+    }
+  }
   const handlers = HttpApiBuilder.group(DeliveryApi, "delivery", (handlers) =>
     handlers
       .handle("executionProviders", ({ params }) =>
@@ -185,6 +211,16 @@ export async function serveHttpApi(request: Request, caller: DeliveryCaller): Pr
             caller,
             params.workspaceId,
             { type: "manifestLegPlan", input: payload },
+            Schema.Unknown,
+          ),
+        ),
+      )
+      .handle("secretIntakePreview", ({ params, payload }) =>
+        handle(() =>
+          invoke(
+            caller,
+            params.workspaceId,
+            { type: "secretIntakePreview", input: payload },
             Schema.Unknown,
           ),
         ),

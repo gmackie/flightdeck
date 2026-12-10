@@ -30,6 +30,8 @@ export type DeliveryEnv = Omit<Cloudflare.Env, "NATHAN" | "DELIVERY" | "SESSIONS
   RUNWAY_BUILD_PROVIDERS?: string;
   /** Reference-only, system-scoped Cloudflare destinations; no secret values or credentials. */
   RUNWAY_ENVIRONMENTS?: string;
+  /** Reference-only intake policies; provider credentials and transient handles are prohibited. */
+  RUNWAY_SECRET_POLICIES?: string;
   SESSION_ENCRYPTION_KEY?: string;
   VERIFY_NATHAN_TOKEN?: string;
   VERIFY_GATEKEEPER_TOKEN?: string;
