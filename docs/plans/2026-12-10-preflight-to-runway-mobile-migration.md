@@ -2,7 +2,7 @@
 
 **Status:** proposed migration; implementation phase 0 underway  
 **Decision date:** December 10, 2026  
-**Canonical platform:** Runway (currently implemented in \`gmackie/flightdeck\`, eventually \`gmackie/mono\`)  
+**Canonical platform:** Runway (currently implemented in `gmackie/flightdeck`, eventually `gmackie/mono`)  
 **Retiring product:** Preflight; not a first-class service in the new monorepo
 
 ## 1. Decision and non-goals
@@ -36,7 +36,7 @@ Preflight becomes an **import/projection adapter** used during transition and th
 
 Retain the immutable Flight Plan (the template/policy graph) and introduce a **Flight Manifest v2** (the exact release candidate's artifact collection). The manifest identifies everything required for a release—not just a Docker image or Worker script.
 
-\`\`\`yaml
+```yaml
 schemaVersion: runway.dev/flight-manifest/v2
 application:
   catalogRef: create://apps/example
@@ -70,7 +70,7 @@ targets:
     runtimeVersion: "2.4.0"
     channel: production
     artifactRef: "r2://runway-artifacts/<digest>"
-\`\`\`
+```
 
 This is **proposed schema**, not an accepted Runway command, and the URLs are illustrative placeholders. The actual manifest uses immutable content-addressed references, bounded canonical serialization, a cryptographic digest, immutable signing/configuration/source provenance and a reviewable diff. The bundle includes dSYMs, Android symbols/mappings, Hermes/JS sourcemaps, test evidence and SBOM/attestations where appropriate.
 
@@ -78,9 +78,9 @@ Two different iOS outputs—simulator artifact and signed distribution IPA—are
 
 ### Existing v1 mismatch to fix
 
-The present \`packages/delivery\` model enforces **at most one \`build\` leg per flight**, and \`FlightInputs\` has exactly one nullable \`artifact\`. That cannot express backend + iOS + Android builds and artifact promotions as one authoritative flight. Do not shoehorn three artifacts into one artifact field or claim multi-platform equivalence.
+The present `packages/delivery` model enforces **at most one `build` leg per flight**, and `FlightInputs` has exactly one nullable `artifact`. That cannot express backend + iOS + Android builds and artifact promotions as one authoritative flight. Do not shoehorn three artifacts into one artifact field or claim multi-platform equivalence.
 
-Introduce versioned v2 fields for artifact sets, \`artifactKey\` on relevant legs, platform-specific target identity, derivation relationships (unsigned -> signed -> uploaded), and separately fenced store/rollout resources. Preserve v1 compatibility; explicitly reject v2 on v1 endpoints until adapters, validation, persistence, clearance hashing and executor receipts are upgraded. No partial semantics silently mapped onto v1.
+Introduce versioned v2 fields for artifact sets, `artifactKey` on relevant legs, platform-specific target identity, derivation relationships (unsigned -> signed -> uploaded), and separately fenced store/rollout resources. Preserve v1 compatibility; explicitly reject v2 on v1 endpoints until adapters, validation, persistence, clearance hashing and executor receipts are upgraded. No partial semantics silently mapped onto v1.
 
 Bridge path before v2 is complete: use **separate existing v1 flight runs per immutable artifact** and a read-only parent release grouping. Do not treat the grouping as a transaction, shared clearance or atomic store release.
 
@@ -99,13 +99,13 @@ Bridge path before v2 is complete: use **separate existing v1 flight runs per im
 | Android production | Approved AAB | Play managed rollout and health checks |
 | JS OTA | Runtime-version- and channel-bound update | Expo Updates compatible service or a qualified owned adapter |
 
-Native recipes: \`xcodebuild\` + pinned Xcode, CocoaPods/SwiftPM and Fastlane (optional), or Gradle + pinned JDK/SDK/NDK; Expo prebuild/dev-client and \`eas build --local\` are **optional providers**, never mandatory. \`eas build --local\` has documented caching/toolchain/version and secret-environment limitations. Native self-hosted mode needs explicit toolchain pinning and cache control. See https://docs.expo.dev/build-reference/local-builds/ and https://docs.expo.dev/develop/development-builds/introduction/.
+Native recipes: `xcodebuild` + pinned Xcode, CocoaPods/SwiftPM and Fastlane (optional), or Gradle + pinned JDK/SDK/NDK; Expo prebuild/dev-client and `eas build --local` are **optional providers**, never mandatory. `eas build --local` has documented caching/toolchain/version and secret-environment limitations. Native self-hosted mode needs explicit toolchain pinning and cache control. See https://docs.expo.dev/build-reference/local-builds/ and https://docs.expo.dev/develop/development-builds/introduction/.
 
 Each recipe records toolchain digest, lockfile, plugin/config revisions, source+tree, app identity, effective environment, outputs, stdout/stderr redaction, artifact hash, and machine capabilities. Failure to prove output provenance blocks distribution.
 
 ### OTA rules
 
-OTA updates must be compatible with the installed binary's declared \`runtimeVersion\` and channel. Require a separate Verify decision and OpenApproval policy for externally visible changes. An OTA JS bundle is not a replacement for a required native rebuild (new native modules, entitlements or config plugins). Capture backend min/max compatible API versions and rollback ability for future launches. Do not assume OTA rollback can remove a binary already installed.
+OTA updates must be compatible with the installed binary's declared `runtimeVersion` and channel. Require a separate Verify decision and OpenApproval policy for externally visible changes. An OTA JS bundle is not a replacement for a required native rebuild (new native modules, entitlements or config plugins). Capture backend min/max compatible API versions and rollback ability for future launches. Do not assume OTA rollback can remove a binary already installed.
 
 ## 5. Cloudflare control plane, physical execution
 
@@ -150,23 +150,23 @@ Responsive Kumo styling, dark/light, one-pane mobile and two-pane tablet. Promot
 
 ## 8. API, MCP, events and task contract
 
-The existing \`apps/delivery\` REST/MCP APIs and Exact Clearance model remain the foundation. Add mobile domain endpoints and stable MCP tool families after a permissioned schema review:
+The existing `apps/delivery` REST/MCP APIs and Exact Clearance model remain the foundation. Add mobile domain endpoints and stable MCP tool families after a permissioned schema review:
 
-- Registration: \`runway.apps.list|get|reconcile\`; \`runway.mobile.targets.list|get|validate\`
-- Artifact operations: \`runway.mobile.build.plan|submit|get|cancel|retry\`, \`runway.artifacts.get|verify\`
-- Native fleet: \`runway.fleet.list|qualify|drain\`; \`runway.device.lease|release|session\`
-- E2E verification: \`runway.mobile.test.plan|run|evidence\`; Verify owns verdict issuance
-- Store delivery: \`runway.mobile.store.upload|reconcile|promote|rollout|halt\`
-- OTA: \`runway.mobile.ota.plan|publish|reconcile|rollback\`
-- Auditing: \`runway.clearance.read|request\`; \`runway.events.replay\`; \`runway.tasks.get|cancel\`
+- Registration: `runway.apps.list|get|reconcile`; `runway.mobile.targets.list|get|validate`
+- Artifact operations: `runway.mobile.build.plan|submit|get|cancel|retry`, `runway.artifacts.get|verify`
+- Native fleet: `runway.fleet.list|qualify|drain`; `runway.device.lease|release|session`
+- E2E verification: `runway.mobile.test.plan|run|evidence`; Verify owns verdict issuance
+- Store delivery: `runway.mobile.store.upload|reconcile|promote|rollout|halt`
+- OTA: `runway.mobile.ota.plan|publish|reconcile|rollback`
+- Auditing: `runway.clearance.read|request`; `runway.events.replay`; `runway.tasks.get|cancel`
 
-These are **proposed tool names**, not deployed MCP extensions. Favor MCP tasks and domain events/subscriptions for operations that are not complete during a single request. Keep HTTP/MCP handlers thin over one command service; stream/replay revisioned event types (e.g. \`runway.mobile.build.accepted\`, \`runway.device.lease.acquired\`, \`runway.store.processing.completed\`, \`runway.release.rollout.halted\`). Consumers (Dataflare, Mailroom, agent-SDLC, Kanbanger) deduplicate events and may pre-cache authorized projections; never interpret a queued event as completion.
+These are **proposed tool names**, not deployed MCP extensions. Favor MCP tasks and domain events/subscriptions for operations that are not complete during a single request. Keep HTTP/MCP handlers thin over one command service; stream/replay revisioned event types (e.g. `runway.mobile.build.accepted`, `runway.device.lease.acquired`, `runway.store.processing.completed`, `runway.release.rollout.halted`). Consumers (Dataflare, Mailroom, agent-SDLC, Kanbanger) deduplicate events and may pre-cache authorized projections; never interpret a queued event as completion.
 
 Every service/resource access requires Nathan+Gatekeeper ABAC validation, workspace/app ownership and audience-scoped operation checks. Opening an app in UI must not grant a connected MCP agent broader provider access than the user/operator has.
 
 ## 9. Migration contract and stages
 
-The additive \`packages/delivery/src/mobile-migration.ts\` module is deliberately **read-only**. It sanitizes Preflight summaries into candidate iOS/Android target identities, flags missing platform IDs and active identity collisions, and labels source, signing, fleet and store capabilities **unknown**. It does not import secrets, move app rows, enqueue build jobs, or contact production stores. Tests cover sorted deterministic output, identity collisions, empty registrations, archived entries and no accidental extra-property copying.
+The additive `packages/delivery/src/mobile-migration.ts` module is deliberately **read-only**. It sanitizes Preflight summaries into candidate iOS/Android target identities, flags missing platform IDs and active identity collisions, and labels source, signing, fleet and store capabilities **unknown**. It does not import secrets, move app rows, enqueue build jobs, or contact production stores. Tests cover sorted deterministic output, identity collisions, empty registrations, archived entries and no accidental extra-property copying.
 
 **Stage 0 — Audit:** read Preflight app+variant registrations, source bindings, worker/host/toolchains, active/recent runs, provider connections, signing identities, store IDs, OTA channels and artifact digests. Compare with Create and Source. Record per-item old ID, new canonical ID, rewrite map, import cursor, last observed provider ID, confidence and unresolved blockers in a *private* migration ledger. Never place real credential details in the public repository.
 
@@ -201,16 +201,16 @@ Neither the Preflight connector snapshot nor passing unit tests satisfy these ga
 
 ## 11. Dependencies, immediate blockers and implementation queue
 
-Current inspected \`gmackie/flightdeck\` includes a real Runway delivery authority with an executor protocol, not a production mobile executor. Its README already documents unqualified mobile provider paths. The connected Runway build service required an authenticated native BuildDO runtime and did not provide build execution access during this review. The old Preflight source paths \`gmackie/preflight-app\` and \`gmackie/preflight-runner\` were previously recorded, but their GitHub sources returned 404 to the available connector on December 10, 2026. No code-level parity or import can be claimed until those sources are accessible. The Preflight read-only workspace can still supply a registration snapshot and recent workflow/worker observations.
+Current inspected `gmackie/flightdeck` includes a real Runway delivery authority with an executor protocol, not a production mobile executor. Its README already documents unqualified mobile provider paths. The connected Runway build service required an authenticated native BuildDO runtime and did not provide build execution access during this review. The old Preflight source paths `gmackie/preflight-app` and `gmackie/preflight-runner` were previously recorded, but their GitHub sources returned 404 to the available connector on December 10, 2026. No code-level parity or import can be claimed until those sources are accessible. The Preflight read-only workspace can still supply a registration snapshot and recent workflow/worker observations.
 
 Work items in dependency order:
 1. Export authorized private legacy inventory, build/source bindings and credential **references only**; reconcile duplicate identities.
-2. Land v2 multi-artifact schema and backwards-compatibility tests in \`packages/delivery\`.
-3. Implement trusted \`runway-native-executor\` (Go or Effect 4) behind the existing fixed executor binding, including Mac enrollment, content-addressed build inputs and fenced readback.
+2. Land v2 multi-artifact schema and backwards-compatibility tests in `packages/delivery`.
+3. Implement trusted `runway-native-executor` (Go or Effect 4) behind the existing fixed executor binding, including Mac enrollment, content-addressed build inputs and fenced readback.
 4. Port Preflight native recipes, device/SimLock coordination and signing adapters, with contract/integration tests; do not reimplement SimLock device lifecycle.
 5. Add Apple/Google store observation adapters, independent provider state machine and upload idempotency.
 6. Build mobile-specific UI, REST and OAuth MCP tools/resources/tasks/events over the same authority.
-7. Install into \`gmackie/mono\` at \`apps/runway\` and \`packages/runway-*\` after the monorepo import preserves Git history, package licensing and dependency validation.
+7. Install into `gmackie/mono` at `apps/runway` and `packages/runway-*` after the monorepo import preserves Git history, package licensing and dependency validation.
 8. Begin scoped app-by-app shadow and beta release migrations; archive Preflight only after live cutover evidence.
 
 ## References
