@@ -7,6 +7,7 @@ import { serveMcp } from "./mcp.ts";
 import { handleOAuth, OAuthBridgeError, validateOAuthConfig } from "./oauth-bridge.ts";
 
 export { DeliveryCoordinator, DeliverySessions } from "./objects.ts";
+export { RunnerFleetCoordinator } from "./runner-fleet-do.ts";
 
 function secure(response: Response): Response {
   const headers = new Headers(response.headers);
