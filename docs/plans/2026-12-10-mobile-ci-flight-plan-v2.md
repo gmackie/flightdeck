@@ -106,6 +106,10 @@ Agents can request an entire cross-platform flight, inspect per-leg progress and
 
 UI: a single Flight with two visible side-by-side lanes (`iOS`, `Android`), distinct `Build`, `Test`, `Verify`, `Sign` and `Store` markers; expand a Maestro leg into per-device progress, screenshots/videos, JUnit cases, logs and failures. A failing test links to exact device, screenshot frame and Source revision, with an agent-SDLC repair intent or retry action only when policy and observed cleanup allow it.
 
+## Additional npm release legs
+
+The v2 proposed Flight Plan also supports **`npm-pack`** (resource-budgeted Node/npm tarball build), **`npm-test`** (install/test the exact tarball), and **`npm-publish`** (unique package/version writer, downstream Verify, pinned hosted OIDC publisher workflow and provenance policy). It refuses untrusted self-hosted trusted-publisher environments, unverified tarballs, duplicate version writers and unsupported provenance claims. See the [automated release RFC](2026-12-10-automated-store-and-npm-releases.md).
+
 ## Next implementation steps
 
 1. Integrate v2 typed plans into a versioned `Flight Manifest v2`, including a set of immutable artifact records and per-leg output references. Do not mutate the existing v1 `FlightInputs.artifact` or `OperationReceipt.artifact` semantics.
