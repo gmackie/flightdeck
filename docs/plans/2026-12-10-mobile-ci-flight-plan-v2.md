@@ -20,7 +20,7 @@ flowchart TD
   AE --> SIGNI[Sign IPA]
   AE -->|same declared config| IT
   AB --> SIGNA[Sign AAB]
-  AB -->|same declared config| AT
+  AB -. same declared config .-> AT
   AE --> AT[Maestro Android CI]
   IT --> V[Verify Evidence]
   AT --> V
@@ -30,7 +30,7 @@ flowchart TD
   V --> GA
 ```
 
-**Diagram note:** both `ios-archive` and `ios-simulator` share the exact effective configuration digest, as do `android-bundle` and `android-emulator`. The actual Maestro test consumes only the simulator/emulator binary; the drawing's extra dotted conceptual alignment edges indicate configuration parity, not executable build dependencies. The v2 validator checks matching configuration digests, application identity and Create variant before declaring an eligible store leg.
+**Diagram note:** both `ios-archive` and `ios-simulator` share the exact effective configuration digest, as do `android-bundle` and `android-emulator`. The actual Maestro test consumes only the simulator/emulator binary; the drawing's dotted conceptual alignment edges indicate configuration parity, not executable build dependencies. The v2 validator checks matching configuration digests, application identity and Create variant before declaring an eligible store leg.
 
 ### Recommended layout of legs and artifacts
 
