@@ -60,7 +60,8 @@ const oidBytes = (value: string) =>
   Uint8Array.from(value.match(/../g) ?? [], (pair) => parseInt(pair, 16));
 function pathOK(value: unknown): value is string {
   return typeof value === "string" && value.length > 0 && encoder.encode(value).length <= 1024 &&
-    !value.startsWith("/") && !value.includes("\\") && !/[\x00-\x1f\x7f]/.test(value) &&
+    !value.startsWith("/") && !value.includes("\\") &&
+    Array.from(value).every((char) => { const code = char.codePointAt(0) ?? 0; return code >= 32 && code !== 127; }) &&
     value.split("/").every((part) => part && part !== "." && part !== ".." && part.toLowerCase() !== ".git");
 }
 function shape(value: unknown, allowed: readonly string[]) {
