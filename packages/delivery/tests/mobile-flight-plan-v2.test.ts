@@ -1,10 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { publishMobileFlightPlanV2, mobileFlightPlanWavesV2 } from "../src/mobile-flight-plan-v2.ts";
-import type {
-  FlightLegBaseV2,
-  MobileFlightPlanInputV2,
-} from "../src/mobile-flight-plan-v2.ts";
+import type { FlightLegBaseV2, MobileFlightPlanInputV2 } from "../src/mobile-flight-plan-v2.ts";
+import { mobileFlightPlanWavesV2, publishMobileFlightPlanV2 } from "../src/mobile-flight-plan-v2.ts";
 
 const h = (letter: string) => `sha256:${letter.repeat(64)}`;
 const base = (id: string, dependsOn: string[] = []): FlightLegBaseV2 => ({
@@ -105,8 +102,11 @@ function mobilePlan(): MobileFlightPlanInputV2 {
         applicationId: bundle,
         inputArtifactKey: "ios-archive-artifact",
         signingIdentityRef: {
-          workspaceId: "acme", authority: "runway", kind: "signing-identity",
-          id: "ios-signing", revision: h("9"),
+          workspaceId: "acme",
+          authority: "runway",
+          kind: "signing-identity",
+          id: "ios-signing",
+          revision: h("9"),
         },
         output: { key: "ios-signed-ipa", format: "ios-ipa" },
       },
@@ -118,8 +118,11 @@ function mobilePlan(): MobileFlightPlanInputV2 {
         applicationId: bundle,
         inputArtifactKey: "android-upload-aab",
         signingIdentityRef: {
-          workspaceId: "acme", authority: "runway", kind: "signing-identity",
-          id: "android-signing", revision: h("9"),
+          workspaceId: "acme",
+          authority: "runway",
+          kind: "signing-identity",
+          id: "android-signing",
+          revision: h("9"),
         },
         output: { key: "android-signed-aab", format: "android-aab" },
       },
@@ -174,7 +177,12 @@ test("iOS and Android builds, Maestro CI, Verify, signing and store legs share o
   assert.equal(published.schemaVersion, 2);
   assert.match(published.revision, /^sha256:[a-f0-9]{64}$/);
   const waves = mobileFlightPlanWavesV2(published);
-  assert.deepEqual(waves[0], ["android-bundle", "android-emulator", "ios-archive", "ios-simulator"]);
+  assert.deepEqual(waves[0], [
+    "android-bundle",
+    "android-emulator",
+    "ios-archive",
+    "ios-simulator",
+  ]);
   assert.deepEqual(waves[1], ["android-maestro", "android-sign", "ios-maestro", "ios-sign"]);
   assert.deepEqual(waves[2], ["verify-maestro"]);
   assert.deepEqual(waves[3], ["android-store", "ios-store"]);
@@ -224,7 +232,9 @@ test("store release requires a verified same-variant, same-config Maestro result
   await assert.rejects(publishMobileFlightPlanV2(config), { code: "missing_v2_release_test_gate" });
   const evidence = mobilePlan();
   getLeg(evidence, "verify-maestro", "verify").evidenceKeys = ["android-maestro-results"];
-  await assert.rejects(publishMobileFlightPlanV2(evidence), { code: "missing_v2_release_test_gate" });
+  await assert.rejects(publishMobileFlightPlanV2(evidence), {
+    code: "missing_v2_release_test_gate",
+  });
 });
 
 test("signing must use the native distribution build and only reference signing identity", async () => {
@@ -236,7 +246,8 @@ test("signing must use the native distribution build and only reference signing 
   Object.assign(sign.signingIdentityRef, { privateKey: "never-serialize-me" });
   await assert.rejects(publishMobileFlightPlanV2(secret), { code: "unknown_v2_field" });
   const provider = mobilePlan();
-  getLeg(provider, "android-store", "store").destination.provider = "app-store-connect" as "google-play";
+  getLeg(provider, "android-store", "store").destination.provider =
+    "app-store-connect" as "google-play";
   await assert.rejects(publishMobileFlightPlanV2(provider), { code: "invalid_v2_store_target" });
 });
 
@@ -258,7 +269,11 @@ test("invalid flow paths, device shards, injected credential fields and unknown 
 test("store targets are single-writer and signing refs cannot point at arbitrary authorities", async () => {
   const colliding = mobilePlan();
   const store = getLeg(colliding, "ios-store", "store");
-  colliding.legs.push({ ...structuredClone(store), id: "ios-store-duplicate", name: "Duplicate release" });
+  colliding.legs.push({
+    ...structuredClone(store),
+    id: "ios-store-duplicate",
+    name: "Duplicate release",
+  });
   await assert.rejects(publishMobileFlightPlanV2(colliding), { code: "duplicate_v2_store_target" });
 
   const signer = mobilePlan();
