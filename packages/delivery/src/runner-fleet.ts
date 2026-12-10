@@ -271,11 +271,15 @@ export function recordRunnerHeartbeat(
     "A runner heartbeat must advance its sequence.",
     409,
   );
+  const prior = runnerHealth(runner, now).status;
   validatedMetrics(metrics, runner.spec);
   runner.heartbeatSequence = sequence;
   runner.observedAt = now;
   runner.metrics = structuredClone(metrics);
-  record(state, "runner.heartbeat", runnerId, null, now);
+  const current = runnerHealth(runner, now);
+  if (current.status !== prior)
+    record(state, "runner.health_changed", runnerId, null, now, current.reason);
+  else state.revision++;
   return state;
 }
 
