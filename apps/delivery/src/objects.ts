@@ -41,7 +41,10 @@ export type RpcOperation =
       expectedVersion: number;
       commandId: string;
     }
-  | { type: "events"; runId: string; after: number };
+  | { type: "events"; runId: string; after: number }
+  | { type: "fleetRead" }
+  | { type: "fleetEvents"; after: number }
+  | { type: "fleetSamples"; runnerId: string; limit: number };
 export type RpcEnvelope =
   | { ok: true; value: unknown }
   | { ok: false; error: { code: string; message: string; status: number } };
@@ -151,6 +154,24 @@ export class DeliveryCoordinator extends DurableObject<DeliveryEnv> {
           break;
         case "events":
           value = await service.events(actor, workspaceId, operation.runId, operation.after);
+          break;
+        case "fleetRead":
+          await service.listRuns(actor, workspaceId);
+          value = await this.env.RUNNER_FLEET
+            .get(this.env.RUNNER_FLEET.idFromName(workspaceId))
+            .read(workspaceId);
+          break;
+        case "fleetEvents":
+          await service.listRuns(actor, workspaceId);
+          value = await this.env.RUNNER_FLEET
+            .get(this.env.RUNNER_FLEET.idFromName(workspaceId))
+            .events(workspaceId, operation.after);
+          break;
+        case "fleetSamples":
+          await service.listRuns(actor, workspaceId);
+          value = await this.env.RUNNER_FLEET
+            .get(this.env.RUNNER_FLEET.idFromName(workspaceId))
+            .samples(workspaceId, operation.runnerId, operation.limit);
           break;
         case "status":
           await service.listRuns(actor, workspaceId);
