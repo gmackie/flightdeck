@@ -130,6 +130,7 @@ export const Clearance = S.Struct({
   expiresAt: S.Int,
   verdictId: S.NullOr(Id),
   approvalIds: array(Id),
+  openApproval: S.optionalKey(S.Unknown),
   actor: Principal,
   consumedAt: S.NullOr(S.Int),
   authorizationId: S.NullOr(Id),
@@ -191,6 +192,17 @@ export const Command = S.Struct({
   subjectDigest: S.optionalKey(Digest),
   verdictId: S.optionalKey(Id),
   approvalIds: S.optionalKey(array(Id)),
+  approvalRequestId: S.optionalKey(Id),
+});
+export const ClearanceRequestInput = S.Struct({
+  legId: Id,
+  subjectDigest: Digest,
+  expectedVersion: S.Int,
+  verdictId: S.optionalKey(Id),
+});
+export const ClearanceReadInput = S.Struct({
+  ...ClearanceRequestInput.fields,
+  requestId: Id,
 });
 export const RecordInput = S.Struct({ legId: Id, receiptId: Id, expectedVersion: S.Int });
 export const Workspace = { workspaceId: Id };
@@ -261,12 +273,19 @@ export function standard<T extends S.ConstraintDecoder<unknown>>(schema: T) {
 
 /** Intake validation never reflects submitted values, property names or paths. */
 export function opaqueIntakeStandard<T extends S.ConstraintDecoder<unknown>>(schema: T) {
+  return opaqueStandard(
+    schema,
+    "Provide only the declared intake metadata. Credentials belong in the protected channel.",
+  );
+}
+
+/** Closed metadata requests never reflect unexpected caller keys or values. */
+export function opaqueStandard<T extends S.ConstraintDecoder<unknown>>(schema: T, message: string) {
   const base = standard(schema)["~standard"];
   const failure = () => ({
     issues: [
       {
-        message:
-          "Provide only the declared intake metadata. Credentials belong in the protected channel.",
+        message,
       },
     ],
   });

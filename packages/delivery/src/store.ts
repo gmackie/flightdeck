@@ -1,5 +1,6 @@
 import { requireCondition as ensure } from "./errors.ts";
 import { digest } from "./hash.ts";
+import type { OpenApprovalDecision } from "./openapproval.ts";
 import { publishPlan, validId } from "./plan.ts";
 import { applyCommand, startFlight } from "./runtime.ts";
 import type {
@@ -9,6 +10,7 @@ import type {
   FlightInputs,
   FlightPlan,
   FlightRun,
+  OperationReceipt,
   PlanInput,
   Principal,
 } from "./types.ts";
@@ -33,7 +35,11 @@ export type OperationIntent = {
   subject: NonNullable<FlightRun["legs"][number]["current"]["clearance"]>["subject"];
   state: "pending" | "running" | "unknown" | "succeeded" | "failed";
   createdAt: number;
+  /** Absent on historical records. New external mutation requires this exact decision and actor. */
+  openApproval?: OpenApprovalDecision;
+  actor?: Principal;
 };
+export type ApprovalResultOutbox = { operation: OperationIntent; receipt: OperationReceipt };
 
 /** SQL-backed commands, receipts and outbox. Use one coordinator per workspace/project scope. */
 export class SqlFlightStore {
@@ -49,6 +55,7 @@ export class SqlFlightStore {
       CREATE TABLE IF NOT EXISTS delivery_events (workspace TEXT NOT NULL, run_id TEXT NOT NULL, sequence INTEGER NOT NULL, event_id TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY(workspace,run_id,sequence), UNIQUE(workspace,event_id));
       CREATE TABLE IF NOT EXISTS delivery_outbox (workspace TEXT NOT NULL, event_id TEXT NOT NULL, run_id TEXT NOT NULL, sequence INTEGER NOT NULL, body TEXT NOT NULL, acknowledged_at INTEGER, PRIMARY KEY(workspace,event_id));
       CREATE TABLE IF NOT EXISTS delivery_operations (workspace TEXT NOT NULL, id TEXT NOT NULL, run_id TEXT NOT NULL, leg_id TEXT NOT NULL, state TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY(workspace,id));
+      CREATE TABLE IF NOT EXISTS delivery_approval_results (sequence INTEGER PRIMARY KEY AUTOINCREMENT, workspace TEXT NOT NULL, operation_id TEXT NOT NULL, receipt_id TEXT NOT NULL, observed_at INTEGER NOT NULL, body TEXT NOT NULL, acknowledged_at INTEGER, UNIQUE(workspace,operation_id,receipt_id));
       CREATE TABLE IF NOT EXISTS delivery_environment_locks (workspace TEXT NOT NULL, environment_id TEXT NOT NULL, operation_id TEXT NOT NULL, held_at INTEGER NOT NULL, PRIMARY KEY(workspace,environment_id));`);
   }
 
@@ -314,6 +321,12 @@ export class SqlFlightStore {
           subject: clearance.subject,
           state: "pending",
           createdAt: command.now,
+          ...(clearance.openApproval
+            ? {
+                openApproval: structuredClone(clearance.openApproval),
+                actor: structuredClone(command.actor),
+              }
+            : {}),
         };
         this.sql.exec(
           "INSERT INTO delivery_operations(workspace,id,run_id,leg_id,state,body) VALUES(?,?,?,?,?,?)",
@@ -335,6 +348,17 @@ export class SqlFlightStore {
           workspaceId,
           operation.id,
         );
+        if (operation.openApproval) {
+          const outcome: ApprovalResultOutbox = { operation, receipt: command.receipt };
+          this.sql.exec(
+            "INSERT OR IGNORE INTO delivery_approval_results(workspace,operation_id,receipt_id,observed_at,body) VALUES(?,?,?,?,?)",
+            workspaceId,
+            operation.id,
+            command.receipt.id,
+            command.receipt.observedAt,
+            JSON.stringify(outcome),
+          );
+        }
         if (
           command.receipt.status === "succeeded" ||
           (command.receipt.status === "failed" && command.receipt.effects === "none")
@@ -489,6 +513,46 @@ export class SqlFlightStore {
       eventId,
     );
   }
+  approvalResults(workspaceId: string, limit = 50): ApprovalResultOutbox[] {
+    ensure(
+      validId(workspaceId) && Number.isSafeInteger(limit) && limit >= 1 && limit <= 100,
+      "invalid_limit",
+      "Use a workspace and bounded result limit.",
+      400,
+    );
+    return this.sql
+      .exec<{ body: string }>(
+        "SELECT body FROM delivery_approval_results WHERE workspace=? AND acknowledged_at IS NULL ORDER BY sequence LIMIT ?",
+        workspaceId,
+        limit,
+      )
+      .toArray()
+      .map((row) => JSON.parse(row.body) as ApprovalResultOutbox);
+  }
+  acknowledgeApprovalResult(
+    workspaceId: string,
+    operationId: string,
+    receiptId: string,
+    now: number,
+  ): void {
+    ensure(
+      validId(workspaceId) &&
+        validId(operationId) &&
+        validId(receiptId) &&
+        Number.isSafeInteger(now) &&
+        now >= 0,
+      "invalid_acknowledgement",
+      "Use exact scoped approval-result identifiers and a server timestamp.",
+      400,
+    );
+    this.sql.exec(
+      "UPDATE delivery_approval_results SET acknowledged_at=? WHERE workspace=? AND operation_id=? AND receipt_id=?",
+      now,
+      workspaceId,
+      operationId,
+      receiptId,
+    );
+  }
 }
 
 export async function commandFingerprint(runId: string, command: FlightCommand): Promise<string> {
@@ -497,6 +561,9 @@ export async function commandFingerprint(runId: string, command: FlightCommand):
       ...command,
       verdictId: command.proofs.verdict?.id,
       approvalIds: command.proofs.approvals.map((approval) => approval.id),
+      ...(command.proofs.openApproval
+        ? { approvalRequestId: command.proofs.openApproval.requestId }
+        : {}),
     });
   if (command.type === "record")
     return requestFingerprint(runId, command.actor, { ...command, receiptId: command.receipt.id });
@@ -514,6 +581,7 @@ export async function requestFingerprint(
     subjectDigest?: string;
     verdictId?: string;
     approvalIds?: string[];
+    approvalRequestId?: string;
     expectedAttempt?: number;
     receiptId?: string;
   },
@@ -526,6 +594,9 @@ export async function requestFingerprint(
       subjectDigest: request.subjectDigest,
       verdictId: request.verdictId ?? null,
       approvalIds: [...(request.approvalIds ?? [])].sort(),
+      ...(request.approvalRequestId === undefined
+        ? {}
+        : { approvalRequestId: request.approvalRequestId }),
     });
   if (request.type === "record")
     return digest({ ...base, legId: request.legId, receiptId: request.receiptId });

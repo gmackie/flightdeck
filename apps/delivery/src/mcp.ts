@@ -27,6 +27,9 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
                   error instanceof DeliveryError
                     ? error.message
                     : "The operation could not be completed.",
+                ...(error instanceof DeliveryError && error.details
+                  ? { details: error.details }
+                  : {}),
               },
             }),
           },
@@ -46,6 +49,53 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
     idempotentHint: true,
     openWorldHint: true,
   };
+  server.registerTool(
+    "runway_clearance_request",
+    {
+      description:
+        "Create or reconcile one OpenApproval clearance request for an exact leg binding. Automated policy and manual review share a durable request. Retry a pending result with the same commandId and unchanged inputs; this never dispatches a flight.",
+      inputSchema: C.opaqueStandard(
+        Schema.Struct({ ...C.Flight, input: C.ClearanceRequestInput, commandId: C.Id }),
+        "Provide only the declared clearance identifiers. Decisions and policy come from the trusted authority.",
+      ),
+      annotations: { ...write, destructiveHint: false },
+    },
+    (input) =>
+      output(() =>
+        invoke(
+          caller,
+          input.workspaceId,
+          {
+            type: "clearanceRequest",
+            runId: input.runId,
+            input: input.input,
+            commandId: input.commandId,
+          },
+          Schema.Unknown,
+        ),
+      ),
+  );
+  server.registerTool(
+    "runway_clearance_get",
+    {
+      description:
+        "Read and revalidate an OpenApproval clearance request against the current exact leg binding. Returns pending review navigation or current decision evidence; it does not approve, grant, or dispatch.",
+      inputSchema: C.opaqueStandard(
+        Schema.Struct({ ...C.Flight, input: C.ClearanceReadInput }),
+        "Provide only the declared clearance identifiers. Decisions and policy come from the trusted authority.",
+      ),
+      annotations: read,
+    },
+    (input) =>
+      output(() =>
+        invoke(
+          caller,
+          input.workspaceId,
+          { type: "clearanceGet", runId: input.runId, input: input.input },
+          Schema.Unknown,
+        ),
+      ),
+  );
   for (const toolName of ["runway_status", "flightdeck_status"])
     server.registerTool(
       toolName,

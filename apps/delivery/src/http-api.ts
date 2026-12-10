@@ -66,6 +66,22 @@ export const DeliveryApi = HttpApi.make("runway.delivery.v1").add(
       params: { ...C.Flight, legId: C.Id },
       success: C.Binding,
     }),
+    HttpApiEndpoint.post("clearanceRequest", `${root}/flights/:runId/clearance-requests`, {
+      params: C.Flight,
+      headers: commands,
+      payload: C.ClearanceRequestInput,
+      success: Schema.Unknown,
+    }),
+    HttpApiEndpoint.get("clearanceGet", `${root}/flights/:runId/clearance-requests/:requestId`, {
+      params: { ...C.Flight, requestId: C.Id },
+      query: {
+        legId: C.Id,
+        subjectDigest: C.Digest,
+        expectedVersion: Schema.NumberFromString,
+        verdictId: Schema.optionalKey(C.Id),
+      },
+      success: Schema.Unknown,
+    }),
     HttpApiEndpoint.post("command", `${root}/flights/:runId/commands`, {
       params: C.Flight,
       headers: commands,
@@ -92,7 +108,13 @@ function handle<T>(operation: () => Promise<T>) {
       Effect.succeed(
         HttpServerResponse.jsonUnsafe(
           error instanceof DeliveryError
-            ? { error: { code: error.code, message: error.message } }
+            ? {
+                error: {
+                  code: error.code,
+                  message: error.message,
+                  ...(error.details ? { details: error.details } : {}),
+                },
+              }
             : {
                 error: {
                   code: "delivery_unavailable",
@@ -101,7 +123,12 @@ function handle<T>(operation: () => Promise<T>) {
               },
           {
             status: error instanceof DeliveryError ? error.status : 503,
-            headers: { "cache-control": "no-store" },
+            headers: {
+              "cache-control": "no-store",
+              ...(error instanceof DeliveryError && error.details
+                ? { "retry-after": String(error.details.retryAfterSeconds) }
+                : {}),
+            },
           },
         ),
       ),
@@ -112,6 +139,47 @@ export async function serveHttpApi(request: Request, caller: DeliveryCaller): Pr
   // Effect's default struct decoder strips excess properties. Planning endpoints
   // reject them explicitly so request-supplied environment/credential claims are
   // never silently accepted. Keep validation failures opaque and value-free.
+  const clearanceRoute = new URL(request.url).pathname.match(
+    /^\/api\/v1\/workspaces\/([^/]+)\/flights\/([^/]+)\/clearance-requests(?:\/([^/]+))?$/,
+  );
+  if (clearanceRoute) {
+    try {
+      Schema.decodeUnknownSync(Schema.Struct(C.Flight), { onExcessProperty: "error" })({
+        workspaceId: decodeURIComponent(clearanceRoute[1]!),
+        runId: decodeURIComponent(clearanceRoute[2]!),
+      });
+      if (request.method === "POST") {
+        if (clearanceRoute[3]) throw new Error("Invalid route");
+        Schema.decodeUnknownSync(C.Id)(request.headers.get("idempotency-key"));
+        Schema.decodeUnknownSync(C.ClearanceRequestInput, { onExcessProperty: "error" })(
+          await request.clone().json(),
+        );
+      } else if (request.method === "GET") {
+        const params = new URL(request.url).searchParams;
+        const allowed = new Set(["legId", "subjectDigest", "expectedVersion", "verdictId"]);
+        if ([...params.keys()].some((key) => !allowed.has(key) || params.getAll(key).length !== 1))
+          throw new Error("Invalid metadata");
+        if (!clearanceRoute[3] || !/^\d+$/.test(params.get("expectedVersion") ?? ""))
+          throw new Error("Invalid metadata");
+        Schema.decodeUnknownSync(C.ClearanceReadInput, { onExcessProperty: "error" })({
+          ...Object.fromEntries(params),
+          expectedVersion: Number(params.get("expectedVersion")),
+          requestId: decodeURIComponent(clearanceRoute[3]),
+        });
+      }
+    } catch {
+      return Response.json(
+        {
+          error: {
+            code: "clearance_request_invalid",
+            message:
+              "Provide only the declared clearance identifiers. Decisions and policy come from the trusted authority.",
+          },
+        },
+        { status: 400, headers: { "cache-control": "no-store" } },
+      );
+    }
+  }
   const manifestRoute =
     request.method === "POST"
       ? new URL(request.url).pathname.match(
@@ -221,6 +289,45 @@ export async function serveHttpApi(request: Request, caller: DeliveryCaller): Pr
             caller,
             params.workspaceId,
             { type: "secretIntakePreview", input: payload },
+            Schema.Unknown,
+          ),
+        ),
+      )
+      .handle("clearanceRequest", ({ params, payload, headers }) =>
+        handle(async () => {
+          const value = (await invoke(
+            caller,
+            params.workspaceId,
+            {
+              type: "clearanceRequest",
+              runId: params.runId,
+              input: payload,
+              commandId: headers["idempotency-key"],
+            },
+            Schema.Unknown,
+          )) as { request: { state: string }; retryAfterSeconds: number | null };
+          const pending = value.request.state === "pending";
+          return HttpServerResponse.jsonUnsafe(value, {
+            status: pending ? 202 : 200,
+            headers: {
+              "cache-control": "no-store",
+              ...(pending && value.retryAfterSeconds
+                ? { "retry-after": String(value.retryAfterSeconds) }
+                : {}),
+            },
+          });
+        }),
+      )
+      .handle("clearanceGet", ({ params, query }) =>
+        handle(() =>
+          invoke(
+            caller,
+            params.workspaceId,
+            {
+              type: "clearanceGet",
+              runId: params.runId,
+              input: { ...query, requestId: params.requestId },
+            },
             Schema.Unknown,
           ),
         ),

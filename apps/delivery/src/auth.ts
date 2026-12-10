@@ -138,7 +138,9 @@ export async function authorize(
   resource: DeliveryResource,
   config: GatekeeperConfig,
 ): Promise<void> {
-  const neededScope = ["flightdeck.read", "flightdeck.list"].includes(action)
+  const neededScope = ["flightdeck.read", "flightdeck.list", "runway.clearance.read"].includes(
+    action,
+  )
     ? "flightdeck:read"
     : "flightdeck:write";
   return authorizeCatalogResource(

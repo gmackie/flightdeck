@@ -1,4 +1,15 @@
 import { DeliveryError, requireCondition as ensure } from "./errors.ts";
+import {
+  admitOpenApprovalDecision,
+  assertClearanceVerification,
+  type ClearanceReadInput,
+  type ClearanceRequestInput,
+  type OpenApprovalContext,
+  type OpenApprovalPort,
+  type OpenApprovalView,
+  validateClearanceInput,
+  validateOpenApprovalView,
+} from "./openapproval.ts";
 import { validatePrincipal, validId } from "./plan.ts";
 import { clearanceSubject } from "./runtime.ts";
 import { requestFingerprint, type SqlFlightStore } from "./store.ts";
@@ -34,6 +45,7 @@ export type ClientCommand = {
   subjectDigest?: string;
   verdictId?: string;
   approvalIds?: string[];
+  approvalRequestId?: string;
 };
 type MaybePromise<T> = T | Promise<T>;
 export interface DeliveryStorage {
@@ -61,6 +73,8 @@ export interface DeliveryPorts {
   storage: DeliveryStorage;
   authorize(actor: Principal, action: string, resource: DeliveryResource): Promise<void>;
   verification(id: string, subject: ClearanceSubject, subjectDigest: string): Promise<Verdict>;
+  /** Required for every new automatic or manual admission. No caller-controlled legacy fallback. */
+  openApproval: OpenApprovalPort;
   approvals(
     ids: string[],
     subject: ClearanceSubject,
@@ -208,6 +222,103 @@ export class DeliveryService {
       : null;
     return clearanceSubject(run, legId, environment);
   }
+  private async clearanceContext(
+    actor: Principal,
+    workspaceId: string,
+    runId: string,
+    input: ClearanceRequestInput,
+  ): Promise<OpenApprovalContext> {
+    const run = await this.ports.storage.run(workspaceId, runId);
+    ensure(
+      run.version === input.expectedVersion,
+      "version_conflict",
+      "The flight changed. Inspect its current version.",
+    );
+    const leg = run.plan.legs.find((candidate) => candidate.id === input.legId);
+    ensure(leg, "leg_not_found", "No such leg exists.", 404);
+    const environment = leg.environmentId
+      ? await this.ports.environment(workspaceId, leg.environmentId)
+      : null;
+    const binding = await clearanceSubject(run, leg.id, environment);
+    ensure(
+      binding.subjectDigest === input.subjectDigest,
+      "binding_conflict",
+      "The exact flight binding changed.",
+    );
+    ensure(
+      !leg.requiredChecks.length || validId(input.verdictId),
+      "verdict_reference_required",
+      "Supply the exact Verify verdict reference.",
+      400,
+    );
+    ensure(
+      leg.requiredChecks.length > 0 || input.verdictId === undefined,
+      "unexpected_verdict",
+      "This leg does not accept an unrelated verification reference.",
+      400,
+    );
+    const verdict = leg.requiredChecks.length
+      ? await this.ports.verification(input.verdictId!, binding.subject, binding.subjectDigest)
+      : null;
+    const context = { actor, initiatedBy: run.initiatedBy, ...binding, verdict };
+    assertClearanceVerification(context, this.ports.now());
+    return context;
+  }
+  async requestClearance(
+    actor: Principal,
+    workspaceId: string,
+    runId: string,
+    input: ClearanceRequestInput,
+    commandId: string,
+  ): Promise<OpenApprovalView> {
+    validateClearanceInput(input);
+    ensure(validId(commandId), "invalid_command", "Use a stable idempotency command ID.", 400);
+    await this.allowed(actor, "runway.clearance.request", {
+      workspaceId,
+      kind: "flight",
+      id: runId,
+      subjectDigest: input.subjectDigest,
+    });
+    const context = await this.clearanceContext(actor, workspaceId, runId, input);
+    ensure(
+      this.ports.openApproval,
+      "openapproval_not_configured",
+      "Connect the registered OpenApproval authority before requesting clearance.",
+      503,
+    );
+    const result = await this.ports.openApproval.request(context, commandId);
+    // Pending is a current authority observation, never a successful flight command cached for replay.
+    return validateOpenApprovalView(result, context, this.ports.now(), true);
+  }
+  async getClearance(
+    actor: Principal,
+    workspaceId: string,
+    runId: string,
+    input: ClearanceReadInput,
+  ): Promise<OpenApprovalView> {
+    validateClearanceInput(input, true);
+    await this.allowed(actor, "runway.clearance.read", {
+      workspaceId,
+      kind: "flight",
+      id: runId,
+      subjectDigest: input.subjectDigest,
+    });
+    const context = await this.clearanceContext(actor, workspaceId, runId, input);
+    ensure(
+      this.ports.openApproval,
+      "openapproval_not_configured",
+      "Connect the registered OpenApproval authority before inspecting clearance.",
+      503,
+    );
+    const result = await this.ports.openApproval.read(input.requestId, context);
+    const checked = await validateOpenApprovalView(result, context, this.ports.now());
+    ensure(
+      checked.request.id === input.requestId,
+      "approval_reference_mismatch",
+      "OpenApproval returned a different request.",
+    );
+    return checked;
+  }
   async command(
     actor: Principal,
     workspaceId: string,
@@ -233,7 +344,25 @@ export class DeliveryService {
     const base = { commandId, expectedVersion: raw.expectedVersion, actor, now: this.ports.now() };
     let command: FlightCommand;
     if (raw.type === "grant" || raw.type === "dispatch") {
+      ensure(
+        typeof raw.approvalRequestId === "string" &&
+          /^rwc_[a-f0-9]{64}$/.test(raw.approvalRequestId),
+        "approval_request_required",
+        "Every new clearance admission requires an exact OpenApproval request reference.",
+        400,
+      );
+      ensure(
+        !raw.approvalIds?.length,
+        "legacy_approval_references",
+        "New admission uses the aggregate OpenApproval request instead of individual reviewer receipts.",
+        400,
+      );
       const run = await this.ports.storage.run(workspaceId, runId);
+      ensure(
+        run.version === raw.expectedVersion,
+        "version_conflict",
+        "The flight changed. Inspect its current version.",
+      );
       const leg = run.plan.legs.find((leg) => leg.id === raw.legId);
       ensure(leg, "leg_not_found", "No such leg exists.", 404);
       const environment = leg.environmentId
@@ -260,12 +389,22 @@ export class DeliveryService {
       const verdict = leg.requiredChecks.length
         ? await this.ports.verification(raw.verdictId!, binding.subject, binding.subjectDigest)
         : null;
-      const approvals = await this.ports.approvals(
-        raw.approvalIds ?? [],
-        binding.subject,
-        binding.subjectDigest,
+      const context = { actor, initiatedBy: run.initiatedBy, ...binding, verdict };
+      assertClearanceVerification(context, this.ports.now());
+      ensure(
+        this.ports.openApproval,
+        "openapproval_not_configured",
+        "Every new admission requires the registered OpenApproval authority.",
+        503,
       );
-      const proofs = { verdict, approvals, environment };
+      const gate = await this.ports.openApproval.read(raw.approvalRequestId, context);
+      const openApproval = await admitOpenApprovalDecision(gate, context, this.ports.now());
+      ensure(
+        openApproval.requestId === raw.approvalRequestId,
+        "approval_reference_mismatch",
+        "OpenApproval returned a different request.",
+      );
+      const proofs = { verdict, approvals: [], environment, openApproval };
       if (raw.type === "grant")
         command = {
           ...base,
@@ -370,6 +509,7 @@ export function validateClientCommand(raw: ClientCommand): void {
     "subjectDigest",
     "verdictId",
     "approvalIds",
+    "approvalRequestId",
   ]);
   ensure(
     Object.keys(raw).every((key) => allowed.has(key)),
@@ -394,7 +534,8 @@ export function validateClientCommand(raw: ClientCommand): void {
         (raw.approvalIds === undefined ||
           (Array.isArray(raw.approvalIds) &&
             raw.approvalIds.length <= 10 &&
-            raw.approvalIds.every(validId))),
+            raw.approvalIds.every(validId))) &&
+        (raw.approvalRequestId === undefined || /^rwc_[a-f0-9]{64}$/.test(raw.approvalRequestId)),
       "invalid_binding",
       "A binding digest and bounded approval reference list are required.",
       400,

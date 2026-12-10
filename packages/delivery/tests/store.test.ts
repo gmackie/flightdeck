@@ -12,6 +12,7 @@ import {
   digest,
   SqlFlightStore,
 } from "../src/index.ts";
+import { openApprovalRecordFixture } from "./fixtures/openapproval.ts";
 
 const h = (value: string) => `sha256:${value.repeat(64)}`;
 const actor = { issuer: "https://login.test", subject: "operator" };
@@ -393,6 +394,16 @@ test("service timestamps admission after trusted proof resolution and replays be
       };
     },
     approvals: async () => [],
+    openApproval: {
+      request: async () => {
+        throw new Error("unused");
+      },
+      read: async (_id, context) => ({
+        request: await openApprovalRecordFixture(context, startAt, { observedAt: now }),
+        reviewUrl: null,
+        retryAfterSeconds: null,
+      }),
+    },
     dispatchAuthorization: async (principal, subject, subjectDigest) => {
       now += 10;
       return {
@@ -416,6 +427,7 @@ test("service timestamps admission after trusted proof resolution and replays be
     subjectDigest: binding.subjectDigest,
     verdictId: "verify-1",
     approvalIds: [],
+    approvalRequestId: `rwc_${"a".repeat(64)}`,
   };
   await service.command(
     actor,

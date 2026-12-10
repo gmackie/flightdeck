@@ -24,7 +24,8 @@
       "props": { "applicationId": "flightdeck" }
     },
     { "binding": "GATEKEEPER", "service": "gatekeeper-console-dev-m6dudqv2v56h6fh2" }
-    // Add VERIFY, OPEN_APPROVAL, EXECUTOR and EVENTS service bindings
+    // Add VERIFY, OPEN_APPROVAL_CLEARANCE (entrypoint RunwayClearanceBridge),
+    // EXECUTOR and EVENTS service bindings
     // only after discovering their actual deployed service names. See README.md.
   ],
   "vars": {

@@ -15,7 +15,7 @@ cd docs/prototypes/flightdeck
 python3 -m http.server 4173 --bind 127.0.0.1 --directory dist
 ```
 
-Open [flight operations](http://127.0.0.1:4173/#/dashboard), [Execution](http://127.0.0.1:4173/execution.html), or the [remote-build sample workspace](http://127.0.0.1:4173/remote-builds.html?sample=1). No package installation or frontend build is required. Serve the files over HTTP so the architecture explorer can fetch its local manifest.
+Open [flight operations](http://127.0.0.1:4173/#/dashboard), [Clearances](http://127.0.0.1:4173/clearances.html), [Execution](http://127.0.0.1:4173/execution.html), or the [remote-build sample workspace](http://127.0.0.1:4173/remote-builds.html?sample=1). No package installation or frontend build is required. Serve the files over HTTP so the architecture explorer can fetch its local manifest.
 
 Run the independent reference suites from the same directory:
 
@@ -39,6 +39,7 @@ Open [the responsive fixture](http://127.0.0.1:4174/tests/responsive-preview.htm
 | --- | --- | --- |
 | Operations and flight plans | `index.html#/dashboard`, `#/flights` | Browser-local plan revisions, attempts, clearance and recovery rehearsals |
 | Flight manifest | `manifest.html` | Read-only package bundles, environment legs, native secret references and synthetic draft export |
+| Clearances | `clearances.html` | Synthetic OpenApproval auto/manual decisions, pending retries, quorum, expiry, revocation and execution reconciliation |
 | Builds and artifacts | `#/builds`, `#/artifacts` | Synthetic build records and immutable fixture descriptors; no compiler runs |
 | Preview observatory | `#/environments` | Simulated lifecycle, safe-data lineage, exact-generation evidence and teardown |
 | Resource control | `#/control/resources`, `#/control/plans`, `#/control/recovery` | Local desired/live differences, ownership, stale evidence and recovery guards |
@@ -90,6 +91,7 @@ Static hosts cannot use the Site Worker's alias map. This export therefore retai
 - [Replacement capability analysis](docs/replacement-gap-analysis.md)
 - [Cloudflare Builds and private fleet architecture](docs/2026-12-10-runway-build-providers.md)
 - [ForgeGraph deployment replacement and qualification sequence](docs/2026-12-10-runway-forgegraph-replacement.md)
+- [OpenApproval automated and manual clearance gates](docs/2026-12-10-runway-openapproval-clearance.md)
 - [Separate remote Bazel gateway/BuildDO design](docs/remote-bazel-builds.md)
 - [Full hiring-platform proposal](dist/architecture/hiring-platform-proposal.md), [diagram manifest](dist/architecture/manifest.json), and [downloadable architecture bundle](dist/architecture/hiring-platform-diagrams.zip)
 
@@ -105,7 +107,7 @@ Source Markdown resolves figures through `dist/architecture`; downloadable Markd
 
 ## Export provenance and validation
 
-[EXPORT.json](EXPORT.json) records each exported file's hash, its Site source path/hash where applicable, and explicit export adjustments. The source is confirmed Runway Site version 17 at commit `f9feab8db4697a3862958cd396465601f00e5322`. Its recorded publication timestamp is the observed successful deployment’s `updated_at` value. Source hashes were verified against that exact commit; local export adjustments retain their own hashes.
+[EXPORT.json](EXPORT.json) records each exported file's hash, its Site source path/hash where applicable, and explicit export adjustments. The source version and full commit in that ledger identify the confirmed Runway publication. Its recorded publication timestamp is the observed successful deployment’s `updated_at` value. Source hashes were verified against that exact commit; local export adjustments retain their own hashes.
 
 The reference tests cover build dependency closure and cache identity; scoped previews and release evidence; exact clearance and retry binding; unknown outcomes and competing writers; independent recovery; provider projections; Source/Verify context links; local health observations; and execution-provider routing with invalid inputs and qualification blockers. Passing these checks validates the local models and contracts. It does not establish a connected build runner, fleet capacity, production performance, live Verify admission or completed ForgeGraph cutover.
 
@@ -124,10 +126,16 @@ The [Flight manifest inspector](dist/manifest.html) adds a concrete release mode
 
 Read the [flight-manifest plan](docs/2026-12-10-runway-flight-manifests.md) and [Cloudflare-native secret plan](docs/2026-12-10-runway-cloudflare-secrets.md). The backend contracts and REST/MCP previews are in `packages/delivery` and `apps/delivery`; `apps/runway-alchemy` is the isolated Node adapter qualification scaffold. The Site's existing remote-build gateway and this static export remain separate from those backend APIs. The Alchemy dependency/conformance gate is unresolved, and no apply or secret-rotation operation is enabled.
 
-This reference was synchronized with owner-private Site version 19, source commit `6461004866bd4efaba055ba4c3c50638be98197b`. The file ledger records hashes from that exact published source and the final static export.
+The file ledger records hashes from the exact owner-private publication and the final static export, including the manifest, secret-intake and clearance surfaces.
 
 ## Secure secret intake
 
 The [Secrets workspace](dist/secrets.html) demonstrates environment-scoped Cloudflare mint-and-store and T3 private entry, metadata receipts, expired requests, acknowledgement loss and revocation reconciliation. It accepts no credentials and performs no network collection or live storage. The protected T3 bridge and custody provider are unconnected.
 
 Read the [secure-intake plan](docs/2026-12-10-runway-secret-intake.md) and [T3 source audit and handoff](docs/2026-12-10-runway-t3-secret-intake.md). The delivery backend adds a separately authorized metadata preview and a port-driven custody engine with durable-journal and provider contracts. The static export imports neither server runtime nor credentials.
+
+## OpenApproval clearance gates
+
+The [Clearances workspace](dist/clearances.html) models automated policy decisions and independent human review through one request lifecycle. It demonstrates a stable pending request, manual quorum, self/duplicate-review refusal, stale evidence, expiry, revocation, cancellation and unknown execution results. Verify, OpenApproval and Runway admission remain separate visible checkpoints. Its request detail is a local demo anchor, and all live operations are disabled.
+
+Read the [integration plan](docs/2026-12-10-runway-openapproval-clearance.md) and [synthetic policy-registry example](docs/examples/runway-clearance-policies.json). The main delivery app implements the request/get REST and MCP contracts, exact admission, pre-dispatch claims and durable result outbox. [OpenApproval PR #3](https://github.com/gmackie/open-approval/pull/3) supplies the private bridge and SQLite lifecycle. Those services are not imported into this static export. Production policy, Verify, human assurance and provider adapters still require qualification; no live approval or secret operation is enabled by publishing this reference.

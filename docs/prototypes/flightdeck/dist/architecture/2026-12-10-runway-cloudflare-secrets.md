@@ -111,3 +111,7 @@ A code rollback must never automatically restore a revoked credential. Choose a 
 Tests should exercise meaningful boundary failures and recovery behavior. Include duplicate rotation requests, acknowledgement loss, concurrent edits, stale mapping revisions, grant expiry, queued work past expiry, and unexpected provider drift. Use synthetic canary secrets and assert that they never appear in collected output. Passing local tests establishes contract behavior; only live provider receipts establish runtime qualification or a completed cutover.
 
 The next increment can therefore make flight legs fully reviewable without solving a new vault first. Production rotation remains blocked until the trusted adapter, isolation checks, and runtime evidence establish the guarantees presented to operators.
+
+## Clearance integration follow-up
+
+The [OpenApproval clearance plan](2026-12-10-runway-openapproval-clearance.md) defines independent gates for secret use, binding, rotation, revocation and recovery alongside deployment. The implemented adapter currently covers the existing flight-leg subject; these secret mutations still need versioned subjects and provider integration. A successful intake or manual approval cannot substitute for runtime Verify evidence, authorize a different secret generation or restore a revoked credential. Approval revocation and provider credential revocation remain separate outcomes.

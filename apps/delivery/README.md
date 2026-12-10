@@ -12,13 +12,13 @@ Runway validates the supplied specification reference and binds it into Clearanc
 
 Clearance binds a schema-versioned subject containing the workspace, run, plan revision, leg/attempt/adapter revision, specification, candidate, artifact, configuration, target environment/fencing epoch, predecessor receipts, required checks and clearance policy. The canonical hash recursively sorts object keys, preserves array order, rejects non-JSON values and uses lowercase `sha256:<64 hex>`.
 
-Verify supplies an immutable, current-trust-checked verdict. OpenApproval supplies distinct authorized reviewer receipts when the plan requires manual approval. Gatekeeper independently supplies a fresh resource/action decision. A clearance grants one specific dispatch; consuming it and recording the execution intent happen in the same SQL transaction.
+Verify supplies an immutable, current-trust-checked verdict. OpenApproval supplies the authority record for automatic decisions and distinct eligible-human quorum. Gatekeeper independently supplies a fresh resource/action decision. Every new application grant/dispatch requires an exact registered OpenApproval policy and a current authority record, including automatic legs. The former generic manual-review receipt path remains historical compatibility code and is not used for new admission. A clearance grants one specific dispatch; consuming it and recording the execution intent happen in the same SQL transaction.
 
 For every leg with required checks, `clearance.policyRevision` is the **exact published Verify policy digest**, and `requiredChecks` must equal that policy's check set. The immutable Flight Plan revision separately binds the manual/automatic approval rule, reviewer count and maximum proof age. Publish the Verify policy before the Flight Plan, then supply its digest in the plan template. A floating policy name cannot clear a check-bearing leg.
 
-The workspace coordinator enforces compare-and-set run versions, idempotency, per-flight concurrency and cross-flight ownership of environment targets. Its operation claim persists before external I/O. Only the first claim sends `POST` to the execution service. After interruption, alarms perform readback of the same operation identity. Uncertain outcomes hold the flight and retain the environment lock. A missing response is never reported as success.
+The workspace coordinator enforces compare-and-set run versions, idempotency, per-flight concurrency and cross-flight ownership of environment targets. Its local operation claim persists before external I/O. Before the first executor `POST`, the bridge separately claims the exact execution in OpenApproval, then rechecks local running state, operation identity and proof expiry after that awaited call. After interruption, alarms perform readback of the same operation identity. Uncertain outcomes hold the flight and retain the environment lock. A missing response is never reported as success.
 
-The state, audit event and outbox row are committed together. Event delivery is at least once, and consumers must deduplicate by event ID. The authorized event cursor API provides durable replay even when the event sink is not connected.
+The state, audit event and outbox row are committed together. Event delivery is at least once, and consumers must deduplicate by event ID. The authorized event cursor API provides durable replay even when the event sink is not connected. Execution-result recording also atomically queues the exact OpenApproval settlement in a separate durable outbox. Lost acknowledgements retry that settlement; they do not repeat provider execution. Unknown outcomes and later terminal results remain distinct, and an older unknown result cannot overwrite terminal settlement.
 
 ## Repository layout
 
@@ -31,6 +31,8 @@ The state, audit event and outbox row are committed together. Event delivery is 
 | `apps/delivery/src/auth.ts`               | Nathan grant validation and Gatekeeper self-evaluation                                                 |
 | `apps/delivery/src/oauth-bridge.ts`       | Reusable dual-resource PKCE BFF and AES-GCM session encryption                                         |
 | `apps/delivery/src/providers.ts`          | Strict Verify/OpenApproval resolvers and trusted executor bridge                                       |
+| `apps/delivery/src/openapproval.ts`       | Private clearance transport, exact policy registry, durable submissions, execution claims and result settlement |
+| `packages/delivery/src/openapproval.ts`  | Authority record validation and stable admission snapshots                                             |
 | `apps/delivery/public`                    | Live, responsive operations UI                                                                         |
 | `docs/prototypes/flightdeck/dist`         | Interactive design reference included as simulated assets at build time                                |
 | `apps/delivery/docs/executor-contract.md` | Required execution service protocol and fencing obligations                                            |
@@ -62,6 +64,14 @@ node --experimental-transform-types scripts/check-verify-contract.mjs /path/to/v
 ```
 
 It exercises Verify's real SQLite repository and services, then admits the issued verdict through Runway's state machine. It checks canonical digest parity, policy binding, changed-input refusal and live producer revocation. The versioned fixture in `packages/delivery/fixtures/clearance-v1.json` is explicitly test data. The check makes no production provider calls and is separate from a deployed integration test.
+
+For the real OpenApproval bridge check, install each checkout's pinned dependencies and run from `apps/delivery` with an **absolute** path to the reviewed [companion PR 3](https://github.com/gmackie/open-approval/pull/3) checkout:
+
+```sh
+RUNWAY_OPENAPPROVAL_CHECKOUT=/absolute/path/to/open-approval npm run test:openapproval
+```
+
+The helper dry-builds both Workers and runs Runway's integration suite against the companion's real private entrypoint and SQLite Durable Object, using the companion's pinned Miniflare runtime. This cross-repository check passes at the current source checkpoint. Authority, human-assurance and executor fixtures remain synthetic; the passing test does not qualify their production replacements. The reviewed companion commit is `790dabaaabfe86d518a3869d49db61540ce7e87d`, stacked on PR 2 at `64cc8b5f8b0236e917676035957434f4fbdbd059`.
 
 ## Authentication and authorization
 
@@ -101,13 +111,19 @@ The repository build uses #69's tested control-plane implementation and the Runw
 | Kanbanger specification acceptance               | Reviewed upstream acceptance of the exact supplied revision; this application has no canonical acceptance resolver         |
 | `VERIFY` / `VERIFY_ORIGIN`                       | Deployed Verify authority exposing immutable verdict reads with current producer-trust checks                              |
 | `VERIFY_NATHAN_TOKEN`, `VERIFY_GATEKEEPER_TOKEN` | Scoped machine grants for the same resolver principal in Verify and the PDP                                                |
-| `OPEN_APPROVAL` / `OPEN_APPROVAL_ORIGIN`         | Authoritative review receipt service for manual policies; its two corresponding resolver grants are required               |
+| `OPEN_APPROVAL_CLEARANCE`                       | Private service binding to the named `RunwayClearanceBridge`; required for every new automatic/manual admission             |
+| `OPEN_APPROVAL_RUNWAY_BRIDGE_TOKEN`             | Dedicated machine credential supplied through secure configuration; never a caller or example field                        |
+| `RUNWAY_CLEARANCE_POLICIES`                     | Exact workspace/plan/revision/leg-to-policy registry; missing or malformed registrations fail closed                         |
+| `OPEN_APPROVAL_REVIEW_BASE_URL`                 | Optional authenticated HTTPS review base ending in `/`, without credentials, query or fragment; absent yields `null`         |
+| OpenApproval production authority/human adapter | Current policy, Verify, permission, canonical people/groups and action-bound human assurance; not supplied by this increment |
 | `EXECUTOR`, `EXECUTOR_ADAPTERS`                  | Trusted execution service implementing the documented protocol, with exact adapter ID/revision/kind registry               |
 | `EVENTS`                                         | Optional trusted event sink; unacknowledged events remain durable when disconnected                                        |
 
 At the source-build checkpoint, Cloudflare inventory confirmed `nathan-stg-auth` at `nathan-stg.gmac.io` and `gatekeeper-console-dev-m6dudqv2v56h6fh2` at `gatekeeper.gmac.io`. The deployed Gatekeeper service had no dedicated `AUTHZEN_PDP_*` bindings, so that profile was disabled. The app therefore fails closed; this change does not alter existing Gatekeeper authentication. Re-check current inventory before deployment rather than assuming these observations remain current.
 
-Register these action keys with reviewed policies: `flightdeck.list`, `flightdeck.read`, `flightdeck.plan.publish`, `flightdeck.run.start`, `flightdeck.run.grant`, `flightdeck.run.dispatch`, `flightdeck.leg.dispatch`, `flightdeck.run.hold`, `flightdeck.run.resume`, `flightdeck.run.cancel`, `flightdeck.run.retry`, `flightdeck.run.revoke`, and `flightdeck.receipt.record`.
+Register these action keys with reviewed policies: `flightdeck.list`, `flightdeck.read`, `flightdeck.plan.publish`, `flightdeck.run.start`, `flightdeck.run.grant`, `flightdeck.run.dispatch`, `flightdeck.leg.dispatch`, `flightdeck.run.hold`, `flightdeck.run.resume`, `flightdeck.run.cancel`, `flightdeck.run.retry`, `flightdeck.run.revoke`, `flightdeck.receipt.record`, `runway.clearance.request`, and `runway.clearance.read`. Clearance request uses `flightdeck:write`; clearance read uses `flightdeck:read`, both against the registered delivery resource.
+
+The [synthetic clearance registry](../../docs/examples/runway-clearance-policies.json) shows the exact metadata shape; its placeholder digests confer no authority. A registration pins a separate OpenApproval policy ID, revision and content digest. It does not replace the leg's existing Verify policy digest. Legacy `OPEN_APPROVAL`/`OPEN_APPROVAL_ORIGIN` and generic receipt-resolver credentials do not satisfy the new bridge configuration. No production authority or protected human review application is configured by this change.
 
 Missing configuration returns an explicit 503/401/403 and cannot fall back to a local allow rule. There is no development authentication bypass in the deployed Worker.
 
@@ -116,6 +132,21 @@ Missing configuration returns an explicit 503/401/403 and cannot fall back to a 
 The REST root is `/api/v1/workspaces/:workspaceId`. Read and publish plans under `/plans`, create/list/read flights under `/flights`, resolve a leg's subject at `/flights/:runId/legs/:legId/binding`, issue commands at `/flights/:runId/commands`, reconcile trusted receipt IDs at `/flights/:runId/receipts`, and replay events at `/flights/:runId/events?after=N`. `/status` exposes integration configuration and bounded backlog counts after authorization. All command mutations require a stable `Idempotency-Key` and an exact expected version. Reusing a key with different intent conflicts.
 
 The matching MCP tools expose every domain operation, including status, immutable plan reads, publication, flight start/read/list, binding, commands, receipt resolution and event replay. Official SDK stateless HTTP transport handles the protocol; custom JSON-RPC dispatch is not used. Long work returns its durable flight/operation identity. Protocol-specific MCP task/subscription support is not advertised.
+
+### OpenApproval request, inspection and admission
+
+| Operation | REST route under the workspace root | MCP tool |
+| --- | --- | --- |
+| Submit/reconcile clearance | `POST /flights/:runId/clearance-requests` | `runway_clearance_request` |
+| Inspect current exact request | `GET /flights/:runId/clearance-requests/:requestId` | `runway_clearance_get` |
+
+Submit takes `legId`, `expectedVersion`, `subjectDigest` and, where checks require it, `verdictId`, plus the stable `Idempotency-Key`. MCP wraps these in `input` and supplies `workspaceId`, `runId` and `commandId`. GET supplies the same exact binding as query parameters; MCP read adds `requestId` within `input`. Actor identity and policy come from trusted server context. The existing schema-version-1 subject and historical `flightdeck.leg.dispatch` action remain unchanged.
+
+Pending submission returns HTTP **202**, the current request, optional review URL and `Retry-After: 15`. Runway reserves the immutable intent before contacting OpenApproval; retrying the same key and intent retains the same request and expiry. Conflicting reuse fails. Grant/dispatch now takes `approvalRequestId`; while review is pending it returns HTTP **409** `approval_pending` with bounded `requestId`, `reviewUrl`, `retryAfterSeconds` and `retryable` details. MCP preserves these details. This pending response is not cached as a completed flight command: retry the same command after review while its expected version remains current. Changed inputs require fresh inspection, not silent replacement under the old key.
+
+Current request/get methods require a fresh passing Verify verdict when checks are mandatory, even for status inspection. A separately authorized historical-status endpoint is not implemented. Manual approval cannot waive Verify or fresh Gatekeeper authorization. Current Nathan grants identify agents, so no public/MCP human-approve operation is exposed. The optional configured review URL is navigation metadata, never a bearer capability or evidence that a human review app exists.
+
+The private bridge uses only `/v1/runway/submit`, `/read`, `/decide`, `/revoke`, `/claim-execution` and `/record-result` POST methods; no generic public approval API is assumed. Request approval, local clearance consumption, private execution claim and result settlement are separate durable transitions. Revocation before claim blocks execution; revocation after claim may race provider effects and requires cancellation/readback, not an implied rollback. See the [full integration plan](../../docs/plans/2026-12-10-runway-openapproval-clearance.md) and [companion contract](https://github.com/gmackie/open-approval/blob/790dabaaabfe86d518a3869d49db61540ce7e87d/contracts/runway-clearance.ts).
 
 Cancellation stops unstarted work and continues tracking active operations until their observed outcome; it does not claim rollback. A failed operation with confirmed `effects: none` may retry as a new attempt with fresh clearance. Unknown or applied effects never gain that retry path. Successful deployment does not mark a separate observation leg healthy.
 

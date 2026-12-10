@@ -131,3 +131,7 @@ Measure request-to-ready time, completion/abandonment, unnecessary approval coun
 6. **Suite rollout:** Create templates, T3 task UX, People ownership, Source/Verify policy checks, and one controlled ForgeGraph environment migration.
 
 Advance based on observed guarantees. The first production demonstration should show the same task completed by a person and an agent while the credential never enters their shared conversation, and should show a lost acknowledgement handled without creating a second credential.
+
+## Clearance integration follow-up
+
+The [OpenApproval clearance plan](2026-12-10-runway-openapproval-clearance.md) provides the automatic/manual authority contract, stable pending retries and separate execution claims. Its implemented adapter covers flight-leg dispatch; custody, use and binding gates remain future integrations with this engine. Mint/store authorization never grants use, binding or deployment authority. Keep secret values and private capture capabilities outside approval records, and keep current Nathan agent grants separate from independently verified human review.

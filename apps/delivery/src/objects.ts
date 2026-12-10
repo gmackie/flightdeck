@@ -1,5 +1,8 @@
 import { DurableObject } from "cloudflare:workers";
 import {
+  type ApprovalPendingDetails,
+  type ClearanceReadInput,
+  type ClearanceRequestInput,
   type ClientCommand,
   DeliveryError,
   DeliveryService,
@@ -28,6 +31,7 @@ import {
   encryptSession,
   type OAuthRecord,
 } from "./oauth-bridge.ts";
+import { recordApprovalExecution } from "./openapproval.ts";
 import { deliveryPorts, dispatchOperation } from "./providers.ts";
 import { previewSecretIntake } from "./secret-intake.ts";
 
@@ -49,6 +53,8 @@ export type RpcOperation =
       commandId: string;
     }
   | { type: "binding"; runId: string; legId: string }
+  | { type: "clearanceRequest"; runId: string; input: ClearanceRequestInput; commandId: string }
+  | { type: "clearanceGet"; runId: string; input: ClearanceReadInput }
   | { type: "command"; runId: string; command: ClientCommand; commandId: string }
   | {
       type: "record";
@@ -61,10 +67,21 @@ export type RpcOperation =
   | { type: "events"; runId: string; after: number };
 export type RpcEnvelope =
   | { ok: true; value: unknown }
-  | { ok: false; error: { code: string; message: string; status: number } };
+  | {
+      ok: false;
+      error: { code: string; message: string; status: number; details?: ApprovalPendingDetails };
+    };
 const failure = (error: unknown): RpcEnvelope =>
   error instanceof DeliveryError
-    ? { ok: false, error: { code: error.code, message: error.message, status: error.status } }
+    ? {
+        ok: false,
+        error: {
+          code: error.code,
+          message: error.message,
+          status: error.status,
+          ...(error.details ? { details: error.details } : {}),
+        },
+      }
     : {
         ok: false,
         error: {
@@ -146,6 +163,18 @@ export class DeliveryCoordinator extends DurableObject<DeliveryEnv> {
         case "binding":
           value = await service.binding(actor, workspaceId, operation.runId, operation.legId);
           break;
+        case "clearanceRequest":
+          value = await service.requestClearance(
+            actor,
+            workspaceId,
+            operation.runId,
+            operation.input,
+            operation.commandId,
+          );
+          break;
+        case "clearanceGet":
+          value = await service.getClearance(actor, workspaceId, operation.runId, operation.input);
+          break;
         case "command":
           value = await service.command(
             actor,
@@ -209,7 +238,7 @@ export class DeliveryCoordinator extends DurableObject<DeliveryEnv> {
             pendingEvents: this.store.outbox(workspaceId, 100).length,
             executorConnected: !!this.env.EXECUTOR,
             verificationConnected: !!this.env.VERIFY,
-            approvalConnected: !!this.env.OPEN_APPROVAL,
+            approvalConnected: !!this.env.OPEN_APPROVAL_CLEARANCE,
             eventSinkConnected: !!this.env.EVENTS,
           };
           break;
@@ -300,9 +329,38 @@ export class DeliveryCoordinator extends DurableObject<DeliveryEnv> {
         throw error;
       }
       try {
-        const receipt = await dispatchOperation(this.env, claim.operation, claim.claimed);
+        const receipt = await dispatchOperation(this.env, claim.operation, claim.claimed, () => {
+          const current = this.store.run(workspaceId, operation.runId);
+          const leg = current.legs.find((item) => item.id === operation.legId)?.current;
+          const now = Date.now();
+          ensure(
+            current.status === "running" &&
+              leg?.status === "running" &&
+              leg.operationId === operation.id &&
+              leg.clearance?.status === "consumed" &&
+              leg.clearance.subjectDigest === operation.subjectDigest &&
+              leg.clearance.expiresAt > now &&
+              (leg.clearance.authorizationExpiresAt ?? 0) > now,
+            "operation_not_dispatchable",
+            "Current flight state or authorization closed before external dispatch.",
+          );
+        });
         if (receipt) await this.record(operation, receipt);
-      } catch {
+      } catch (error) {
+        if (
+          error instanceof DeliveryError &&
+          ["operation_not_dispatchable", "approval_dispatch_blocked"].includes(error.code)
+        ) {
+          await this.record(
+            operation,
+            await this.observe(
+              operation,
+              "failed",
+              "Current approval or local admission closed before executor dispatch. No external execution request was sent.",
+            ),
+          );
+          continue;
+        }
         // Missing response is never success and never permission to issue POST again.
         const run = this.store.run(workspaceId, operation.runId);
         if (run.legs.find((leg) => leg.id === operation.legId)?.current.status !== "unknown")
@@ -314,6 +372,26 @@ export class DeliveryCoordinator extends DurableObject<DeliveryEnv> {
               "The bridge could not establish the executor outcome. The environment remains fenced until authoritative readback resolves it.",
             ),
           );
+      }
+    }
+    const blockedApprovals = new Set<string>();
+    for (const entry of this.store.approvalResults(workspaceId, 50)) {
+      if (blockedApprovals.has(entry.operation.id)) continue;
+      try {
+        await recordApprovalExecution(this.env, entry.operation, entry.receipt);
+        this.store.acknowledgeApprovalResult(
+          workspaceId,
+          entry.operation.id,
+          entry.receipt.id,
+          Date.now(),
+        );
+      } catch (error) {
+        blockedApprovals.add(entry.operation.id);
+        if (
+          error instanceof DeliveryError &&
+          ["approval_authority_unavailable", "approval_bridge_not_configured"].includes(error.code)
+        )
+          break;
       }
     }
     if (this.env.EVENTS)
@@ -336,6 +414,7 @@ export class DeliveryCoordinator extends DurableObject<DeliveryEnv> {
       }
     if (
       !this.store.operations(workspaceId, 1).length &&
+      !this.store.approvalResults(workspaceId, 1).length &&
       (!this.env.EVENTS || !this.store.outbox(workspaceId, 1).length)
     )
       await this.ctx.storage.deleteAlarm();

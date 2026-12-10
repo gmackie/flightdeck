@@ -4,14 +4,14 @@
   "source": {
     "siteUrl": "https://runway.comfygait128.chatgpt.site",
     "publicationStatus": "published",
-    "publishedVersion": 20,
-    "commit": "976d1db539f2ca6e7630a53f00cc153b9771f4b2",
-    "publishedAt": "2026-12-10T20:45:55.398329+00:00",
+    "publishedVersion": 21,
+    "commit": "9343932d286d1f8d0284f8ed71feb909fba1d622",
+    "publishedAt": "2026-12-10T21:21:26.063911+00:00",
     "hostedAccess": "owner-only; controlled by the existing hosting service",
     "hashStatus": "Source hashes verified against the exact published source commit; export hashes describe the adjusted static files.",
     "publishedAtObservation": "successful deployment.updated_at"
   },
-  "purpose": "Standalone static Runway UI, immutable flight-manifest and environment-leg design, deterministic provider and Hetzner fleet planners, and simulated delivery reference, independent of the delivery backend. Includes reference-only human/agent secret intake and custody qualification.",
+  "purpose": "Standalone static Runway UI, immutable flight-manifest and environment-leg design, deterministic provider and Hetzner fleet planners, and simulated delivery reference, independent of the delivery backend. Includes reference-only human/agent secret intake and custody qualification. Includes synthetic OpenApproval automatic/manual clearance and execution-reconciliation scenarios.",
   "backendReference": {
     "repository": "gmackie/flightdeck",
     "path": "apps/delivery",
@@ -59,17 +59,18 @@
     "Adjusted the responsive fixture to load ../dist/manifest.html when the prototype root is served.",
     "Preserved system/light/dark appearance, compatibility protocol identifiers, storage keys and historical digest-covered fixture data.",
     "Added a synthetic flight-manifest inspector, native secret-reference scenarios, implementation plans and exact JSON contract examples; no live provider or secret operation is imported.",
-    "Added a synthetic secure-intake workspace, receipt/recovery scenarios, native Cloudflare custody and T3 integration plans, and metadata-only policy/request examples. Real credential entry is disabled."
+    "Added a synthetic secure-intake workspace, receipt/recovery scenarios, native Cloudflare custody and T3 integration plans, and metadata-only policy/request examples. Real credential entry is disabled.",
+    "Added the synthetic clearance workspace, exact policy-registry example, implementation plan, and pending/quorum/revocation/reconciliation tests. Private authority and human-review services remain outside this export."
   ],
-  "fileCountExcludingManifest": 175,
+  "fileCountExcludingManifest": 184,
   "files": [
     {
       "path": "README.md",
-      "bytes": 14538,
-      "sha256": "799a6d2e433e83122da79dd4176dc4fbbcbcb9dfa2ffd84e8488c772319cd2a9",
+      "bytes": 15944,
+      "sha256": "97b9bbd75a765017f33b9f3fda45e5da3df2430eea7d506aeee0fccf4197dcd2",
       "sourcePath": "README.md",
-      "sourceSha256": "aae09ba83f74917111de89e4c1de26302adb3642cfe8990097ebf49777361863",
-      "publishedSourceSha256": "aae09ba83f74917111de89e4c1de26302adb3642cfe8990097ebf49777361863",
+      "sourceSha256": "0df09ecfba521f5c82a5a300619291be264b7ce0e111c809b94e72b32d19c81c",
+      "publishedSourceSha256": "0df09ecfba521f5c82a5a300619291be264b7ce0e111c809b94e72b32d19c81c",
       "changedForExport": true
     },
     {
@@ -471,19 +472,19 @@
     {
       "path": "dist/architecture/2026-12-10-runway-cloudflare-secrets.md",
       "sourcePath": "dist/architecture/2026-12-10-runway-cloudflare-secrets.md",
-      "bytes": 16633,
-      "sha256": "517480fb67cfaf9e712495573853772552f7761f1382a7e4ecc1b44c730b30bc",
-      "sourceSha256": "517480fb67cfaf9e712495573853772552f7761f1382a7e4ecc1b44c730b30bc",
-      "publishedSourceSha256": "517480fb67cfaf9e712495573853772552f7761f1382a7e4ecc1b44c730b30bc",
+      "bytes": 17249,
+      "sha256": "082232e94c815acb27e987655f9c17ec6507eddeccc76b159f5c80aa0da7672f",
+      "sourceSha256": "082232e94c815acb27e987655f9c17ec6507eddeccc76b159f5c80aa0da7672f",
+      "publishedSourceSha256": "082232e94c815acb27e987655f9c17ec6507eddeccc76b159f5c80aa0da7672f",
       "changedForExport": false
     },
     {
       "path": "dist/architecture/2026-12-10-runway-flight-manifests.md",
       "sourcePath": "dist/architecture/2026-12-10-runway-flight-manifests.md",
-      "bytes": 18458,
-      "sha256": "a07e0bfe74b3fadd566cace48ad63bf390a7f594987ce53fcc7b08cba57049d7",
-      "sourceSha256": "a07e0bfe74b3fadd566cace48ad63bf390a7f594987ce53fcc7b08cba57049d7",
-      "publishedSourceSha256": "a07e0bfe74b3fadd566cace48ad63bf390a7f594987ce53fcc7b08cba57049d7",
+      "bytes": 19093,
+      "sha256": "3d655ec83d85d43d30362901254d3d669bb97daa8cdbcf6790966aaffc3a19af",
+      "sourceSha256": "3d655ec83d85d43d30362901254d3d669bb97daa8cdbcf6790966aaffc3a19af",
+      "publishedSourceSha256": "3d655ec83d85d43d30362901254d3d669bb97daa8cdbcf6790966aaffc3a19af",
       "changedForExport": false
     },
     {
@@ -505,12 +506,21 @@
       "changedForExport": false
     },
     {
+      "path": "dist/architecture/2026-12-10-runway-openapproval-clearance.md",
+      "sourcePath": "dist/architecture/2026-12-10-runway-openapproval-clearance.md",
+      "bytes": 22947,
+      "sha256": "10a54e727366de7a0d93fd9b613f913d0aa9d305e19918d1a8a452dd07f5c47c",
+      "sourceSha256": "10a54e727366de7a0d93fd9b613f913d0aa9d305e19918d1a8a452dd07f5c47c",
+      "publishedSourceSha256": "10a54e727366de7a0d93fd9b613f913d0aa9d305e19918d1a8a452dd07f5c47c",
+      "changedForExport": false
+    },
+    {
       "path": "dist/architecture/2026-12-10-runway-secret-intake.md",
       "sourcePath": "dist/architecture/2026-12-10-runway-secret-intake.md",
-      "bytes": 21642,
-      "sha256": "57a27b17de5cf3dd2d269767e1d3c089f55f3259b71b5ae53bd5bb30e4e0a284",
-      "sourceSha256": "57a27b17de5cf3dd2d269767e1d3c089f55f3259b71b5ae53bd5bb30e4e0a284",
-      "publishedSourceSha256": "57a27b17de5cf3dd2d269767e1d3c089f55f3259b71b5ae53bd5bb30e4e0a284",
+      "bytes": 22232,
+      "sha256": "eff0834d59c8b9b47336198cad40646ba4b9ed43c54fea9cb05d036e41f6abee",
+      "sourceSha256": "eff0834d59c8b9b47336198cad40646ba4b9ed43c54fea9cb05d036e41f6abee",
+      "publishedSourceSha256": "eff0834d59c8b9b47336198cad40646ba4b9ed43c54fea9cb05d036e41f6abee",
       "changedForExport": false
     },
     {
@@ -624,6 +634,42 @@
       "changedForExport": false
     },
     {
+      "path": "dist/clearance-demo.mjs",
+      "sourcePath": "dist/clearance-demo.mjs",
+      "bytes": 16382,
+      "sha256": "9bfa29df83191977c58d0010c650bf9a3630618657c8303e35a98c83086fe68c",
+      "sourceSha256": "9bfa29df83191977c58d0010c650bf9a3630618657c8303e35a98c83086fe68c",
+      "publishedSourceSha256": "9bfa29df83191977c58d0010c650bf9a3630618657c8303e35a98c83086fe68c",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/clearances.css",
+      "sourcePath": "dist/clearances.css",
+      "bytes": 8933,
+      "sha256": "9603c24601df6255f85f3374d93fb645bad04d674c7953c5776631f965ba6021",
+      "sourceSha256": "9603c24601df6255f85f3374d93fb645bad04d674c7953c5776631f965ba6021",
+      "publishedSourceSha256": "9603c24601df6255f85f3374d93fb645bad04d674c7953c5776631f965ba6021",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/clearances.html",
+      "sourcePath": "dist/clearances.html",
+      "bytes": 1315,
+      "sha256": "79e8381eb4eb959078c190ad5abd05ee03e69f78e253e771f7dfbb4eef72ca11",
+      "sourceSha256": "79e8381eb4eb959078c190ad5abd05ee03e69f78e253e771f7dfbb4eef72ca11",
+      "publishedSourceSha256": "79e8381eb4eb959078c190ad5abd05ee03e69f78e253e771f7dfbb4eef72ca11",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/clearances.mjs",
+      "sourcePath": "dist/clearances.mjs",
+      "bytes": 18267,
+      "sha256": "15c3576964823023464d425309d40f21d769587e9be89396e21a1a977617c5b6",
+      "sourceSha256": "15c3576964823023464d425309d40f21d769587e9be89396e21a1a977617c5b6",
+      "publishedSourceSha256": "15c3576964823023464d425309d40f21d769587e9be89396e21a1a977617c5b6",
+      "changedForExport": false
+    },
+    {
       "path": "dist/cockpit-theme.css",
       "bytes": 33795,
       "sha256": "4cafb82f487fdde365a69b4ed072456c3436e63fb19601d7c3abbb8fb1e594b6",
@@ -635,10 +681,10 @@
     {
       "path": "dist/cockpit-ui.js",
       "sourcePath": "dist/cockpit-ui.js",
-      "bytes": 19417,
-      "sha256": "a29d22e52a53ac59de8ab30c92c38b9632c0f996502137cd865355852c779baa",
-      "sourceSha256": "a29d22e52a53ac59de8ab30c92c38b9632c0f996502137cd865355852c779baa",
-      "publishedSourceSha256": "a29d22e52a53ac59de8ab30c92c38b9632c0f996502137cd865355852c779baa",
+      "bytes": 19474,
+      "sha256": "306281fefe11ddd54ca756899b88717b8066c9915834422bfddd55cf68a00795",
+      "sourceSha256": "306281fefe11ddd54ca756899b88717b8066c9915834422bfddd55cf68a00795",
+      "publishedSourceSha256": "306281fefe11ddd54ca756899b88717b8066c9915834422bfddd55cf68a00795",
       "changedForExport": false
     },
     {
@@ -693,6 +739,15 @@
       "sourcePath": "dist/delivery-ui.js",
       "sourceSha256": "e83eba708bd4b5f6947fd1b5dfad67e08182d94e1b23c2043d883e16fb974472",
       "publishedSourceSha256": "e83eba708bd4b5f6947fd1b5dfad67e08182d94e1b23c2043d883e16fb974472",
+      "changedForExport": false
+    },
+    {
+      "path": "dist/examples/runway-clearance-policies.json",
+      "sourcePath": "dist/examples/runway-clearance-policies.json",
+      "bytes": 460,
+      "sha256": "bd69cca158267ad3c0574f2680304974c9f32ea0595ebeef0b8017054e78254a",
+      "sourceSha256": "bd69cca158267ad3c0574f2680304974c9f32ea0595ebeef0b8017054e78254a",
+      "publishedSourceSha256": "bd69cca158267ad3c0574f2680304974c9f32ea0595ebeef0b8017054e78254a",
       "changedForExport": false
     },
     {
@@ -934,10 +989,10 @@
     {
       "path": "dist/manifest.mjs",
       "sourcePath": "dist/manifest.mjs",
-      "bytes": 21990,
-      "sha256": "2b4db6a3f8a225947bfbcbdaedeb360197f23e8b14e5d294964411bd2a3e666b",
-      "sourceSha256": "2b4db6a3f8a225947bfbcbdaedeb360197f23e8b14e5d294964411bd2a3e666b",
-      "publishedSourceSha256": "2b4db6a3f8a225947bfbcbdaedeb360197f23e8b14e5d294964411bd2a3e666b",
+      "bytes": 22327,
+      "sha256": "bb896400f91b4d208fd4265e493a186221d234cc3d32d6705f02e5a1fc696f93",
+      "sourceSha256": "bb896400f91b4d208fd4265e493a186221d234cc3d32d6705f02e5a1fc696f93",
+      "publishedSourceSha256": "bb896400f91b4d208fd4265e493a186221d234cc3d32d6705f02e5a1fc696f93",
       "changedForExport": false
     },
     {
@@ -1006,10 +1061,10 @@
     {
       "path": "dist/platform-ui.mjs",
       "sourcePath": "dist/platform-ui.mjs",
-      "bytes": 25307,
-      "sha256": "bdaea8fbde14995c5226e1b6c511fffa1557dc27dd3bb875d6acf41921584d6c",
-      "sourceSha256": "bdaea8fbde14995c5226e1b6c511fffa1557dc27dd3bb875d6acf41921584d6c",
-      "publishedSourceSha256": "bdaea8fbde14995c5226e1b6c511fffa1557dc27dd3bb875d6acf41921584d6c",
+      "bytes": 25505,
+      "sha256": "01a8a7838ede9a1dfc7d2713d31e396c96cb56c40fb8c6ad118e7464c6d0ad22",
+      "sourceSha256": "01a8a7838ede9a1dfc7d2713d31e396c96cb56c40fb8c6ad118e7464c6d0ad22",
+      "publishedSourceSha256": "01a8a7838ede9a1dfc7d2713d31e396c96cb56c40fb8c6ad118e7464c6d0ad22",
       "changedForExport": false
     },
     {
@@ -1159,10 +1214,10 @@
     {
       "path": "dist/secrets.mjs",
       "sourcePath": "dist/secrets.mjs",
-      "bytes": 13944,
-      "sha256": "0152f5dad4cde331eeaabcba836b9a6f1be8b88adad5cae8b66cace3fd91303f",
-      "sourceSha256": "0152f5dad4cde331eeaabcba836b9a6f1be8b88adad5cae8b66cace3fd91303f",
-      "publishedSourceSha256": "0152f5dad4cde331eeaabcba836b9a6f1be8b88adad5cae8b66cace3fd91303f",
+      "bytes": 14235,
+      "sha256": "aaadb4112dc2d41ec6880331e7fd6f2dccb48841df9640543578af51bc220e45",
+      "sourceSha256": "aaadb4112dc2d41ec6880331e7fd6f2dccb48841df9640543578af51bc220e45",
+      "publishedSourceSha256": "aaadb4112dc2d41ec6880331e7fd6f2dccb48841df9640543578af51bc220e45",
       "changedForExport": false
     },
     {
@@ -1231,19 +1286,19 @@
     {
       "path": "docs/2026-12-10-runway-cloudflare-secrets.md",
       "sourcePath": "docs/2026-12-10-runway-cloudflare-secrets.md",
-      "bytes": 16633,
-      "sha256": "517480fb67cfaf9e712495573853772552f7761f1382a7e4ecc1b44c730b30bc",
-      "sourceSha256": "517480fb67cfaf9e712495573853772552f7761f1382a7e4ecc1b44c730b30bc",
-      "publishedSourceSha256": "517480fb67cfaf9e712495573853772552f7761f1382a7e4ecc1b44c730b30bc",
+      "bytes": 17249,
+      "sha256": "082232e94c815acb27e987655f9c17ec6507eddeccc76b159f5c80aa0da7672f",
+      "sourceSha256": "082232e94c815acb27e987655f9c17ec6507eddeccc76b159f5c80aa0da7672f",
+      "publishedSourceSha256": "082232e94c815acb27e987655f9c17ec6507eddeccc76b159f5c80aa0da7672f",
       "changedForExport": false
     },
     {
       "path": "docs/2026-12-10-runway-flight-manifests.md",
       "sourcePath": "docs/2026-12-10-runway-flight-manifests.md",
-      "bytes": 18458,
-      "sha256": "a07e0bfe74b3fadd566cace48ad63bf390a7f594987ce53fcc7b08cba57049d7",
-      "sourceSha256": "a07e0bfe74b3fadd566cace48ad63bf390a7f594987ce53fcc7b08cba57049d7",
-      "publishedSourceSha256": "a07e0bfe74b3fadd566cace48ad63bf390a7f594987ce53fcc7b08cba57049d7",
+      "bytes": 19093,
+      "sha256": "3d655ec83d85d43d30362901254d3d669bb97daa8cdbcf6790966aaffc3a19af",
+      "sourceSha256": "3d655ec83d85d43d30362901254d3d669bb97daa8cdbcf6790966aaffc3a19af",
+      "publishedSourceSha256": "3d655ec83d85d43d30362901254d3d669bb97daa8cdbcf6790966aaffc3a19af",
       "changedForExport": false
     },
     {
@@ -1265,12 +1320,21 @@
       "changedForExport": false
     },
     {
+      "path": "docs/2026-12-10-runway-openapproval-clearance.md",
+      "sourcePath": "docs/2026-12-10-runway-openapproval-clearance.md",
+      "bytes": 22947,
+      "sha256": "10a54e727366de7a0d93fd9b613f913d0aa9d305e19918d1a8a452dd07f5c47c",
+      "sourceSha256": "10a54e727366de7a0d93fd9b613f913d0aa9d305e19918d1a8a452dd07f5c47c",
+      "publishedSourceSha256": "10a54e727366de7a0d93fd9b613f913d0aa9d305e19918d1a8a452dd07f5c47c",
+      "changedForExport": false
+    },
+    {
       "path": "docs/2026-12-10-runway-secret-intake.md",
       "sourcePath": "docs/2026-12-10-runway-secret-intake.md",
-      "bytes": 21642,
-      "sha256": "57a27b17de5cf3dd2d269767e1d3c089f55f3259b71b5ae53bd5bb30e4e0a284",
-      "sourceSha256": "57a27b17de5cf3dd2d269767e1d3c089f55f3259b71b5ae53bd5bb30e4e0a284",
-      "publishedSourceSha256": "57a27b17de5cf3dd2d269767e1d3c089f55f3259b71b5ae53bd5bb30e4e0a284",
+      "bytes": 22232,
+      "sha256": "eff0834d59c8b9b47336198cad40646ba4b9ed43c54fea9cb05d036e41f6abee",
+      "sourceSha256": "eff0834d59c8b9b47336198cad40646ba4b9ed43c54fea9cb05d036e41f6abee",
+      "publishedSourceSha256": "eff0834d59c8b9b47336198cad40646ba4b9ed43c54fea9cb05d036e41f6abee",
       "changedForExport": false
     },
     {
@@ -1298,6 +1362,15 @@
       "sourcePath": "docs/control-store-contract.md",
       "sourceSha256": "71ae8859f64aa545f6985e048d2b6ebd4a9f8d353e1dd1c3510158c4e40b776c",
       "publishedSourceSha256": "71ae8859f64aa545f6985e048d2b6ebd4a9f8d353e1dd1c3510158c4e40b776c",
+      "changedForExport": false
+    },
+    {
+      "path": "docs/examples/runway-clearance-policies.json",
+      "sourcePath": "docs/examples/runway-clearance-policies.json",
+      "bytes": 460,
+      "sha256": "bd69cca158267ad3c0574f2680304974c9f32ea0595ebeef0b8017054e78254a",
+      "sourceSha256": "bd69cca158267ad3c0574f2680304974c9f32ea0595ebeef0b8017054e78254a",
+      "publishedSourceSha256": "bd69cca158267ad3c0574f2680304974c9f32ea0595ebeef0b8017054e78254a",
       "changedForExport": false
     },
     {
@@ -1462,6 +1535,15 @@
       "sourcePath": "tests/build-store.cjs",
       "sourceSha256": "44667725c7f1551d0a53b6e46e67239e54f3008108c6512e106eb2af9026caad",
       "publishedSourceSha256": "44667725c7f1551d0a53b6e46e67239e54f3008108c6512e106eb2af9026caad",
+      "changedForExport": false
+    },
+    {
+      "path": "tests/clearance-demo.test.mjs",
+      "sourcePath": "tests/clearance-demo.test.mjs",
+      "bytes": 11461,
+      "sha256": "235d73897abfd7902d461e92096b290ca2ce7050e80bb23f087848a2212e3de1",
+      "sourceSha256": "235d73897abfd7902d461e92096b290ca2ce7050e80bb23f087848a2212e3de1",
+      "publishedSourceSha256": "235d73897abfd7902d461e92096b290ca2ce7050e80bb23f087848a2212e3de1",
       "changedForExport": false
     },
     {

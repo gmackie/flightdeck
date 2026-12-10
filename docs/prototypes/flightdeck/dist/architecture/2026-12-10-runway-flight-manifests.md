@@ -111,3 +111,7 @@ Future commands should be `manifest.publish`, `leg.plan`, `leg.clearance.request
 Production release needs a receipt for every deployment unit, Workflow registration and Container rollout. A successful API write is only one observation. DO class lifecycle changes, state migration, Workflow identity replacement and Container restart are separate policy decisions; traffic rollback does not undo persistent data. Unknown outcomes stay unresolved until provider read-back establishes what happened.
 
 This keeps the Cloudflare-first architecture compatible with managed builds and private fleets while making the release identity independent of the runner and the destination. The next executable milestone is one qualified non-production flight using these contracts, followed by controlled ownership transfer from ForgeGraph.
+
+## Clearance integration follow-up
+
+The [OpenApproval clearance plan](2026-12-10-runway-openapproval-clearance.md) now supplies the shared authority record for automated and manual gates on the existing flight-leg subject. New application admission requires exact policy registration, current Verify, fresh Gatekeeper authorization and an OpenApproval execution claim. This does not turn manifest inspection/planning into deployment: manifest-plan subjects, concrete Alchemy mutation and artifact publication still require the qualification above. Historical subject digests and the scope of this original increment remain unchanged.
