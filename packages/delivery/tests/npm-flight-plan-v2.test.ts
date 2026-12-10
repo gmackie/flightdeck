@@ -2,9 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type {
   FlightLegBaseV2,
-  FlightNpmPackLegV2,
-  FlightNpmPublishLegV2,
-  FlightNpmTestLegV2,
   MobileFlightPlanInputV2,
 } from "../src/mobile-flight-plan-v2.ts";
 import { mobileFlightPlanWavesV2, publishMobileFlightPlanV2 } from "../src/mobile-flight-plan-v2.ts";
