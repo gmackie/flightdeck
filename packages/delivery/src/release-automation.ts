@@ -397,7 +397,7 @@ function checkGate(
   result: TrustedGateResult,
   request: ReleaseGateRequest,
   intentDigest: string,
-  kind?: TrustedGateState,
+  stage: "ensure" | "claim" | "observe",
 ): void {
   ensure(
     result &&
@@ -412,7 +412,7 @@ function checkGate(
       (result.code === gateCodes[result.kind] ||
         (result.kind === "cancelled" && result.code === "APPROVAL_REVOKED") ||
         (result.kind === "unavailable" && result.code === "APPROVAL_INVALIDATED")) &&
-      (kind === undefined || result.kind === kind),
+      (result.dispatchAllowed === false || (stage === "claim" && result.kind === "claimed")),
     "invalid_openapproval_result",
     "OpenApproval returned a decision for different policy, scope, operation or state.",
     502,
@@ -420,7 +420,6 @@ function checkGate(
   if (result.kind === "claimed") {
     ensure(
       textId(result.claimId) &&
-        result.dispatchAllowed === true &&
         typeof result.approvalUrl === "string" &&
         result.approvalUrl.startsWith("https://"),
       "invalid_openapproval_claim",
@@ -483,7 +482,7 @@ export async function runAutomatedRelease(
   );
   verifyEvidence(evidence, request, subjectDigest, ports.now());
   const ready = await ports.approval.ensure(intent);
-  checkGate(ready, request, intentDigest);
+  checkGate(ready, request, intentDigest, "ensure");
   if (ready.kind === "pending")
     return { status: "pending", approvalId: ready.approvalId, approvalUrl: ready.approvalUrl };
   if (ready.kind === "denied" || ready.kind === "expired" || ready.kind === "cancelled" ||
@@ -503,7 +502,7 @@ export async function runAutomatedRelease(
     502,
   );
   const claim = await ports.approval.claim(intent, ready.approvalId, ready.revision);
-  checkGate(claim, request, intentDigest);
+  checkGate(claim, request, intentDigest, "claim");
   if (claim.kind !== "claimed" || !claim.dispatchAllowed)
     return {
       status: "reconcile",
@@ -543,7 +542,7 @@ export async function runAutomatedRelease(
       claim.claimId!,
       observation,
     );
-    checkGate(completed, request, intentDigest);
+    checkGate(completed, request, intentDigest, "observe");
     ensure(
       completed.kind === "observed",
       "release_observation_unconfirmed",
