@@ -1,4 +1,4 @@
-name: flightdeck-engine
+name: runway-engine
 on:
   pull_request:
     paths:

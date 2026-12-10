@@ -199,7 +199,10 @@ export const Plans = array(Plan);
 export const Runs = array(Run);
 export const Events = array(Event);
 export const ExecutionRequest = S.Struct({
-  providerId: Id, projectId: Id, buildId: Id, attemptId: Id,
+  providerId: Id,
+  projectId: Id,
+  buildId: Id,
+  attemptId: Id,
   configurationDigest: Digest,
   source: S.Struct({
     authority: S.Literals(["source", "github", "gitlab", "artifacts", "origin"]),
@@ -208,17 +211,25 @@ export const ExecutionRequest = S.Struct({
     treeDigest: Digest,
   }),
   profile: S.Literals(["worker", "bazel", "native"]),
-  platform: Id, cpu: S.Int, memoryMiB: S.Int, diskMiB: S.Int, timeoutSeconds: S.Int,
+  platform: Id,
+  cpu: S.Int,
+  memoryMiB: S.Int,
+  diskMiB: S.Int,
+  timeoutSeconds: S.Int,
   targets: array(S.String),
 });
 export const ExecutionCatalog = S.Struct({
-  workspaceId: Id, providers: array(S.Unknown),
+  workspaceId: Id,
+  providers: array(S.Unknown),
   configuration: S.Literals(["configured", "unconfigured"]),
-  dispatchEnabled: S.Literal(false), reason: S.String,
+  dispatchEnabled: S.Literal(false),
+  reason: S.String,
 });
 export const ExecutionProposal = S.Struct({
-  workspaceId: Id, plan: S.Unknown,
-  dispatchEnabled: S.Literal(false), operationCreated: S.Literal(false),
+  workspaceId: Id,
+  plan: S.Unknown,
+  dispatchEnabled: S.Literal(false),
+  operationCreated: S.Literal(false),
 });
 export const MigrationInput = S.Struct({ configuration: S.Unknown });
 export const Status = S.Struct({

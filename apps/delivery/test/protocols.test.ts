@@ -152,39 +152,92 @@ test("HTTP policy refusal is explicit and malformed commands never reach the coo
 
 test("Runway provider catalog has identical REST and MCP routing and scoped refusal", async () => {
   const calls: RpcOperation[] = [];
-  const catalog = { workspaceId: "acme", providers: [], configuration: "unconfigured", dispatchEnabled: false, reason: "No qualified provider connected." };
+  const catalog = {
+    workspaceId: "acme",
+    providers: [],
+    configuration: "unconfigured",
+    dispatchEnabled: false,
+    reason: "No qualified provider connected.",
+  };
   const caller: DeliveryCaller = {
     async call(workspaceId, operation) {
-      assert.equal(workspaceId, "acme"); calls.push(operation);
+      assert.equal(workspaceId, "acme");
+      calls.push(operation);
       return { ok: true, value: catalog };
     },
   };
-  const rest = await serveHttpApi(new Request("https://runway.example/api/v1/workspaces/acme/execution/providers"), caller);
+  const rest = await serveHttpApi(
+    new Request("https://runway.example/api/v1/workspaces/acme/execution/providers"),
+    caller,
+  );
   assert.equal(rest.status, 200);
   assert.deepEqual(await rest.json(), catalog);
-  const mcp = await serveMcp(new Request("https://runway.example/mcp", {
-    method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": "2025-11-25" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "runway_execution_providers", arguments: { workspaceId: "acme" } } }),
-  }), caller);
+  const mcp = await serveMcp(
+    new Request("https://runway.example/mcp", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+        "mcp-protocol-version": "2025-11-25",
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: { name: "runway_execution_providers", arguments: { workspaceId: "acme" } },
+      }),
+    }),
+    caller,
+  );
   assert.deepEqual((await mcpResult(mcp)).result.structuredContent.result, catalog);
   assert.deepEqual(calls, [{ type: "executionProviders" }, { type: "executionProviders" }]);
-  const denied = await serveHttpApi(new Request("https://runway.example/api/v1/workspaces/acme/execution/providers"), {
-    async call() { return { ok: false, error: { code: "access_denied", message: "Denied.", status: 403 } }; },
-  });
+  const denied = await serveHttpApi(
+    new Request("https://runway.example/api/v1/workspaces/acme/execution/providers"),
+    {
+      async call() {
+        return { ok: false, error: { code: "access_denied", message: "Denied.", status: 403 } };
+      },
+    },
+  );
   assert.equal(denied.status, 403);
 });
 
 test("canonical Runway commands retain the same guarded operation as legacy aliases", async () => {
   const { result } = await fixture();
   const calls: RpcOperation[] = [];
-  const caller: DeliveryCaller = { async call(workspaceId, operation) {
-    assert.equal(workspaceId, "acme"); calls.push(operation); return { ok: true, value: result };
-  } };
+  const caller: DeliveryCaller = {
+    async call(workspaceId, operation) {
+      assert.equal(workspaceId, "acme");
+      calls.push(operation);
+      return { ok: true, value: result };
+    },
+  };
   for (const name of ["runway_command", "flightdeck_command"]) {
-    const response = await serveMcp(new Request("https://runway.example/mcp", {
-      method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": "2025-11-25" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: { workspaceId: "acme", runId: "run-1", command: { type: "hold", expectedVersion: 1 }, commandId: "hold-same" } } }),
-    }), caller);
+    const response = await serveMcp(
+      new Request("https://runway.example/mcp", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          accept: "application/json, text/event-stream",
+          "mcp-protocol-version": "2025-11-25",
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "tools/call",
+          params: {
+            name,
+            arguments: {
+              workspaceId: "acme",
+              runId: "run-1",
+              command: { type: "hold", expectedVersion: 1 },
+              commandId: "hold-same",
+            },
+          },
+        }),
+      }),
+      caller,
+    );
     assert.deepEqual((await mcpResult(response)).result.structuredContent.result, result);
   }
   assert.deepEqual(calls[0], calls[1]);
@@ -192,9 +245,23 @@ test("canonical Runway commands retain the same guarded operation as legacy alia
 
 test("build planning refuses client provider configuration before coordinator dispatch", async () => {
   let calls = 0;
-  const response = await serveHttpApi(new Request("https://runway.example/api/v1/workspaces/acme/execution/plan", {
-    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ providerId: "untrusted", endpoint: "https://arbitrary.invalid", token: "never-forward" }),
-  }), { async call() { calls++; throw new Error("Malformed request reached coordinator"); } });
+  const response = await serveHttpApi(
+    new Request("https://runway.example/api/v1/workspaces/acme/execution/plan", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        providerId: "untrusted",
+        endpoint: "https://arbitrary.invalid",
+        token: "never-forward",
+      }),
+    }),
+    {
+      async call() {
+        calls++;
+        throw new Error("Malformed request reached coordinator");
+      },
+    },
+  );
   assert.equal(response.status, 400);
   assert.equal(calls, 0);
 });

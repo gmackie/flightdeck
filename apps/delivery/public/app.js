@@ -257,8 +257,11 @@ function renderExecutionProviders(catalog) {
   const node = $("#execution-status");
   node.hidden = false;
   const providers = catalog.providers || [];
-  const summary = catalog.configuration === "unavailable" ? "Configuration unavailable" : `${providers.length} registered · ${catalog.dispatchEnabled ? 'Dispatch enabled' : 'Planning only'}`;
-  node.innerHTML = `<strong>Build providers</strong><span>${summary}</span>${providers.map(provider => `<div class="integration"><span>${escape(provider.id)}</span><span>${escape(provider.kind)}</span></div>`).join('')}<p>${escape(catalog.reason)}</p><a href="/prototype/execution.html">Explore Cloudflare Builds, private fleet and migration</a>`;
+  const summary =
+    catalog.configuration === "unavailable"
+      ? "Configuration unavailable"
+      : `${providers.length} registered · ${catalog.dispatchEnabled ? "Dispatch enabled" : "Planning only"}`;
+  node.innerHTML = `<strong>Build providers</strong><span>${summary}</span>${providers.map((provider) => `<div class="integration"><span>${escape(provider.id)}</span><span>${escape(provider.kind)}</span></div>`).join("")}<p>${escape(catalog.reason)}</p><a href="/prototype/execution.html">Explore Cloudflare Builds, private fleet and migration</a>`;
 }
 function renderIntegrations(status) {
   $("#integration-status").hidden = false;

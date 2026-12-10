@@ -15,42 +15,75 @@ function registrations(env: Configuration, workspaceId: string): Registration[] 
     if (!Array.isArray(value) || value.length > 32) throw new Error();
     const ids = new Set<string>();
     for (const entry of value) {
-      if (!entry || typeof entry !== "object" || typeof entry.id !== "string" || typeof entry.workspaceId !== "string") throw new Error();
+      if (
+        !entry ||
+        typeof entry !== "object" ||
+        typeof entry.id !== "string" ||
+        typeof entry.workspaceId !== "string"
+      )
+        throw new Error();
       const key = `${entry.workspaceId}:${entry.id}`;
       if (ids.has(key)) throw new Error();
       ids.add(key);
     }
-    return value.filter(entry => entry.workspaceId === workspaceId) as Registration[];
+    return value.filter((entry) => entry.workspaceId === workspaceId) as Registration[];
   } catch {
-    throw new DeliveryError("build_providers_invalid", "The trusted build provider registry is invalid.", 503);
+    throw new DeliveryError(
+      "build_providers_invalid",
+      "The trusted build provider registry is invalid.",
+      503,
+    );
   }
 }
 
 export function executionCatalog(env: Configuration, workspaceId: string) {
   try {
-    const providers = registrations(env, workspaceId).map(provider => describeBuildProvider(provider));
+    const providers = registrations(env, workspaceId).map((provider) =>
+      describeBuildProvider(provider),
+    );
     return {
       workspaceId,
       providers,
       configuration: providers.length ? "configured" : "unconfigured",
       dispatchEnabled: false,
-      reason: "Provider planning is available. Durable provider dispatch must be qualified and connected through the trusted executor before admission.",
+      reason:
+        "Provider planning is available. Durable provider dispatch must be qualified and connected through the trusted executor before admission.",
     };
   } catch (error) {
     if (error instanceof DeliveryError) throw error;
-    throw new DeliveryError("build_providers_invalid", "The trusted build provider registry is invalid.", 503);
+    throw new DeliveryError(
+      "build_providers_invalid",
+      "The trusted build provider registry is invalid.",
+      503,
+    );
   }
 }
 
-export async function executionPlan(env: Configuration, workspaceId: string, request: ExecutionRequest) {
-  const registration = registrations(env, workspaceId).find(provider => provider.id === request.providerId);
-  if (!registration) throw new DeliveryError("build_provider_unavailable", "Select a provider registered for this workspace.", 409);
+export async function executionPlan(
+  env: Configuration,
+  workspaceId: string,
+  request: ExecutionRequest,
+) {
+  const registration = registrations(env, workspaceId).find(
+    (provider) => provider.id === request.providerId,
+  );
+  if (!registration)
+    throw new DeliveryError(
+      "build_provider_unavailable",
+      "Select a provider registered for this workspace.",
+      409,
+    );
   try {
     const plan = await planBuild(registration, { ...request, workspaceId });
     return { workspaceId, plan, dispatchEnabled: false, operationCreated: false };
   } catch (error) {
-    if (error instanceof BuildProviderError) throw new DeliveryError(error.code, error.message, 409);
-    throw new DeliveryError("build_plan_invalid", "The build request could not be bound to the registered provider.", 400);
+    if (error instanceof BuildProviderError)
+      throw new DeliveryError(error.code, error.message, 409);
+    throw new DeliveryError(
+      "build_plan_invalid",
+      "The build request could not be bound to the registered provider.",
+      400,
+    );
   }
 }
 
@@ -63,6 +96,10 @@ export async function forgeGraphImportPreview(workspaceId: string, configuration
     if (error instanceof MigrationError) {
       throw new DeliveryError(error.code, error.message, 400);
     }
-    throw new DeliveryError("migration_input_invalid", "Provide a valid parsed ForgeGraph deployment configuration without credentials.", 400);
+    throw new DeliveryError(
+      "migration_input_invalid",
+      "Provide a valid parsed ForgeGraph deployment configuration without credentials.",
+      400,
+    );
   }
 }
