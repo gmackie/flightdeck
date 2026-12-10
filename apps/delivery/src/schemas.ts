@@ -216,9 +216,11 @@ export const RunnerMetrics = S.Struct({
 export const RunnerHost = S.Struct({
   id: Id,
   os: S.Literals(["macos", "linux", "windows"]),
+  osVersion: S.String,
   arch: S.Literals(["arm64", "x64"]),
   pool: Id,
   provider: S.Literals(["mac-mini", "hetzner", "cloudflare", "self-hosted"]),
+  capabilities: array(Id),
   status: S.Literals(["healthy", "pressure", "stale", "offline", "draining", "quarantined"]),
   reason: S.NullOr(S.String),
   observedAt: S.NullOr(S.Int),
