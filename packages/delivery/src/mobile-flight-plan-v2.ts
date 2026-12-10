@@ -490,12 +490,25 @@ export async function publishMobileFlightPlanV2(
       );
       keysOnly(leg.destination, ["provider", "track"]);
       const storeKey = JSON.stringify([
-        leg.platform, leg.applicationId, leg.destination.provider,
-        leg.destination.track, leg.environmentId,
+        leg.platform,
+        leg.applicationId,
+        leg.destination.provider,
+        leg.destination.track,
+        leg.environmentId,
       ]);
-      ensure(!storeTargets.has(storeKey), "duplicate_v2_store_target", "A store track can have only one writer per flight.", 400);
+      ensure(
+        !storeTargets.has(storeKey),
+        "duplicate_v2_store_target",
+        "A store track can have only one writer per flight.",
+        400,
+      );
       storeTargets.add(storeKey);
-      ensure(leg.requiredChecks.length > 0, "unguarded_v2_store", "Store mutation requires policy checks.", 400);
+      ensure(
+        leg.requiredChecks.length > 0,
+        "unguarded_v2_store",
+        "Store mutation requires policy checks.",
+        400,
+      );
     }
   }
 
@@ -507,7 +520,8 @@ export async function publishMobileFlightPlanV2(
           producer.platform === leg.platform &&
           producer.variantId === leg.variantId &&
           producer.applicationId === leg.applicationId &&
-          producer.output.format === (leg.platform === "ios" ? "ios-simulator" : "android-emulator"),
+          producer.output.format ===
+            (leg.platform === "ios" ? "ios-simulator" : "android-emulator"),
         "invalid_v2_test_artifact",
         "Maestro must test an exact native simulator/emulator build of the same variant.",
         400,
@@ -553,14 +567,26 @@ export async function publishMobileFlightPlanV2(
       requireDependency(signed, leg, byId);
       requireDependency(gate, leg, byId);
       const unsigned = outputs.get(signed.inputArtifactKey);
-      ensure(unsigned?.kind === "build", "invalid_v2_store_provenance", "Missing signed source build.", 400);
+      ensure(
+        unsigned?.kind === "build",
+        "invalid_v2_store_provenance",
+        "Missing signed source build.",
+        400,
+      );
       const tested = gate.evidenceKeys.some((key) => {
         const suite = outputs.get(key);
-        if (suite?.kind !== "maestro" || suite.platform !== leg.platform || suite.variantId !== leg.variantId || suite.applicationId !== leg.applicationId)
+        if (
+          suite?.kind !== "maestro" ||
+          suite.platform !== leg.platform ||
+          suite.variantId !== leg.variantId ||
+          suite.applicationId !== leg.applicationId
+        )
           return false;
         const testBuild = outputs.get(suite.inputArtifactKey);
-        return testBuild?.kind === "build" &&
-          testBuild.configurationDigest === unsigned.configurationDigest;
+        return (
+          testBuild?.kind === "build" &&
+          testBuild.configurationDigest === unsigned.configurationDigest
+        );
       });
       ensure(
         tested,
@@ -585,7 +611,12 @@ export function mobileFlightPlanWavesV2(plan: MobileFlightPlanV2): string[][] {
       .filter((leg) => leg.dependsOn.every((id) => completed.has(id)))
       .map((leg) => leg.id)
       .sort();
-    ensure(next.length > 0, "invalid_v2_graph", "Cannot display a cyclic or incomplete v2 graph.", 400);
+    ensure(
+      next.length > 0,
+      "invalid_v2_graph",
+      "Cannot display a cyclic or incomplete v2 graph.",
+      400,
+    );
     waves.push(next);
     for (const id of next) {
       completed.add(id);
