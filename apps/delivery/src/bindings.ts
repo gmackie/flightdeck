@@ -23,6 +23,10 @@ export type DeliveryEnv = Omit<Cloudflare.Env, "NATHAN" | "DELIVERY" | "SESSIONS
   SESSIONS: DurableObjectNamespace<DeliverySessions>;
   GATEKEEPER?: Fetcher;
   VERIFY?: Fetcher;
+  SOURCE?: Fetcher;
+  SOURCE_ORIGIN?: string;
+  SOURCE_NATHAN_TOKEN?: string;
+  SOURCE_GATEKEEPER_TOKEN?: string;
   OPEN_APPROVAL?: Fetcher;
   EXECUTOR?: Fetcher;
   EVENTS?: Fetcher;
