@@ -604,9 +604,11 @@ export function listRunnerFleet(
 ): Array<{
   id: string;
   os: RunnerOS;
+  osVersion: string;
   arch: RunnerArch;
   pool: string;
   provider: RunnerProvider;
+  capabilities: string[];
   status: RunnerHealth;
   reason: string | null;
   observedAt: number | null;
@@ -620,9 +622,11 @@ export function listRunnerFleet(
     return {
       id: runner.spec.id,
       os: runner.spec.os,
+      osVersion: runner.spec.osVersion,
       arch: runner.spec.arch,
       pool: runner.spec.pool,
       provider: runner.spec.provider,
+      capabilities: runner.spec.capabilities,
       status: health.status,
       reason: health.reason,
       observedAt: runner.observedAt,
