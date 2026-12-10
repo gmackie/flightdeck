@@ -13,13 +13,15 @@ import { releaseIntent, runAutomatedRelease } from "../src/release-automation.ts
 
 const h = (c: string) => `sha256:${c.repeat(64)}`;
 const now = 1_000_000;
-function request(target: ReleaseTarget = {
-  kind: "testflight",
-  appId: "app-1",
-  appleTeamId: "team-1",
-  bundleId: "com.example.app",
-  audience: "internal",
-}): ReleaseGateRequest {
+function request(
+  target: ReleaseTarget = {
+    kind: "testflight",
+    appId: "app-1",
+    appleTeamId: "team-1",
+    bundleId: "com.example.app",
+    audience: "internal",
+  },
+): ReleaseGateRequest {
   return {
     subject: {
       schemaVersion: 2,
@@ -71,7 +73,9 @@ async function fixture(req: ReleaseGateRequest): Promise<Fixture> {
     issuedAt: now - 5000,
     expiresAt: now + 300000,
     checks: req.requiredChecks.map((id, i) => ({
-      id, status: "pass", evidenceDigest: h(String((i + 1) % 10)),
+      id,
+      status: "pass",
+      evidenceDigest: h(String((i + 1) % 10)),
     })),
   };
   const gate: TrustedGateResult = {
@@ -123,13 +127,19 @@ async function fixture(req: ReleaseGateRequest): Promise<Fixture> {
       observe: async () => {
         log.push("observe");
         return {
-          ...claim, kind: "observed", code: "EXECUTION_OBSERVED", dispatchAllowed: false,
+          ...claim,
+          kind: "observed",
+          code: "EXECUTION_OBSERVED",
+          dispatchAllowed: false,
         };
       },
       uncertain: async () => {
         log.push("uncertain");
         return {
-          ...claim, kind: "uncertain", code: "EXECUTION_UNCERTAIN", dispatchAllowed: false,
+          ...claim,
+          kind: "uncertain",
+          code: "EXECUTION_UNCERTAIN",
+          dispatchAllowed: false,
         };
       },
     },
@@ -169,7 +179,15 @@ test("TestFlight and npm release use Verify, OpenApproval one-use claim and prov
       operationId: req.subject.operationId,
       providerReference: "provider-build-1",
     });
-    assert.deepEqual(f.log, ["verify", "ensure", "claim", "verify", "execute", "readback", "observe"]);
+    assert.deepEqual(f.log, [
+      "verify",
+      "ensure",
+      "claim",
+      "verify",
+      "execute",
+      "readback",
+      "observe",
+    ]);
   }
 });
 
@@ -225,11 +243,21 @@ test("OpenApproval denial, unavailable service or mismatched binding fail closed
 
 test("stale, wrong-subject or incomplete Verify evidence does not reach OpenApproval", async () => {
   for (const mutation of [
-    (f: Fixture) => { f.verdict.subjectDigest = h("0"); },
-    (f: Fixture) => { f.verdict.expiresAt = now - 1; },
-    (f: Fixture) => { f.verdict.status = "fail"; },
-    (f: Fixture) => { f.verdict.policyRevision = h("9"); },
-    (f: Fixture) => { f.verdict.checks = f.verdict.checks.slice(1); },
+    (f: Fixture) => {
+      f.verdict.subjectDigest = h("0");
+    },
+    (f: Fixture) => {
+      f.verdict.expiresAt = now - 1;
+    },
+    (f: Fixture) => {
+      f.verdict.status = "fail";
+    },
+    (f: Fixture) => {
+      f.verdict.policyRevision = h("9");
+    },
+    (f: Fixture) => {
+      f.verdict.checks = f.verdict.checks.slice(1);
+    },
   ]) {
     const req = request();
     const f = await fixture(req);
@@ -247,7 +275,9 @@ test("only a fresh and exact one-use claim can authorize the provider effect", a
   assert.ok(!f.log.includes("execute"));
   const mismatch = await fixture(req);
   mismatch.claim.intentDigest = h("0");
-  await assert.rejects(runAutomatedRelease(req, mismatch.ports), { code: "invalid_openapproval_result" });
+  await assert.rejects(runAutomatedRelease(req, mismatch.ports), {
+    code: "invalid_openapproval_result",
+  });
   assert.ok(!mismatch.log.includes("execute"));
 });
 
@@ -256,8 +286,12 @@ test("claimed or uncertain replay never dispatches a second operation", async ()
   for (const kind of ["claimed", "uncertain", "observed"] as const) {
     const f = await fixture(req);
     f.gate.kind = kind;
-    f.gate.code = kind === "claimed" ? "EXECUTION_CLAIMED" :
-      kind === "uncertain" ? "EXECUTION_UNCERTAIN" : "EXECUTION_OBSERVED";
+    f.gate.code =
+      kind === "claimed"
+        ? "EXECUTION_CLAIMED"
+        : kind === "uncertain"
+          ? "EXECUTION_UNCERTAIN"
+          : "EXECUTION_OBSERVED";
     f.gate.claimId = "claim-1";
     assert.equal((await runAutomatedRelease(req, f.ports)).status, "reconcile");
     assert.deepEqual(f.log, ["verify", "ensure"]);
@@ -272,8 +306,10 @@ test("provider timeout or missing visibility marks the original claim uncertain"
     throw new Error("lost response after upload");
   };
   assert.deepEqual(await runAutomatedRelease(req, timedOut.ports), {
-    status: "reconcile", operationId: req.subject.operationId,
-    approvalId: "approval-1", claimId: "claim-1",
+    status: "reconcile",
+    operationId: req.subject.operationId,
+    approvalId: "approval-1",
+    claimId: "claim-1",
   });
   assert.equal(timedOut.log.filter((x) => x === "execute").length, 1);
   assert.ok(timedOut.log.includes("uncertain"));
@@ -293,9 +329,14 @@ test("the OpenApproval intent is content-bound to destination, artifact, epoch a
   assert.notEqual((await releaseIntent(revised)).intentDigest, original.intentDigest);
   const changedTarget = structuredClone(req);
   changedTarget.subject.target = {
-    kind: "npm", packageName: "pkg", packageVersion: "1.0.0",
-    registry: "https://registry.npmjs.org", distTag: "latest",
-    workflowRef: "org/repo/workflows/npm.yml@v1", workflowDigest: h("9"), publisher: "github-actions",
+    kind: "npm",
+    packageName: "pkg",
+    packageVersion: "1.0.0",
+    registry: "https://registry.npmjs.org",
+    distTag: "latest",
+    workflowRef: "org/repo/workflows/npm.yml@v1",
+    workflowDigest: h("9"),
+    publisher: "github-actions",
   };
   assert.notEqual((await releaseIntent(changedTarget)).subjectDigest, original.subjectDigest);
 });

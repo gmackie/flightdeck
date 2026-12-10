@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import type { TrustedGateResult, TrustedVerifyEvidence } from "../src/release-automation.ts";
 import type {
   RunnerActionAuthority,
   RunnerActionGate,
   RunnerActionObservation,
 } from "../src/runner-automation.ts";
 import { runGovernedRunnerAction, runnerGateIntent } from "../src/runner-automation.ts";
-import type { TrustedGateResult, TrustedVerifyEvidence } from "../src/release-automation.ts";
 
 const hash = (c: string) => `sha256:${c.repeat(64)}`;
 const now = 2_000_000;
@@ -46,7 +46,11 @@ async function fixture(req: RunnerActionGate) {
     subjectDigest,
     policyRevision: req.verifyPolicyRevision,
     status: "pass",
-    checks: req.requiredChecks.map((id, i) => ({ id, status: "pass", evidenceDigest: hash(String(i + 1)) })),
+    checks: req.requiredChecks.map((id, i) => ({
+      id,
+      status: "pass",
+      evidenceDigest: hash(String(i + 1)),
+    })),
     issuedAt: now - 500,
     expiresAt: now + 30000,
   };
@@ -101,7 +105,12 @@ async function fixture(req: RunnerActionGate) {
       },
       uncertain: async () => {
         events.push("uncertain");
-        return { ...claimed, kind: "uncertain", code: "EXECUTION_UNCERTAIN", dispatchAllowed: false };
+        return {
+          ...claimed,
+          kind: "uncertain",
+          code: "EXECUTION_UNCERTAIN",
+          dispatchAllowed: false,
+        };
       },
     },
     executor: {
@@ -125,7 +134,15 @@ test("runner activation proceeds unattended under exact Verify and OpenApproval 
     operationId: req.subject.operationId,
     evidenceDigest: hash("f"),
   });
-  assert.deepEqual(f.events, ["verify", "ensure", "claim", "verify", "execute", "readback", "observe"]);
+  assert.deepEqual(f.events, [
+    "verify",
+    "ensure",
+    "claim",
+    "verify",
+    "execute",
+    "readback",
+    "observe",
+  ]);
 });
 
 test("auto policy pending or manual review does not execute", async () => {
@@ -150,9 +167,15 @@ test("runner action is bound to exact generation, snapshot, resource budget and 
 
 test("stale or mismatched Verify evidence prevents approval", async () => {
   for (const mutate of [
-    (f: Awaited<ReturnType<typeof fixture>>) => { f.verdict.expiresAt = now - 1; },
-    (f: Awaited<ReturnType<typeof fixture>>) => { f.verdict.subjectDigest = hash("0"); },
-    (f: Awaited<ReturnType<typeof fixture>>) => { f.verdict.checks = f.verdict.checks.slice(1); },
+    (f: Awaited<ReturnType<typeof fixture>>) => {
+      f.verdict.expiresAt = now - 1;
+    },
+    (f: Awaited<ReturnType<typeof fixture>>) => {
+      f.verdict.subjectDigest = hash("0");
+    },
+    (f: Awaited<ReturnType<typeof fixture>>) => {
+      f.verdict.checks = f.verdict.checks.slice(1);
+    },
   ]) {
     const req = input();
     const f = await fixture(req);
@@ -167,10 +190,17 @@ test("policy denial, unavailable and claimed replay never cause repeated runner 
   for (const kind of ["denied", "unavailable", "claimed"] as const) {
     const f = await fixture(req);
     f.ready.kind = kind;
-    f.ready.code = kind === "denied" ? "APPROVAL_DENIED" :
-      kind === "unavailable" ? "GATE_UNAVAILABLE" : "EXECUTION_CLAIMED";
+    f.ready.code =
+      kind === "denied"
+        ? "APPROVAL_DENIED"
+        : kind === "unavailable"
+          ? "GATE_UNAVAILABLE"
+          : "EXECUTION_CLAIMED";
     if (kind === "claimed") f.ready.claimId = "claim-1";
-    assert.equal((await runGovernedRunnerAction(req, f.ports)).status, kind === "claimed" ? "reconcile" : "blocked");
+    assert.equal(
+      (await runGovernedRunnerAction(req, f.ports)).status,
+      kind === "claimed" ? "reconcile" : "blocked",
+    );
     assert.ok(!f.events.includes("execute"));
   }
 });
@@ -183,7 +213,9 @@ test("partial effects or mismatched host readback retain consumed claim", async 
   assert.ok(f.events.includes("uncertain"));
   assert.ok(!f.events.includes("observe"));
   const timeout = await fixture(req);
-  timeout.ports.executor.executeOnce = async () => { throw new Error("native host timeout"); };
+  timeout.ports.executor.executeOnce = async () => {
+    throw new Error("native host timeout");
+  };
   assert.equal((await runGovernedRunnerAction(req, timeout.ports)).status, "reconcile");
   assert.equal(timeout.events.includes("uncertain"), true);
 });

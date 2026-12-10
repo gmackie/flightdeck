@@ -168,7 +168,11 @@ export type ReleaseAutomationPorts = {
   /** Must be a real authenticated OpenApproval authority, never a local fake allow. */
   approval: {
     ensure(intent: OpenApprovalIntent): Promise<TrustedGateResult>;
-    claim(intent: OpenApprovalIntent, approvalId: string, revision: number): Promise<TrustedGateResult>;
+    claim(
+      intent: OpenApprovalIntent,
+      approvalId: string,
+      revision: number,
+    ): Promise<TrustedGateResult>;
     observe(
       intent: OpenApprovalIntent,
       approvalId: string,
@@ -224,7 +228,12 @@ function ensureSubject(subject: ReleaseSubject): void {
   ensure(
     subject?.schemaVersion === 2 &&
       [subject.workspaceId, subject.runId, subject.legId, subject.operationId].every(textId) &&
-      [subject.planRevision, subject.sourceTreeDigest, subject.configurationDigest, subject.artifactDigest].every(validDigest) &&
+      [
+        subject.planRevision,
+        subject.sourceTreeDigest,
+        subject.configurationDigest,
+        subject.artifactDigest,
+      ].every(validDigest) &&
       Number.isSafeInteger(subject.environmentEpoch) &&
       subject.environmentEpoch >= 0,
     "invalid_release_subject",
@@ -233,8 +242,7 @@ function ensureSubject(subject: ReleaseSubject): void {
   );
   const target = subject.target;
   ensure(
-    target &&
-      ["testflight", "app-store", "google-play", "npm"].includes(target.kind),
+    target && ["testflight", "app-store", "google-play", "npm"].includes(target.kind),
     "invalid_release_target",
     "A supported, named release target is required.",
     400,
@@ -247,7 +255,12 @@ function ensureSubject(subject: ReleaseSubject): void {
       400,
     );
     if (target.kind === "testflight")
-      ensure(["internal", "external"].includes(target.audience), "invalid_release_target", "Invalid TestFlight audience.", 400);
+      ensure(
+        ["internal", "external"].includes(target.audience),
+        "invalid_release_target",
+        "Invalid TestFlight audience.",
+        400,
+      );
     else
       ensure(
         textId(target.version) && ["submit-review", "release"].includes(target.action),
@@ -271,9 +284,13 @@ function ensureSubject(subject: ReleaseSubject): void {
         validDigest(target.workflowDigest) &&
         typeof target.packageName === "string" &&
         target.packageName.length <= 214 &&
-        /^(@[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*|[a-z0-9][a-z0-9._-]*)$/.test(target.packageName) &&
+        /^(@[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*|[a-z0-9][a-z0-9._-]*)$/.test(
+          target.packageName,
+        ) &&
         typeof target.packageVersion === "string" &&
-        /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(target.packageVersion) &&
+        /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(
+          target.packageVersion,
+        ) &&
         /^[a-z][a-z0-9._-]{0,63}$/.test(target.distTag) &&
         ["github-actions", "gitlab-ci"].includes(target.publisher),
       "invalid_release_target",
@@ -286,7 +303,9 @@ function ensureSubject(subject: ReleaseSubject): void {
 function ensureRequest(request: ReleaseGateRequest): void {
   ensureSubject(request.subject);
   ensure(
-    [request.verdictId, request.approvalGateId, request.requesterId, request.beneficiaryId].every(textId) &&
+    [request.verdictId, request.approvalGateId, request.requesterId, request.beneficiaryId].every(
+      textId,
+    ) &&
       validDigest(request.verifyPolicyRevision) &&
       textId(request.approvalPolicyRevision) &&
       Number.isSafeInteger(request.maxProofAgeMs) &&
@@ -449,7 +468,9 @@ function checkObservation(
     subject.target.kind === "testflight"
       ? "testers-available"
       : subject.target.kind === "app-store"
-        ? subject.target.action === "submit-review" ? "review-submitted" : "app-store-available"
+        ? subject.target.action === "submit-review"
+          ? "review-submitted"
+          : "app-store-available"
         : subject.target.kind === "npm"
           ? "npm-published"
           : "google-play-available";
@@ -487,8 +508,14 @@ export async function runAutomatedRelease(
   checkGate(ready, request, intentDigest, "ensure");
   if (ready.kind === "pending")
     return { status: "pending", approvalId: ready.approvalId, approvalUrl: ready.approvalUrl };
-  if (ready.kind === "denied" || ready.kind === "expired" || ready.kind === "cancelled" ||
-      ready.kind === "unavailable" || ready.kind === "conflict" || ready.kind === "activation_required")
+  if (
+    ready.kind === "denied" ||
+    ready.kind === "expired" ||
+    ready.kind === "cancelled" ||
+    ready.kind === "unavailable" ||
+    ready.kind === "conflict" ||
+    ready.kind === "activation_required"
+  )
     return { status: "blocked", reason: ready.code };
   if (ready.kind === "claimed" || ready.kind === "uncertain" || ready.kind === "observed")
     return {

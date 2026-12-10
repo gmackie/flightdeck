@@ -1,8 +1,8 @@
 import { requireCondition as ensure } from "./errors.ts";
 import { digest } from "./hash.ts";
 import { validDigest, validId } from "./plan.ts";
-import type { RunnerBudget } from "./runner-fleet.ts";
 import type { TrustedGateResult, TrustedVerifyEvidence } from "./release-automation.ts";
+import type { RunnerBudget } from "./runner-fleet.ts";
 
 /**
  * Verify + OpenApproval automation for privileged runner mutations.
@@ -93,18 +93,30 @@ export type RunnerActionObservation = {
 export interface RunnerActionAuthority {
   now(): number;
   verify: {
-    getTrustedVerdict(id: string, workspaceId: string, subjectDigest: string): Promise<TrustedVerifyEvidence>;
+    getTrustedVerdict(
+      id: string,
+      workspaceId: string,
+      subjectDigest: string,
+    ): Promise<TrustedVerifyEvidence>;
   };
   approval: {
     ensure(intent: RunnerGateIntent): Promise<TrustedGateResult>;
-    claim(intent: RunnerGateIntent, approvalId: string, revision: number): Promise<TrustedGateResult>;
+    claim(
+      intent: RunnerGateIntent,
+      approvalId: string,
+      revision: number,
+    ): Promise<TrustedGateResult>;
     observe(
       intent: RunnerGateIntent,
       approvalId: string,
       claimId: string,
       evidence: RunnerActionObservation,
     ): Promise<TrustedGateResult>;
-    uncertain(intent: RunnerGateIntent, approvalId: string, claimId: string): Promise<TrustedGateResult>;
+    uncertain(
+      intent: RunnerGateIntent,
+      approvalId: string,
+      claimId: string,
+    ): Promise<TrustedGateResult>;
   };
   executor: {
     executeOnce(
@@ -132,20 +144,51 @@ function validateInput(req: RunnerActionGate): void {
     s &&
       s.schemaVersion === 1 &&
       [s.workspaceId, s.operationId, s.runnerId].every(validId) &&
-      ["enroll", "activate", "reserve", "drain", "reboot", "patch", "resize", "cleanup", "retire"].includes(s.action) &&
-      Number.isSafeInteger(s.generation) && s.generation > 0 &&
-      Number.isSafeInteger(s.fleetRevision) && s.fleetRevision >= 0 &&
-      [s.runnerIdentityDigest, s.capabilityDigest, s.evidenceSnapshotDigest, s.targetRevision].every(validDigest) &&
+      [
+        "enroll",
+        "activate",
+        "reserve",
+        "drain",
+        "reboot",
+        "patch",
+        "resize",
+        "cleanup",
+        "retire",
+      ].includes(s.action) &&
+      Number.isSafeInteger(s.generation) &&
+      s.generation > 0 &&
+      Number.isSafeInteger(s.fleetRevision) &&
+      s.fleetRevision >= 0 &&
+      [
+        s.runnerIdentityDigest,
+        s.capabilityDigest,
+        s.evidenceSnapshotDigest,
+        s.targetRevision,
+      ].every(validDigest) &&
       s.resourceBudget &&
-      Number.isSafeInteger(s.resourceBudget.cpuMillicores) && s.resourceBudget.cpuMillicores >= 0 && s.resourceBudget.cpuMillicores <= 10_000_000 &&
-      Number.isSafeInteger(s.resourceBudget.memoryMiB) && s.resourceBudget.memoryMiB >= 0 && s.resourceBudget.memoryMiB <= 1_000_000_000 &&
-      Number.isSafeInteger(s.resourceBudget.scratchMiB) && s.resourceBudget.scratchMiB >= 0 && s.resourceBudget.scratchMiB <= 1_000_000_000 &&
-      [req.verdictId, req.approvalGateId, req.requesterId, req.beneficiaryId, req.approvalPolicyRevision].every(validId) &&
+      Number.isSafeInteger(s.resourceBudget.cpuMillicores) &&
+      s.resourceBudget.cpuMillicores >= 0 &&
+      s.resourceBudget.cpuMillicores <= 10_000_000 &&
+      Number.isSafeInteger(s.resourceBudget.memoryMiB) &&
+      s.resourceBudget.memoryMiB >= 0 &&
+      s.resourceBudget.memoryMiB <= 1_000_000_000 &&
+      Number.isSafeInteger(s.resourceBudget.scratchMiB) &&
+      s.resourceBudget.scratchMiB >= 0 &&
+      s.resourceBudget.scratchMiB <= 1_000_000_000 &&
+      [
+        req.verdictId,
+        req.approvalGateId,
+        req.requesterId,
+        req.beneficiaryId,
+        req.approvalPolicyRevision,
+      ].every(validId) &&
       validDigest(req.verifyPolicyRevision) &&
       Number.isSafeInteger(req.maxProofAgeMs) &&
-      req.maxProofAgeMs >= 1000 && req.maxProofAgeMs <= 86_400_000 &&
+      req.maxProofAgeMs >= 1000 &&
+      req.maxProofAgeMs <= 86_400_000 &&
       Array.isArray(req.requiredChecks) &&
-      req.requiredChecks.length > 0 && req.requiredChecks.length <= 32 &&
+      req.requiredChecks.length > 0 &&
+      req.requiredChecks.length <= 32 &&
       req.requiredChecks.every(validId) &&
       new Set(req.requiredChecks).size === req.requiredChecks.length,
     "invalid_runner_gate",
@@ -195,7 +238,12 @@ export async function runnerGateIntent(req: RunnerActionGate): Promise<{
   return { subjectDigest, intent, intentDigest: await digest(intent) };
 }
 
-function checkVerify(req: RunnerActionGate, verdict: TrustedVerifyEvidence, digestValue: string, now: number): void {
+function checkVerify(
+  req: RunnerActionGate,
+  verdict: TrustedVerifyEvidence,
+  digestValue: string,
+  now: number,
+): void {
   ensure(
     verdict &&
       verdict.authority === "verify" &&
@@ -261,7 +309,12 @@ function checkApproval(req: RunnerActionGate, gate: TrustedGateResult, intentDig
     502,
   );
   if (gate.kind === "claimed")
-    ensure(validId(gate.claimId), "runner_claim_id_missing", "Claimed operations must identify their original claim.", 502);
+    ensure(
+      validId(gate.claimId),
+      "runner_claim_id_missing",
+      "Claimed operations must identify their original claim.",
+      502,
+    );
   if (gate.dispatchAllowed)
     ensure(
       gate.kind === "claimed" && validId(gate.claimId),
@@ -291,18 +344,38 @@ export async function runGovernedRunnerAction(
     502,
   );
   if (decision.kind === "pending")
-    return { status: "pending", approvalId: decision.approvalId, approvalUrl: decision.approvalUrl };
-  if (["denied", "unavailable", "cancelled", "expired", "conflict", "activation_required"].includes(decision.kind))
+    return {
+      status: "pending",
+      approvalId: decision.approvalId,
+      approvalUrl: decision.approvalUrl,
+    };
+  if (
+    ["denied", "unavailable", "cancelled", "expired", "conflict", "activation_required"].includes(
+      decision.kind,
+    )
+  )
     return { status: "blocked", reason: decision.code };
   if (["claimed", "uncertain", "observed"].includes(decision.kind))
-    return { status: "reconcile", operationId: req.subject.operationId, claimId: decision.claimId ?? null };
+    return {
+      status: "reconcile",
+      operationId: req.subject.operationId,
+      claimId: decision.claimId ?? null,
+    };
   ensure(decision.kind === "ready", "runner_policy_unavailable", "Runner gate is not ready.", 503);
   const claim = await ports.approval.claim(intent, decision.approvalId, decision.revision);
   checkApproval(req, claim, intentDigest);
   if (claim.kind !== "claimed" || !claim.dispatchAllowed)
-    return { status: "reconcile", operationId: req.subject.operationId, claimId: claim.claimId ?? null };
+    return {
+      status: "reconcile",
+      operationId: req.subject.operationId,
+      claimId: claim.claimId ?? null,
+    };
   try {
-    const fresh = await ports.verify.getTrustedVerdict(req.verdictId, req.subject.workspaceId, subjectDigest);
+    const fresh = await ports.verify.getTrustedVerdict(
+      req.verdictId,
+      req.subject.workspaceId,
+      subjectDigest,
+    );
     checkVerify(req, fresh, subjectDigest, ports.now());
     const submitted = await ports.executor.executeOnce(req.subject, subjectDigest, claim);
     ensure(

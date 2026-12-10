@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type {
-  FlightLegBaseV2,
-  MobileFlightPlanInputV2,
+import type { FlightLegBaseV2, MobileFlightPlanInputV2 } from "../src/mobile-flight-plan-v2.ts";
+import {
+  mobileFlightPlanWavesV2,
+  publishMobileFlightPlanV2,
 } from "../src/mobile-flight-plan-v2.ts";
-import { mobileFlightPlanWavesV2, publishMobileFlightPlanV2 } from "../src/mobile-flight-plan-v2.ts";
 
 const hash = (c: string) => `sha256:${c.repeat(64)}`;
 const cpu = {
@@ -102,7 +102,10 @@ test("npm pack → tested tarball → Verify → trusted OIDC publish is a nativ
   const published = await publishMobileFlightPlanV2(input);
   assert.equal(published.schemaVersion, 2);
   assert.deepEqual(mobileFlightPlanWavesV2(published), [
-    ["pack"], ["smoke"], ["verify"], ["publish"],
+    ["pack"],
+    ["smoke"],
+    ["verify"],
+    ["publish"],
   ]);
   assert.match(published.revision, /^sha256:[a-f0-9]{64}$/);
   assert.equal((await publishMobileFlightPlanV2(input)).revision, published.revision);
@@ -111,7 +114,9 @@ test("npm pack → tested tarball → Verify → trusted OIDC publish is a nativ
 test("package identity and exact tarball source must match across pack/smoke/publish", async () => {
   const mismatch = npmPlan();
   edit(mismatch, "smoke", "npm-test").packageVersion = "1.2.4";
-  await assert.rejects(publishMobileFlightPlanV2(mismatch), { code: "invalid_v2_npm_test_artifact" });
+  await assert.rejects(publishMobileFlightPlanV2(mismatch), {
+    code: "invalid_v2_npm_test_artifact",
+  });
   const wrong = npmPlan();
   edit(wrong, "publish", "npm-publish").packageName = "@gmacko/other";
   await assert.rejects(publishMobileFlightPlanV2(wrong), { code: "invalid_v2_npm_provenance" });
@@ -126,7 +131,9 @@ test("release requires exact downstream Verify evidence", async () => {
   await assert.rejects(publishMobileFlightPlanV2(withoutVerify), { code: "missing_v2_dependency" });
   const wrongEvidence = npmPlan();
   edit(wrongEvidence, "verify", "verify").evidenceKeys = ["package-tgz"];
-  await assert.rejects(publishMobileFlightPlanV2(wrongEvidence), { code: "invalid_v2_verify_evidence" });
+  await assert.rejects(publishMobileFlightPlanV2(wrongEvidence), {
+    code: "invalid_v2_verify_evidence",
+  });
   const withoutSmoke = npmPlan();
   edit(withoutSmoke, "verify", "verify").evidenceKeys = [];
   await assert.rejects(publishMobileFlightPlanV2(withoutSmoke), { code: "invalid_v2_evidence" });
@@ -138,9 +145,12 @@ test("npm publish refuses non-hosted OIDC and provenance impossible for private 
   await assert.rejects(publishMobileFlightPlanV2(selfHosted), { code: "invalid_v2_npm_publisher" });
   const privateSource = npmPlan();
   edit(privateSource, "publish", "npm-publish").sourceVisibility = "private";
-  await assert.rejects(publishMobileFlightPlanV2(privateSource), { code: "invalid_v2_npm_provenance" });
+  await assert.rejects(publishMobileFlightPlanV2(privateSource), {
+    code: "invalid_v2_npm_provenance",
+  });
   const wrongRegistry = npmPlan();
-  edit(wrongRegistry, "publish", "npm-publish").registry = "https://bad.example.org" as "https://registry.npmjs.org";
+  edit(wrongRegistry, "publish", "npm-publish").registry =
+    "https://bad.example.org" as "https://registry.npmjs.org";
   await assert.rejects(publishMobileFlightPlanV2(wrongRegistry), { code: "invalid_v2_npm_target" });
 });
 
@@ -157,7 +167,9 @@ test("one flight cannot double-publish the same immutable package version", asyn
 test("npm build/test requires resource budgets and forbids embedding registry credentials", async () => {
   const invalidCompute = npmPlan();
   edit(invalidCompute, "pack", "npm-pack").compute.resources.scratchMiB = 0;
-  await assert.rejects(publishMobileFlightPlanV2(invalidCompute), { code: "invalid_runner_requirements" });
+  await assert.rejects(publishMobileFlightPlanV2(invalidCompute), {
+    code: "invalid_runner_requirements",
+  });
   const hidden = npmPlan();
   Object.assign(edit(hidden, "publish", "npm-publish"), { npmToken: "plaintext-no" });
   await assert.rejects(publishMobileFlightPlanV2(hidden), { code: "unknown_v2_field" });

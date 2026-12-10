@@ -244,7 +244,9 @@ function ensureNpmIdentity(name: string, version: string): void {
       /^(@[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*|[a-z0-9][a-z0-9._-]*)$/.test(name) &&
       typeof version === "string" &&
       version.length <= 128 &&
-      /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(version),
+      /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(
+        version,
+      ),
     "invalid_v2_npm_identity",
     "npm package name and semver must be explicit and pinned.",
     400,
@@ -381,11 +383,41 @@ function acceptedFields(leg: FlightLegV2): string[] {
     case "verify":
       return [...base, "evidenceKeys", "verdictKey"];
     case "npm-pack":
-      return [...base, "compute", "packageName", "packageVersion", "configurationDigest", "packageManifestDigest", "lockfileDigest", "recipeDigest", "output"];
+      return [
+        ...base,
+        "compute",
+        "packageName",
+        "packageVersion",
+        "configurationDigest",
+        "packageManifestDigest",
+        "lockfileDigest",
+        "recipeDigest",
+        "output",
+      ];
     case "npm-test":
-      return [...base, "compute", "packageName", "packageVersion", "inputArtifactKey", "suiteDigest", "evidenceKey"];
+      return [
+        ...base,
+        "compute",
+        "packageName",
+        "packageVersion",
+        "inputArtifactKey",
+        "suiteDigest",
+        "evidenceKey",
+      ];
     case "npm-publish":
-      return [...base, "packageName", "packageVersion", "artifactKey", "verifiedBy", "environmentId", "registry", "distTag", "trustedPublisher", "provenance", "sourceVisibility"];
+      return [
+        ...base,
+        "packageName",
+        "packageVersion",
+        "artifactKey",
+        "verifiedBy",
+        "environmentId",
+        "registry",
+        "distTag",
+        "trustedPublisher",
+        "provenance",
+        "sourceVisibility",
+      ];
     case "store":
       return [
         ...base,
@@ -444,7 +476,16 @@ export async function publishMobileFlightPlanV2(
   for (const leg of input.legs) {
     ensure(leg && typeof leg === "object", "invalid_v2_leg", "Invalid leg.", 400);
     ensure(
-      ["build", "maestro", "sign", "verify", "store", "npm-pack", "npm-test", "npm-publish"].includes(leg.kind),
+      [
+        "build",
+        "maestro",
+        "sign",
+        "verify",
+        "store",
+        "npm-pack",
+        "npm-test",
+        "npm-publish",
+      ].includes(leg.kind),
       "invalid_v2_leg",
       "Unsupported v2 mobile leg kind.",
       400,
@@ -575,11 +616,16 @@ export async function publishMobileFlightPlanV2(
       );
       keysOnly(leg.output, ["key", "format"]);
       requireOutputKey(leg.output.key, outputs, leg);
-
     } else if (leg.kind === "npm-pack") {
       validateRunnerRequirements(leg.compute);
       keysOnly(leg.compute, [
-        "os", "arch", "pool", "capabilities", "resources", "hostId", "isolation",
+        "os",
+        "arch",
+        "pool",
+        "capabilities",
+        "resources",
+        "hostId",
+        "isolation",
       ]);
       keysOnly(leg.compute.resources, ["cpuMillicores", "memoryMiB", "scratchMiB"]);
       ensure(
@@ -606,7 +652,13 @@ export async function publishMobileFlightPlanV2(
     } else if (leg.kind === "npm-test") {
       validateRunnerRequirements(leg.compute);
       keysOnly(leg.compute, [
-        "os", "arch", "pool", "capabilities", "resources", "hostId", "isolation",
+        "os",
+        "arch",
+        "pool",
+        "capabilities",
+        "resources",
+        "hostId",
+        "isolation",
       ]);
       keysOnly(leg.compute.resources, ["cpuMillicores", "memoryMiB", "scratchMiB"]);
       ensure(
@@ -762,7 +814,7 @@ export async function publishMobileFlightPlanV2(
       for (const key of leg.evidenceKeys) {
         const producer = outputs.get(key);
         ensure(
-          (producer?.kind === "maestro" || producer?.kind === "npm-test"),
+          producer?.kind === "maestro" || producer?.kind === "npm-test",
           "invalid_v2_verify_evidence",
           "Verify must consume trusted test evidence, not a build result or arbitrary key.",
           400,
@@ -796,10 +848,12 @@ export async function publishMobileFlightPlanV2(
       requireDependency(gate, leg, byId);
       const tested = gate.evidenceKeys.some((key) => {
         const evidence = outputs.get(key);
-        return evidence?.kind === "npm-test" &&
+        return (
+          evidence?.kind === "npm-test" &&
           evidence.packageName === leg.packageName &&
           evidence.packageVersion === leg.packageVersion &&
-          evidence.inputArtifactKey === leg.artifactKey;
+          evidence.inputArtifactKey === leg.artifactKey
+        );
       });
       ensure(
         tested,
