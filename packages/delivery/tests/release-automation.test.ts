@@ -157,6 +157,7 @@ test("TestFlight and npm release use Verify, OpenApproval one-use claim and prov
       registry: "https://registry.npmjs.org",
       distTag: "latest",
       workflowRef: "gmackie/mono/.github/workflows/publish.yml@v1",
+      workflowDigest: h("9"),
       publisher: "github-actions",
     } as const,
   ]) {
@@ -294,7 +295,7 @@ test("the OpenApproval intent is content-bound to destination, artifact, epoch a
   changedTarget.subject.target = {
     kind: "npm", packageName: "pkg", packageVersion: "1.0.0",
     registry: "https://registry.npmjs.org", distTag: "latest",
-    workflowRef: "org/repo/workflows/npm.yml@v1", publisher: "github-actions",
+    workflowRef: "org/repo/workflows/npm.yml@v1", workflowDigest: h("9"), publisher: "github-actions",
   };
   assert.notEqual((await releaseIntent(changedTarget)).subjectDigest, original.subjectDigest);
 });
