@@ -1,6 +1,6 @@
 import { requireCondition as ensure } from "./errors.ts";
 import { digest } from "./hash.ts";
-import { validDigest, validId, validateReference } from "./plan.ts";
+import { validateReference, validDigest, validId } from "./plan.ts";
 import type { ObjectRef } from "./types.ts";
 
 /**
@@ -190,7 +190,12 @@ function artifactForPlatform(format: MobileArtifactFormatV2, forPlatform: Mobile
 }
 function requireOutputKey(key: unknown, outputs: Map<string, FlightLegV2>, leg: FlightLegV2) {
   ensureText(key, "Invalid artifact or evidence key.");
-  ensure(!outputs.has(key), "duplicate_v2_output", "Every artifact/evidence key needs one producer.", 400);
+  ensure(
+    !outputs.has(key),
+    "duplicate_v2_output",
+    "Every artifact/evidence key needs one producer.",
+    400,
+  );
   outputs.set(key, leg);
 }
 function requireDependency(
@@ -213,20 +218,63 @@ function requireDependency(
   );
 }
 const base = [
-  "id", "name", "kind", "dependsOn", "adapter", "requiredChecks", "clearance", "maxAttempts",
+  "id",
+  "name",
+  "kind",
+  "dependsOn",
+  "adapter",
+  "requiredChecks",
+  "clearance",
+  "maxAttempts",
 ];
 function acceptedFields(leg: FlightLegV2): string[] {
   switch (leg.kind) {
     case "build":
-      return [...base, "platform", "variantId", "applicationId", "configurationDigest", "recipeDigest", "toolchainDigest", "output"];
+      return [
+        ...base,
+        "platform",
+        "variantId",
+        "applicationId",
+        "configurationDigest",
+        "recipeDigest",
+        "toolchainDigest",
+        "output",
+      ];
     case "maestro":
-      return [...base, "platform", "variantId", "inputArtifactKey", "evidenceKey", "applicationId", "suite", "devices", "shards"];
+      return [
+        ...base,
+        "platform",
+        "variantId",
+        "inputArtifactKey",
+        "evidenceKey",
+        "applicationId",
+        "suite",
+        "devices",
+        "shards",
+      ];
     case "sign":
-      return [...base, "platform", "variantId", "applicationId", "inputArtifactKey", "signingIdentityRef", "output"];
+      return [
+        ...base,
+        "platform",
+        "variantId",
+        "applicationId",
+        "inputArtifactKey",
+        "signingIdentityRef",
+        "output",
+      ];
     case "verify":
       return [...base, "evidenceKeys", "verdictKey"];
     case "store":
-      return [...base, "platform", "variantId", "applicationId", "artifactKey", "verifiedBy", "environmentId", "destination"];
+      return [
+        ...base,
+        "platform",
+        "variantId",
+        "applicationId",
+        "artifactKey",
+        "verifiedBy",
+        "environmentId",
+        "destination",
+      ];
   }
 }
 
@@ -299,7 +347,12 @@ export async function publishMobileFlightPlanV2(
 
   for (const leg of input.legs) {
     if (leg.kind === "build") {
-      ensure(platform(leg.platform), "invalid_v2_platform", "Build platform must be iOS or Android.", 400);
+      ensure(
+        platform(leg.platform),
+        "invalid_v2_platform",
+        "Build platform must be iOS or Android.",
+        400,
+      );
       ensureText(leg.variantId, "Invalid Create variant ID.");
       ensureText(leg.applicationId, "Native build needs an exact platform application ID.");
       ensureDigest(leg.configurationDigest, "Build configuration must be pinned.");
@@ -307,7 +360,9 @@ export async function publishMobileFlightPlanV2(
       ensureDigest(leg.toolchainDigest, "Build toolchain must be pinned.");
       ensure(
         leg.output &&
-          ["ios-simulator", "ios-archive", "android-emulator", "android-bundle"].includes(leg.output.format) &&
+          ["ios-simulator", "ios-archive", "android-emulator", "android-bundle"].includes(
+            leg.output.format,
+          ) &&
           artifactForPlatform(leg.output.format, leg.platform),
         "invalid_v2_build_output",
         "Build output must match a native platform and unsigned/simulator recipe.",
@@ -316,7 +371,12 @@ export async function publishMobileFlightPlanV2(
       keysOnly(leg.output, ["key", "format"]);
       requireOutputKey(leg.output.key, outputs, leg);
     } else if (leg.kind === "maestro") {
-      ensure(platform(leg.platform), "invalid_v2_platform", "Maestro platform must be iOS or Android.", 400);
+      ensure(
+        platform(leg.platform),
+        "invalid_v2_platform",
+        "Maestro platform must be iOS or Android.",
+        400,
+      );
       ensureText(leg.variantId, "Invalid Create variant ID.");
       ensureText(leg.applicationId, "Maestro needs an exact native application ID.");
       ensureText(leg.inputArtifactKey, "Maestro needs a pinned simulator/emulator artifact key.");
@@ -363,21 +423,26 @@ export async function publishMobileFlightPlanV2(
       }
       requireOutputKey(leg.evidenceKey, outputs, leg);
     } else if (leg.kind === "sign") {
-      ensure(platform(leg.platform), "invalid_v2_platform", "Sign platform must be iOS or Android.", 400);
+      ensure(
+        platform(leg.platform),
+        "invalid_v2_platform",
+        "Sign platform must be iOS or Android.",
+        400,
+      );
       ensureText(leg.variantId, "Invalid Create variant ID.");
       ensureText(leg.applicationId, "Signing needs an exact platform application ID.");
       ensureText(leg.inputArtifactKey, "Sign must consume a pinned unsigned artifact key.");
       validateReference(leg.signingIdentityRef, input.workspaceId);
       keysOnly(leg.signingIdentityRef, ["workspaceId", "authority", "kind", "id", "revision"]);
       ensure(
-        leg.signingIdentityRef.authority === "runway" && leg.signingIdentityRef.kind === "signing-identity",
+        leg.signingIdentityRef.authority === "runway" &&
+          leg.signingIdentityRef.kind === "signing-identity",
         "invalid_v2_signing_ref",
         "Signing may only use a reviewed Runway signing-identity reference.",
         400,
       );
       ensure(
-        leg.output &&
-          leg.output.format === (leg.platform === "ios" ? "ios-ipa" : "android-aab"),
+        leg.output && leg.output.format === (leg.platform === "ios" ? "ios-ipa" : "android-aab"),
         "invalid_v2_signed_output",
         "A signing leg must produce a platform-correct distribution artifact.",
         400,
@@ -403,7 +468,12 @@ export async function publishMobileFlightPlanV2(
         400,
       );
     } else if (leg.kind === "store") {
-      ensure(platform(leg.platform), "invalid_v2_platform", "Store platform must be iOS or Android.", 400);
+      ensure(
+        platform(leg.platform),
+        "invalid_v2_platform",
+        "Store platform must be iOS or Android.",
+        400,
+      );
       ensureText(leg.variantId, "Invalid Create variant ID.");
       ensureText(leg.applicationId, "Store needs an exact platform application ID.");
       ensureText(leg.artifactKey, "Store must consume a signed artifact.");
@@ -411,7 +481,8 @@ export async function publishMobileFlightPlanV2(
       ensureText(leg.environmentId, "Store target needs a fenced environment.");
       ensure(
         leg.destination &&
-          leg.destination.provider === (leg.platform === "ios" ? "app-store-connect" : "google-play") &&
+          leg.destination.provider ===
+            (leg.platform === "ios" ? "app-store-connect" : "google-play") &&
           ["internal", "beta", "production"].includes(leg.destination.track),
         "invalid_v2_store_target",
         "Store target must agree with the platform and track.",
