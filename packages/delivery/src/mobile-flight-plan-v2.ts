@@ -129,6 +129,7 @@ export type FlightNpmPublishLegV2 = FlightLegBaseV2 & {
   trustedPublisher: {
     provider: "github-actions" | "gitlab-ci";
     workflowRef: string;
+    workflowDigest: string;
     runner: "hosted";
   };
   provenance: "required" | "optional";
@@ -637,12 +638,13 @@ export async function publishMobileFlightPlanV2(
         leg.trustedPublisher &&
           ["github-actions", "gitlab-ci"].includes(leg.trustedPublisher.provider) &&
           leg.trustedPublisher.runner === "hosted" &&
-          validId(leg.trustedPublisher.workflowRef),
+          validId(leg.trustedPublisher.workflowRef) &&
+          validDigest(leg.trustedPublisher.workflowDigest),
         "invalid_v2_npm_publisher",
         "npm publishing requires an explicitly pinned hosted OIDC workflow.",
         400,
       );
-      keysOnly(leg.trustedPublisher, ["provider", "workflowRef", "runner"]);
+      keysOnly(leg.trustedPublisher, ["provider", "workflowRef", "workflowDigest", "runner"]);
       ensure(
         ["public", "private"].includes(leg.sourceVisibility) &&
           ["required", "optional"].includes(leg.provenance) &&
