@@ -1,0 +1,502 @@
+import { requireCondition as ensure } from "./errors.ts";
+import { digest } from "./hash.ts";
+import { validDigest, validId, validateReference } from "./plan.ts";
+import type { ObjectRef } from "./types.ts";
+
+/**
+ * Proposed v2 Flight Plan contract. This is a pure planner/validator only:
+ * the v1 REST/MCP API, clearance, persistence and executor do NOT accept v2.
+ * Keep it inert until a distinct v2 execution authority is qualified.
+ */
+export type MobilePlatformV2 = "ios" | "android";
+export type MobileArtifactFormatV2 =
+  | "ios-simulator"
+  | "ios-archive"
+  | "ios-ipa"
+  | "android-emulator"
+  | "android-bundle"
+  | "android-aab";
+
+export type FlightLegBaseV2 = {
+  id: string;
+  name: string;
+  dependsOn: string[];
+  adapter: { id: string; revision: string };
+  requiredChecks: string[];
+  clearance: {
+    mode: "auto" | "manual";
+    requiredApprovals: number;
+    policyRevision: string;
+    maxAgeSeconds: number;
+  };
+  maxAttempts: number;
+};
+
+export type FlightBuildLegV2 = FlightLegBaseV2 & {
+  kind: "build";
+  platform: MobilePlatformV2;
+  variantId: string;
+  configurationDigest: string;
+  recipeDigest: string;
+  toolchainDigest: string;
+  output: { key: string; format: MobileArtifactFormatV2 };
+};
+
+export type FlightMaestroLegV2 = FlightLegBaseV2 & {
+  kind: "maestro";
+  platform: MobilePlatformV2;
+  variantId: string;
+  inputArtifactKey: string;
+  evidenceKey: string;
+  applicationId: string;
+  suite: { path: string; digest: string };
+  devices: { id: string; kind: "simulator" | "emulator" | "physical" }[];
+  shards: number;
+};
+
+export type FlightSignLegV2 = FlightLegBaseV2 & {
+  kind: "sign";
+  platform: MobilePlatformV2;
+  variantId: string;
+  inputArtifactKey: string;
+  signingIdentityRef: ObjectRef;
+  output: { key: string; format: "ios-ipa" | "android-aab" };
+};
+
+export type FlightVerifyLegV2 = FlightLegBaseV2 & {
+  kind: "verify";
+  evidenceKeys: string[];
+  verdictKey: string;
+};
+
+export type FlightStoreLegV2 = FlightLegBaseV2 & {
+  kind: "store";
+  platform: MobilePlatformV2;
+  variantId: string;
+  artifactKey: string;
+  verifiedBy: string;
+  environmentId: string;
+  destination: {
+    provider: "app-store-connect" | "google-play";
+    track: "internal" | "beta" | "production";
+  };
+};
+
+export type FlightLegV2 =
+  | FlightBuildLegV2
+  | FlightMaestroLegV2
+  | FlightSignLegV2
+  | FlightVerifyLegV2
+  | FlightStoreLegV2;
+
+export type MobileFlightPlanInputV2 = {
+  schemaVersion: 2;
+  workspaceId: string;
+  id: string;
+  name: string;
+  maxConcurrentLegs: number;
+  legs: FlightLegV2[];
+};
+
+export type MobileFlightPlanV2 = MobileFlightPlanInputV2 & { revision: string };
+
+function keysOnly(value: object, names: string[]): void {
+  const allowed = new Set(names);
+  ensure(
+    Object.keys(value).every((key) => allowed.has(key)),
+    "unknown_v2_field",
+    "Unexpected field in a v2 Flight Plan; never embed credentials or mutable execution state.",
+    400,
+  );
+}
+function ensureText(value: unknown, label: string, max = 256): asserts value is string {
+  ensure(validId(value) && value.length <= max, "invalid_v2_identifier", label, 400);
+}
+function ensureDigest(value: unknown, label: string): void {
+  ensure(validDigest(value), "invalid_v2_digest", label, 400);
+}
+function ensureLegBase(leg: FlightLegV2): void {
+  ensureText(leg.id, "Invalid v2 leg identifier.");
+  ensure(
+    typeof leg.name === "string" && leg.name.trim().length > 0 && leg.name.length <= 160,
+    "invalid_v2_name",
+    "Each leg needs a bounded name.",
+    400,
+  );
+  ensure(
+    Array.isArray(leg.dependsOn) &&
+      leg.dependsOn.length <= 64 &&
+      leg.dependsOn.every((dep) => validId(dep)) &&
+      new Set(leg.dependsOn).size === leg.dependsOn.length,
+    "invalid_v2_dependencies",
+    "A leg requires distinct, bounded dependency identifiers.",
+    400,
+  );
+  ensure(
+    leg.adapter &&
+      validId(leg.adapter.id) &&
+      validId(leg.adapter.revision) &&
+      Object.keys(leg.adapter).length === 2,
+    "invalid_v2_adapter",
+    "Every leg must pin a trusted adapter ID and immutable revision.",
+    400,
+  );
+  ensure(
+    Number.isInteger(leg.maxAttempts) && leg.maxAttempts >= 1 && leg.maxAttempts <= 10,
+    "invalid_v2_attempt_limit",
+    "A v2 leg supports between one and ten attempts.",
+    400,
+  );
+  ensure(
+    Array.isArray(leg.requiredChecks) &&
+      leg.requiredChecks.length <= 32 &&
+      leg.requiredChecks.every(validId) &&
+      new Set(leg.requiredChecks).size === leg.requiredChecks.length,
+    "invalid_v2_checks",
+    "Check identifiers must be distinct and bounded.",
+    400,
+  );
+  const p = leg.clearance;
+  ensure(
+    p &&
+      (p.mode === "auto" || p.mode === "manual") &&
+      Number.isInteger(p.requiredApprovals) &&
+      p.requiredApprovals >= 0 &&
+      p.requiredApprovals <= 5 &&
+      Number.isInteger(p.maxAgeSeconds) &&
+      p.maxAgeSeconds >= 10 &&
+      p.maxAgeSeconds <= 86400 &&
+      validDigest(p.policyRevision),
+    "invalid_v2_clearance",
+    "A leg needs an exact immutable clearance policy and bounded expiry.",
+    400,
+  );
+  ensure(
+    p.mode === "auto" ? p.requiredApprovals === 0 : p.requiredApprovals >= 1,
+    "invalid_v2_clearance",
+    "Manual clearance needs reviewers; automated clearance does not.",
+    400,
+  );
+  keysOnly(p, ["mode", "requiredApprovals", "policyRevision", "maxAgeSeconds"]);
+}
+function platform(value: unknown): value is MobilePlatformV2 {
+  return value === "ios" || value === "android";
+}
+function artifactForPlatform(format: MobileArtifactFormatV2, forPlatform: MobilePlatformV2) {
+  return format.startsWith(forPlatform + "-");
+}
+function requireOutputKey(key: unknown, outputs: Map<string, FlightLegV2>, leg: FlightLegV2) {
+  ensureText(key, "Invalid artifact or evidence key.");
+  ensure(!outputs.has(key), "duplicate_v2_output", "Every artifact/evidence key needs one producer.", 400);
+  outputs.set(key, leg);
+}
+function requireDependency(
+  upstream: FlightLegV2,
+  downstream: FlightLegV2,
+  byId: Map<string, FlightLegV2>,
+): void {
+  const visited = new Set<string>();
+  function hasAncestor(id: string): boolean {
+    if (id === upstream.id) return true;
+    if (visited.has(id)) return false;
+    visited.add(id);
+    return (byId.get(id)?.dependsOn ?? []).some(hasAncestor);
+  }
+  ensure(
+    downstream.dependsOn.some(hasAncestor),
+    "missing_v2_dependency",
+    "A consumer must depend on the exact producing leg (directly or transitively).",
+    400,
+  );
+}
+const base = [
+  "id", "name", "kind", "dependsOn", "adapter", "requiredChecks", "clearance", "maxAttempts",
+];
+function acceptedFields(leg: FlightLegV2): string[] {
+  switch (leg.kind) {
+    case "build":
+      return [...base, "platform", "variantId", "configurationDigest", "recipeDigest", "toolchainDigest", "output"];
+    case "maestro":
+      return [...base, "platform", "variantId", "inputArtifactKey", "evidenceKey", "applicationId", "suite", "devices", "shards"];
+    case "sign":
+      return [...base, "platform", "variantId", "inputArtifactKey", "signingIdentityRef", "output"];
+    case "verify":
+      return [...base, "evidenceKeys", "verdictKey"];
+    case "store":
+      return [...base, "platform", "variantId", "artifactKey", "verifiedBy", "environmentId", "destination"];
+  }
+}
+
+/**
+ * Validates a versioned DAG where each simulator/emulator build produces one
+ * immutable artifact, Maestro consumes exactly that artifact and produces
+ * evidence, Verify consumes evidence, and the store leg consumes an independently
+ * signed artifact under that verification gate.
+ *
+ * This does not synthesize real receipts, run tests, or grant clearance.
+ */
+export async function publishMobileFlightPlanV2(
+  input: MobileFlightPlanInputV2,
+): Promise<MobileFlightPlanV2> {
+  ensure(
+    input && input.schemaVersion === 2,
+    "invalid_v2_version",
+    "Mobile Flight Plan v2 requires schemaVersion 2.",
+    400,
+  );
+  keysOnly(input, ["schemaVersion", "workspaceId", "id", "name", "maxConcurrentLegs", "legs"]);
+  ensureText(input.workspaceId, "Invalid workspace ID.");
+  ensureText(input.id, "Invalid plan ID.");
+  ensure(
+    typeof input.name === "string" && input.name.trim().length > 0 && input.name.length <= 160,
+    "invalid_v2_name",
+    "Flight Plan v2 requires a name.",
+    400,
+  );
+  ensure(
+    Number.isInteger(input.maxConcurrentLegs) &&
+      input.maxConcurrentLegs > 0 &&
+      input.maxConcurrentLegs <= 16 &&
+      Array.isArray(input.legs) &&
+      input.legs.length > 0 &&
+      input.legs.length <= 64,
+    "invalid_v2_size",
+    "A Flight Plan supports 1-64 legs and 1-16 concurrent legs.",
+    400,
+  );
+  const byId = new Map<string, FlightLegV2>();
+  const outputs = new Map<string, FlightLegV2>();
+  for (const leg of input.legs) {
+    ensure(leg && typeof leg === "object", "invalid_v2_leg", "Invalid leg.", 400);
+    ensure(
+      ["build", "maestro", "sign", "verify", "store"].includes(leg.kind),
+      "invalid_v2_leg",
+      "Unsupported v2 mobile leg kind.",
+      400,
+    );
+    keysOnly(leg, acceptedFields(leg));
+    ensureLegBase(leg);
+    ensure(!byId.has(leg.id), "duplicate_v2_leg", "Duplicate Flight Plan leg ID.", 400);
+    byId.set(leg.id, leg);
+  }
+  const visiting = new Set<string>();
+  const visited = new Set<string>();
+  function visit(id: string): void {
+    ensure(!visiting.has(id), "cyclic_v2_plan", "A Flight Plan cannot contain a cycle.", 400);
+    if (visited.has(id)) return;
+    const leg = byId.get(id);
+    ensure(leg, "missing_v2_leg", "Every dependency must name a defined leg.", 400);
+    visiting.add(id);
+    for (const dep of leg.dependsOn) visit(dep);
+    visiting.delete(id);
+    visited.add(id);
+  }
+  for (const id of byId.keys()) visit(id);
+
+  for (const leg of input.legs) {
+    if (leg.kind === "build") {
+      ensure(platform(leg.platform), "invalid_v2_platform", "Build platform must be iOS or Android.", 400);
+      ensureText(leg.variantId, "Invalid Create variant ID.");
+      ensureDigest(leg.configurationDigest, "Build configuration must be pinned.");
+      ensureDigest(leg.recipeDigest, "Build recipe must be pinned.");
+      ensureDigest(leg.toolchainDigest, "Build toolchain must be pinned.");
+      ensure(
+        leg.output &&
+          ["ios-simulator", "ios-archive", "android-emulator", "android-bundle"].includes(leg.output.format) &&
+          artifactForPlatform(leg.output.format, leg.platform),
+        "invalid_v2_build_output",
+        "Build output must match a native platform and unsigned/simulator recipe.",
+        400,
+      );
+      keysOnly(leg.output, ["key", "format"]);
+      requireOutputKey(leg.output.key, outputs, leg);
+    } else if (leg.kind === "maestro") {
+      ensure(platform(leg.platform), "invalid_v2_platform", "Maestro platform must be iOS or Android.", 400);
+      ensureText(leg.variantId, "Invalid Create variant ID.");
+      ensureText(leg.applicationId, "Maestro needs an exact native application ID.");
+      ensureText(leg.inputArtifactKey, "Maestro needs a pinned simulator/emulator artifact key.");
+      ensure(
+        leg.suite &&
+          typeof leg.suite.path === "string" &&
+          leg.suite.path.length > 0 &&
+          leg.suite.path.length <= 512 &&
+          !leg.suite.path.startsWith("/") &&
+          !leg.suite.path.startsWith("\\") &&
+          !leg.suite.path.split(/[\\/]/).includes(".."),
+        "invalid_v2_maestro_suite",
+        "Maestro suite must use a bounded repository-relative path.",
+        400,
+      );
+      keysOnly(leg.suite, ["path", "digest"]);
+      ensureDigest(leg.suite.digest, "Maestro flows must be pinned by content digest.");
+      ensure(
+        Array.isArray(leg.devices) &&
+          leg.devices.length > 0 &&
+          leg.devices.length <= 16 &&
+          Number.isInteger(leg.shards) &&
+          leg.shards >= 1 &&
+          leg.shards <= leg.devices.length,
+        "invalid_v2_maestro_devices",
+        "Maestro needs one or more devices and a bounded, feasible shard count.",
+        400,
+      );
+      const deviceIds = new Set<string>();
+      for (const device of leg.devices) {
+        ensure(
+          device &&
+            validId(device.id) &&
+            (leg.platform === "ios"
+              ? device.kind === "simulator"
+              : device.kind === "emulator" || device.kind === "physical") &&
+            !deviceIds.has(device.id),
+          "invalid_v2_maestro_device",
+          "Maestro device IDs must be distinct and compatible with the platform.",
+          400,
+        );
+        deviceIds.add(device.id);
+        keysOnly(device, ["id", "kind"]);
+      }
+      requireOutputKey(leg.evidenceKey, outputs, leg);
+    } else if (leg.kind === "sign") {
+      ensure(platform(leg.platform), "invalid_v2_platform", "Sign platform must be iOS or Android.", 400);
+      ensureText(leg.variantId, "Invalid Create variant ID.");
+      ensureText(leg.inputArtifactKey, "Sign must consume a pinned unsigned artifact key.");
+      validateReference(leg.signingIdentityRef, input.workspaceId);
+      ensure(
+        leg.output &&
+          leg.output.format === (leg.platform === "ios" ? "ios-ipa" : "android-aab"),
+        "invalid_v2_signed_output",
+        "A signing leg must produce a platform-correct distribution artifact.",
+        400,
+      );
+      keysOnly(leg.output, ["key", "format"]);
+      requireOutputKey(leg.output.key, outputs, leg);
+    } else if (leg.kind === "verify") {
+      ensure(
+        Array.isArray(leg.evidenceKeys) &&
+          leg.evidenceKeys.length > 0 &&
+          leg.evidenceKeys.length <= 32 &&
+          new Set(leg.evidenceKeys).size === leg.evidenceKeys.length,
+        "invalid_v2_evidence",
+        "Verify requires a bounded distinct list of evidence keys.",
+        400,
+      );
+      for (const key of leg.evidenceKeys) ensureText(key, "Invalid evidence key.");
+      requireOutputKey(leg.verdictKey, outputs, leg);
+      ensure(
+        leg.requiredChecks.length > 0,
+        "invalid_v2_verify",
+        "Verify must declare actual required policy checks.",
+        400,
+      );
+    } else if (leg.kind === "store") {
+      ensure(platform(leg.platform), "invalid_v2_platform", "Store platform must be iOS or Android.", 400);
+      ensureText(leg.variantId, "Invalid Create variant ID.");
+      ensureText(leg.artifactKey, "Store must consume a signed artifact.");
+      ensureText(leg.verifiedBy, "Store requires a named Verify gate.");
+      ensureText(leg.environmentId, "Store target needs a fenced environment.");
+      ensure(
+        leg.destination &&
+          leg.destination.provider === (leg.platform === "ios" ? "app-store-connect" : "google-play") &&
+          ["internal", "beta", "production"].includes(leg.destination.track),
+        "invalid_v2_store_target",
+        "Store target must agree with the platform and track.",
+        400,
+      );
+      keysOnly(leg.destination, ["provider", "track"]);
+      ensure(leg.requiredChecks.length > 0, "unguarded_v2_store", "Store mutation requires policy checks.", 400);
+    }
+  }
+
+  for (const leg of input.legs) {
+    if (leg.kind === "maestro") {
+      const producer = outputs.get(leg.inputArtifactKey);
+      ensure(
+        producer?.kind === "build" &&
+          producer.platform === leg.platform &&
+          producer.variantId === leg.variantId &&
+          producer.output.format === (leg.platform === "ios" ? "ios-simulator" : "android-emulator"),
+        "invalid_v2_test_artifact",
+        "Maestro must test an exact native simulator/emulator build of the same variant.",
+        400,
+      );
+      requireDependency(producer, leg, byId);
+    } else if (leg.kind === "sign") {
+      const producer = outputs.get(leg.inputArtifactKey);
+      ensure(
+        producer?.kind === "build" &&
+          producer.platform === leg.platform &&
+          producer.variantId === leg.variantId &&
+          producer.output.format === (leg.platform === "ios" ? "ios-archive" : "android-bundle"),
+        "invalid_v2_sign_artifact",
+        "Signing must consume the same-variant native archive/bundle build.",
+        400,
+      );
+      requireDependency(producer, leg, byId);
+    } else if (leg.kind === "verify") {
+      for (const key of leg.evidenceKeys) {
+        const producer = outputs.get(key);
+        ensure(
+          producer?.kind === "maestro",
+          "invalid_v2_verify_evidence",
+          "Verify must consume Maestro result evidence, not a build result or arbitrary key.",
+          400,
+        );
+        requireDependency(producer, leg, byId);
+      }
+    } else if (leg.kind === "store") {
+      const signed = outputs.get(leg.artifactKey);
+      const gate = byId.get(leg.verifiedBy);
+      ensure(
+        signed?.kind === "sign" &&
+          signed.platform === leg.platform &&
+          signed.variantId === leg.variantId &&
+          gate?.kind === "verify",
+        "invalid_v2_store_provenance",
+        "Store needs a signed artifact and an explicit Verify verdict for this variant.",
+        400,
+      );
+      requireDependency(signed, leg, byId);
+      requireDependency(gate, leg, byId);
+      const unsigned = outputs.get(signed.inputArtifactKey);
+      ensure(unsigned?.kind === "build", "invalid_v2_store_provenance", "Missing signed source build.", 400);
+      const tested = gate.evidenceKeys.some((key) => {
+        const suite = outputs.get(key);
+        if (suite?.kind !== "maestro" || suite.platform !== leg.platform || suite.variantId !== leg.variantId)
+          return false;
+        const testBuild = outputs.get(suite.inputArtifactKey);
+        return testBuild?.kind === "build" &&
+          testBuild.configurationDigest === unsigned.configurationDigest;
+      });
+      ensure(
+        tested,
+        "missing_v2_release_test_gate",
+        "Store release requires Verify evidence from a same-variant Maestro test on the exact release configuration.",
+        400,
+      );
+    }
+  }
+  const normalized = structuredClone(input);
+  normalized.name = normalized.name.trim();
+  return { ...normalized, revision: await digest(normalized) };
+}
+
+/** Display-only dependency waves, not actual admission/scheduling or a readiness verdict. */
+export function mobileFlightPlanWavesV2(plan: MobileFlightPlanV2): string[][] {
+  const completed = new Set<string>();
+  const pending = new Map(plan.legs.map((leg) => [leg.id, leg]));
+  const waves: string[][] = [];
+  while (pending.size) {
+    const next = [...pending.values()]
+      .filter((leg) => leg.dependsOn.every((id) => completed.has(id)))
+      .map((leg) => leg.id)
+      .sort();
+    ensure(next.length > 0, "invalid_v2_graph", "Cannot display a cyclic or incomplete v2 graph.", 400);
+    waves.push(next);
+    for (const id of next) {
+      completed.add(id);
+      pending.delete(id);
+    }
+  }
+  return waves;
+}
