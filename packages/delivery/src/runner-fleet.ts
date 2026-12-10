@@ -15,7 +15,13 @@ export type RunnerOS = "macos" | "linux" | "windows";
 export type RunnerArch = "arm64" | "x64";
 export type RunnerProvider = "mac-mini" | "hetzner" | "cloudflare" | "self-hosted";
 export type RunnerAdmission = "active" | "draining" | "quarantined";
-export type RunnerHealth = "healthy" | "pressure" | "stale" | "offline" | "draining" | "quarantined";
+export type RunnerHealth =
+  | "healthy"
+  | "pressure"
+  | "stale"
+  | "offline"
+  | "draining"
+  | "quarantined";
 export type RunnerReservationStatus = "reserved" | "running" | "reconciling" | "released";
 
 export type RunnerBudget = {
@@ -107,8 +113,7 @@ export const RUNNER_LEASE_MAX_MS = 300_000;
 
 const integer = (value: number, min: number, max: number): boolean =>
   Number.isSafeInteger(value) && value >= min && value <= max;
-const validText = (value: unknown): value is string =>
-  typeof value === "string" && validId(value);
+const validText = (value: unknown): value is string => typeof value === "string" && validId(value);
 const validFraction = (value: number): boolean =>
   typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1;
 
@@ -209,7 +214,12 @@ export function registerRunner(
   );
   const state = next(previous);
   const existing = state.runners.find((runner) => runner.spec.id === spec.id);
-  ensure(!existing, "runner_already_registered", "Rotate or retire an existing runner explicitly.", 409);
+  ensure(
+    !existing,
+    "runner_already_registered",
+    "Rotate or retire an existing runner explicitly.",
+    409,
+  );
   ensure(state.runners.length < 5000, "fleet_capacity_limit", "Runner inventory is full.", 409);
   state.runners.push({
     spec: structuredClone(spec),
@@ -292,18 +302,21 @@ function pressure(runner: RunnerRecord): string | null {
     return "swap_pressure";
   if (metrics.diskIoUtilization >= 0.95) return "disk_io_pressure";
   if (
-    metrics.scratchAvailableMiB <
-    Math.max(2048, Math.ceil(runner.spec.capacity.scratchMiB * 0.08))
+    metrics.scratchAvailableMiB < Math.max(2048, Math.ceil(runner.spec.capacity.scratchMiB * 0.08))
   )
     return "disk_space_pressure";
   return null;
 }
 
-export function runnerHealth(runner: RunnerRecord, now: number): {
+export function runnerHealth(
+  runner: RunnerRecord,
+  now: number,
+): {
   status: RunnerHealth;
   reason: string | null;
 } {
-  if (runner.admission === "quarantined") return { status: "quarantined", reason: runner.lastReason };
+  if (runner.admission === "quarantined")
+    return { status: "quarantined", reason: runner.lastReason };
   if (runner.admission === "draining") return { status: "draining", reason: runner.lastReason };
   if (runner.observedAt === null || !runner.metrics)
     return { status: "offline", reason: "no_authenticated_heartbeat" };
@@ -318,16 +331,12 @@ export function runnerHealth(runner: RunnerRecord, now: number): {
 
 function liveReservations(state: RunnerFleetState, runnerId: string) {
   return state.reservations.filter(
-    (reservation) =>
-      reservation.runnerId === runnerId && reservation.status !== "released",
+    (reservation) => reservation.runnerId === runnerId && reservation.status !== "released",
   );
 }
 
 /** Conservative hard allocation: the latest observed OS free RAM/disk also caps new work. */
-export function runnerCapacity(
-  state: RunnerFleetState,
-  runnerId: string,
-): RunnerBudget {
+export function runnerCapacity(state: RunnerFleetState, runnerId: string): RunnerBudget {
   const runner = state.runners.find((item) => item.spec.id === runnerId);
   ensure(runner, "runner_not_found", "Runner is not enrolled.", 404);
   const allocated = liveReservations(state, runnerId).reduce(
@@ -348,11 +357,17 @@ export function runnerCapacity(
     cpuMillicores: Math.max(0, cpuHard),
     memoryMiB: Math.max(
       0,
-      Math.min(memoryHard, (runner.metrics?.memoryAvailableMiB ?? 0) - memoryHeadroom - allocated.memoryMiB),
+      Math.min(
+        memoryHard,
+        (runner.metrics?.memoryAvailableMiB ?? 0) - memoryHeadroom - allocated.memoryMiB,
+      ),
     ),
     scratchMiB: Math.max(
       0,
-      Math.min(diskHard, (runner.metrics?.scratchAvailableMiB ?? 0) - scratchHeadroom - allocated.scratchMiB),
+      Math.min(
+        diskHard,
+        (runner.metrics?.scratchAvailableMiB ?? 0) - scratchHeadroom - allocated.scratchMiB,
+      ),
     ),
   };
 }
@@ -401,7 +416,14 @@ export function changeRunnerAdmission(
   if (runner.admission === admission && runner.lastReason === reason) return state;
   runner.admission = admission;
   runner.lastReason = reason;
-  record(state, admission === "draining" ? "runner.draining" : "runner.quarantined", runnerId, null, now, reason);
+  record(
+    state,
+    admission === "draining" ? "runner.draining" : "runner.quarantined",
+    runnerId,
+    null,
+    now,
+    reason,
+  );
   return state;
 }
 
@@ -422,7 +444,12 @@ export function reserveRunner(
   ttlMs: number,
   now: number,
 ): { state: RunnerFleetState; reservation: RunnerReservation } {
-  ensure(validText(operationId), "invalid_runner_operation", "An exact operation identity is required.", 400);
+  ensure(
+    validText(operationId),
+    "invalid_runner_operation",
+    "An exact operation identity is required.",
+    400,
+  );
   validateRunnerRequirements(requirements);
   ensure(
     integer(ttlMs, RUNNER_LEASE_MIN_MS, RUNNER_LEASE_MAX_MS),
@@ -446,10 +473,11 @@ export function reserveRunner(
     .filter((runner) => runnerHealth(runner, now).status === "healthy")
     .filter((runner) => compatible(runner, requirements))
     .map((runner) => ({ runner, available: runnerCapacity(state, runner.spec.id) }))
-    .filter(({ available }) =>
-      available.cpuMillicores >= requirements.resources.cpuMillicores &&
-      available.memoryMiB >= requirements.resources.memoryMiB &&
-      available.scratchMiB >= requirements.resources.scratchMiB,
+    .filter(
+      ({ available }) =>
+        available.cpuMillicores >= requirements.resources.cpuMillicores &&
+        available.memoryMiB >= requirements.resources.memoryMiB &&
+        available.scratchMiB >= requirements.resources.scratchMiB,
     )
     .sort((a, b) => {
       const cpuA = a.runner.metrics?.cpuUtilization ?? 1;
@@ -457,7 +485,12 @@ export function reserveRunner(
       return cpuA - cpuB || a.runner.spec.id.localeCompare(b.runner.spec.id);
     });
   const target = eligible[0]?.runner;
-  ensure(target, "runner_capacity_unavailable", "No fresh, healthy, matching runner has sufficient CPU, RAM and disk.", 409);
+  ensure(
+    target,
+    "runner_capacity_unavailable",
+    "No fresh, healthy, matching runner has sufficient CPU, RAM and disk.",
+    409,
+  );
   const fence = target.nextFence++;
   const reservation: RunnerReservation = {
     operationId,
@@ -539,16 +572,10 @@ export function renewRunnerReservation(
  * An expired reservation is held for reconciliation. TTL alone never
  * reclaims memory/disk or grants the next operation the old process context.
  */
-export function reconcileRunnerFleet(
-  previous: RunnerFleetState,
-  now: number,
-): RunnerFleetState {
+export function reconcileRunnerFleet(previous: RunnerFleetState, now: number): RunnerFleetState {
   const state = next(previous);
   for (const reservation of state.reservations) {
-    if (
-      ["reserved", "running"].includes(reservation.status) &&
-      now >= reservation.expiresAt
-    ) {
+    if (["reserved", "running"].includes(reservation.status) && now >= reservation.expiresAt) {
       reservation.status = "reconciling";
       const runner = state.runners.find((item) => item.spec.id === reservation.runnerId)!;
       runner.admission = "quarantined";

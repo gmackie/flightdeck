@@ -157,21 +157,21 @@ export class DeliveryCoordinator extends DurableObject<DeliveryEnv> {
           break;
         case "fleetRead":
           await service.listRuns(actor, workspaceId);
-          value = await this.env.RUNNER_FLEET
-            .get(this.env.RUNNER_FLEET.idFromName(workspaceId))
-            .read(workspaceId);
+          value = await this.env.RUNNER_FLEET.get(
+            this.env.RUNNER_FLEET.idFromName(workspaceId),
+          ).read(workspaceId);
           break;
         case "fleetEvents":
           await service.listRuns(actor, workspaceId);
-          value = await this.env.RUNNER_FLEET
-            .get(this.env.RUNNER_FLEET.idFromName(workspaceId))
-            .events(workspaceId, operation.after);
+          value = await this.env.RUNNER_FLEET.get(
+            this.env.RUNNER_FLEET.idFromName(workspaceId),
+          ).events(workspaceId, operation.after);
           break;
         case "fleetSamples":
           await service.listRuns(actor, workspaceId);
-          value = await this.env.RUNNER_FLEET
-            .get(this.env.RUNNER_FLEET.idFromName(workspaceId))
-            .samples(workspaceId, operation.runnerId, operation.limit);
+          value = await this.env.RUNNER_FLEET.get(
+            this.env.RUNNER_FLEET.idFromName(workspaceId),
+          ).samples(workspaceId, operation.runnerId, operation.limit);
           break;
         case "status":
           await service.listRuns(actor, workspaceId);

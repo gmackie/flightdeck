@@ -319,17 +319,36 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
     const fleet = fleetNamespace.get(fleetNamespace.idFromName("acme")) as unknown as {
       enroll(workspaceId: string, spec: unknown): Promise<void>;
       heartbeat(
-        workspaceId: string, runnerId: string, generation: number, sequence: number,
-        metrics: unknown, identityRef: string,
+        workspaceId: string,
+        runnerId: string,
+        generation: number,
+        sequence: number,
+        metrics: unknown,
+        identityRef: string,
       ): Promise<void>;
       activate(workspaceId: string, runnerId: string): Promise<void>;
-      reserve(workspaceId: string, operationId: string, requirements: unknown, ttlMs: number): Promise<{
-        runnerId: string; fence: number; generation: number;
+      reserve(
+        workspaceId: string,
+        operationId: string,
+        requirements: unknown,
+        ttlMs: number,
+      ): Promise<{
+        runnerId: string;
+        fence: number;
+        generation: number;
       }>;
-      begin(workspaceId: string, operationId: string, generation: number, fence: number): Promise<void>;
+      begin(
+        workspaceId: string,
+        operationId: string,
+        generation: number,
+        fence: number,
+      ): Promise<void>;
       cleanup(
-        workspaceId: string, operationId: string, generation: number,
-        fence: number, receipt: string,
+        workspaceId: string,
+        operationId: string,
+        generation: number,
+        fence: number,
+        receipt: string,
       ): Promise<void>;
     };
     const fleetCapacity = {
@@ -364,8 +383,11 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
     await fleet.heartbeat("acme", "mac-ci-fixture", 1, 1, fleetMetrics, "attested-ci-identity");
     await fleet.activate("acme", "mac-ci-fixture");
     const resources = {
-      os: "macos", arch: "arm64", pool: "native",
-      capabilities: ["xcode-26"], isolation: "build",
+      os: "macos",
+      arch: "arm64",
+      pool: "native",
+      capabilities: ["xcode-26"],
+      isolation: "build",
       resources: { cpuMillicores: 4000, memoryMiB: 4096, scratchMiB: 16000 },
     };
     const nativeLease = await fleet.reserve("acme", "native-op-1", resources, 45000);
@@ -389,7 +411,13 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
       "/api/v1/workspaces/acme/fleet/runners/mac-ci-fixture/samples?limit=10",
     );
     assert.equal(fleetSamples[0]?.metrics.cpuUtilization, 0.2);
-    await fleet.cleanup("acme", "native-op-1", nativeLease.generation, nativeLease.fence, "cleanup-ci-proof");
+    await fleet.cleanup(
+      "acme",
+      "native-op-1",
+      nativeLease.generation,
+      nativeLease.fence,
+      "cleanup-ci-proof",
+    );
     await fleet.heartbeat("acme", "mac-ci-fixture", 1, 2, fleetMetrics, "attested-ci-identity");
     await mf.dispose();
     mf = new Miniflare(convertV4MiniflareOptions(options));

@@ -1,8 +1,8 @@
 import { requireCondition as ensure } from "./errors.ts";
 import { digest } from "./hash.ts";
 import { validateReference, validDigest, validId } from "./plan.ts";
-import { validateRunnerRequirements } from "./runner-fleet.ts";
 import type { RunnerRequirements } from "./runner-fleet.ts";
+import { validateRunnerRequirements } from "./runner-fleet.ts";
 import type { ObjectRef } from "./types.ts";
 
 /**
@@ -228,24 +228,42 @@ function validateCompute(
   kind: "build" | "maestro" | "sign",
 ): void {
   validateRunnerRequirements(compute);
-  keysOnly(compute, [
-    "os", "arch", "pool", "capabilities", "resources", "hostId", "isolation",
-  ]);
+  keysOnly(compute, ["os", "arch", "pool", "capabilities", "resources", "hostId", "isolation"]);
   keysOnly(compute.resources, ["cpuMillicores", "memoryMiB", "scratchMiB"]);
-  ensure(compute.isolation === (kind === "maestro" ? "test" : kind),
+  ensure(
+    compute.isolation === (kind === "maestro" ? "test" : kind),
     "invalid_v2_compute_isolation",
-    "Compute isolation must match the native leg.", 400);
+    "Compute isolation must match the native leg.",
+    400,
+  );
   if (platform === "ios")
-    ensure(compute.os === "macos", "ios_requires_macos", "iOS native builds/tests/signing require a Mac runner.", 400);
+    ensure(
+      compute.os === "macos",
+      "ios_requires_macos",
+      "iOS native builds/tests/signing require a Mac runner.",
+      400,
+    );
   if (kind === "build")
-    ensure(platform === "ios" ? compute.capabilities.some((value) => value.startsWith("xcode-"))
-      : compute.capabilities.includes("android-sdk"),
-    "missing_native_build_toolchain", "Native builds must pin an eligible OS toolchain capability.", 400);
+    ensure(
+      platform === "ios"
+        ? compute.capabilities.some((value) => value.startsWith("xcode-"))
+        : compute.capabilities.includes("android-sdk"),
+      "missing_native_build_toolchain",
+      "Native builds must pin an eligible OS toolchain capability.",
+      400,
+    );
   if (kind === "maestro")
-    ensure(compute.capabilities.includes("maestro") &&
-      (platform === "ios" ? compute.capabilities.includes("ios-simulator")
-        : compute.capabilities.some((value) => value === "android-emulator" || value === "android-device")),
-    "missing_maestro_device_capability", "Maestro requires a compatible device and runner CLI.", 400);
+    ensure(
+      compute.capabilities.includes("maestro") &&
+        (platform === "ios"
+          ? compute.capabilities.includes("ios-simulator")
+          : compute.capabilities.some(
+              (value) => value === "android-emulator" || value === "android-device",
+            )),
+      "missing_maestro_device_capability",
+      "Maestro requires a compatible device and runner CLI.",
+      400,
+    );
 }
 
 const base = [

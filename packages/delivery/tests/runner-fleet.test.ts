@@ -1,13 +1,20 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
+import type {
+  RunnerBudget,
+  RunnerFleetState,
+  RunnerMetrics,
+  RunnerRequirements,
+  RunnerSpec,
+} from "../src/runner-fleet.ts";
 import {
   activateRunner,
   beginRunnerOperation,
   changeRunnerAdmission,
   createRunnerFleet,
   listRunnerFleet,
-  recordRunnerHeartbeat,
   reconcileRunnerFleet,
+  recordRunnerHeartbeat,
   registerRunner,
   releaseRunnerReservation,
   renewRunnerReservation,
@@ -15,13 +22,6 @@ import {
   runnerCapacity,
   runnerHealth,
   validateRunnerRequirements,
-} from "../src/runner-fleet.ts";
-import type {
-  RunnerBudget,
-  RunnerFleetState,
-  RunnerMetrics,
-  RunnerRequirements,
-  RunnerSpec,
 } from "../src/runner-fleet.ts";
 
 const t0 = 1_000_000;
@@ -100,14 +100,30 @@ test("registration fails closed and requires fresh authenticated metrics before 
 test("OS, architecture, capabilities, CPU, RAM and disk all gate scheduling", () => {
   let state = online(mac);
   state = addOnline(state, linux);
-  const { state: reserved, reservation } = reserveRunner(state, "operation-ios", request, 45000, t0 + 200);
+  const { state: reserved, reservation } = reserveRunner(
+    state,
+    "operation-ios",
+    request,
+    45000,
+    t0 + 200,
+  );
   assert.equal(reservation.runnerId, mac.id);
   assert.equal(reservation.status, "reserved");
   assert.equal(reserved.reservations.length, 1);
   assert.equal(state.reservations.length, 0);
-  assert.deepEqual(reserveRunner(reserved, "operation-ios", request, 45000, t0 + 300).reservation, reservation);
+  assert.deepEqual(
+    reserveRunner(reserved, "operation-ios", request, 45000, t0 + 300).reservation,
+    reservation,
+  );
   assert.throws(
-    () => reserveRunner(reserved, "operation-ios", { ...request, resources: { ...request.resources, memoryMiB: 6000 } }, 45000, t0 + 300),
+    () =>
+      reserveRunner(
+        reserved,
+        "operation-ios",
+        { ...request, resources: { ...request.resources, memoryMiB: 6000 } },
+        45000,
+        t0 + 300,
+      ),
     { code: "reservation_identity_conflict" },
   );
   assert.throws(
@@ -115,11 +131,25 @@ test("OS, architecture, capabilities, CPU, RAM and disk all gate scheduling", ()
     { code: "runner_capacity_unavailable" },
   );
   assert.throws(
-    () => reserveRunner(state, "operation-oversize", { ...request, resources: { ...request.resources, scratchMiB: 80000 } }, 45000, t0 + 200),
+    () =>
+      reserveRunner(
+        state,
+        "operation-oversize",
+        { ...request, resources: { ...request.resources, scratchMiB: 80000 } },
+        45000,
+        t0 + 200,
+      ),
     { code: "runner_capacity_unavailable" },
   );
   assert.throws(
-    () => reserveRunner(state, "operation-unqualified", { ...request, capabilities: ["uninstalled-toolchain"] }, 45000, t0 + 200),
+    () =>
+      reserveRunner(
+        state,
+        "operation-unqualified",
+        { ...request, capabilities: ["uninstalled-toolchain"] },
+        45000,
+        t0 + 200,
+      ),
     { code: "runner_capacity_unavailable" },
   );
 });
@@ -156,20 +186,34 @@ test("guarded start/renew reject old fence, expiry and unhealthy runner", () => 
 
 test("heartbeat sequence and generation fencing deny replay and fabricated capacity", () => {
   const state = online(mac);
+  assert.throws(() => recordRunnerHeartbeat(state, mac.id, 1, 1, metrics, t0 + 200), {
+    code: "runner_heartbeat_replayed",
+  });
+  assert.throws(() => recordRunnerHeartbeat(state, mac.id, 2, 2, metrics, t0 + 200), {
+    code: "runner_generation_mismatch",
+  });
   assert.throws(
-    () => recordRunnerHeartbeat(state, mac.id, 1, 1, metrics, t0 + 200),
-    { code: "runner_heartbeat_replayed" },
-  );
-  assert.throws(
-    () => recordRunnerHeartbeat(state, mac.id, 2, 2, metrics, t0 + 200),
-    { code: "runner_generation_mismatch" },
-  );
-  assert.throws(
-    () => recordRunnerHeartbeat(state, mac.id, 1, 2, { ...metrics, memoryAvailableMiB: 1000000 }, t0 + 200),
+    () =>
+      recordRunnerHeartbeat(
+        state,
+        mac.id,
+        1,
+        2,
+        { ...metrics, memoryAvailableMiB: 1000000 },
+        t0 + 200,
+      ),
     { code: "invalid_runner_metrics" },
   );
   assert.throws(
-    () => recordRunnerHeartbeat(state, mac.id, 1, 2, { ...metrics, cpuUtilization: Number.NaN }, t0 + 200),
+    () =>
+      recordRunnerHeartbeat(
+        state,
+        mac.id,
+        1,
+        2,
+        { ...metrics, cpuUtilization: Number.NaN },
+        t0 + 200,
+      ),
     { code: "invalid_runner_metrics" },
   );
 });
@@ -218,7 +262,14 @@ test("cleanup proof, new physical measurements, and explicit activation are all 
     () => releaseRunnerReservation(state, "op-complete", 1, claim.reservation.fence, "", t0 + 400),
     { code: "cleanup_evidence_required" },
   );
-  state = releaseRunnerReservation(state, "op-complete", 1, claim.reservation.fence, "cleanup-proof-1", t0 + 400);
+  state = releaseRunnerReservation(
+    state,
+    "op-complete",
+    1,
+    claim.reservation.fence,
+    "cleanup-proof-1",
+    t0 + 400,
+  );
   assert.equal(state.reservations[0]?.status, "released");
   assert.equal(runnerHealth(state.runners[0]!, t0 + 401).status, "stale");
   assert.throws(() => reserveRunner(state, "new-op", request, 45000, t0 + 401), {
@@ -226,7 +277,10 @@ test("cleanup proof, new physical measurements, and explicit activation are all 
   });
   state = recordRunnerHeartbeat(state, mac.id, 1, 2, metrics, t0 + 500);
   assert.equal(runnerHealth(state.runners[0]!, t0 + 501).status, "healthy");
-  assert.equal(reserveRunner(state, "new-op", request, 45000, t0 + 501).reservation.runnerId, mac.id);
+  assert.equal(
+    reserveRunner(state, "new-op", request, 45000, t0 + 501).reservation.runnerId,
+    mac.id,
+  );
 });
 
 test("a quarantined host requires operator choice, clean claims and fresh measurement", () => {
@@ -246,17 +300,24 @@ test("same-host admission preserves device assignment and signing isolation", ()
     isolation: "test",
     hostId: "mac-mini-01",
   };
-  assert.equal(reserveRunner(state, "maestro-1", toTest, 45000, t0 + 200).reservation.runnerId, mac.id);
+  assert.equal(
+    reserveRunner(state, "maestro-1", toTest, 45000, t0 + 200).reservation.runnerId,
+    mac.id,
+  );
   assert.throws(
     () => reserveRunner(state, "maestro-2", { ...toTest, hostId: "wrong-mac" }, 45000, t0 + 200),
     { code: "runner_capacity_unavailable" },
   );
-  assert.throws(
-    () => validateRunnerRequirements({ ...request, isolation: "sign" }),
-    { code: "signing_isolation_required" },
-  );
+  assert.throws(() => validateRunnerRequirements({ ...request, isolation: "sign" }), {
+    code: "signing_isolation_required",
+  });
   assert.ok(
-    reserveRunner(state, "sign-1", { ...request, isolation: "sign", capabilities: ["signing-isolated"] }, 45000, t0 + 200)
-      .reservation.runnerId === mac.id,
+    reserveRunner(
+      state,
+      "sign-1",
+      { ...request, isolation: "sign", capabilities: ["signing-isolated"] },
+      45000,
+      t0 + 200,
+    ).reservation.runnerId === mac.id,
   );
 });

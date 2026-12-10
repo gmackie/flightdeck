@@ -251,7 +251,8 @@ function renderLeg(run, leg, spec) {
   return `<section class="leg-panel"><div class="leg-panel-header"><h3>${escape(spec.name)}</h3>${badge(clearance?.status ?? "no clearance")}</div><p>${escape(spec.adapter.id)} @ ${escape(spec.adapter.revision)} · ${spec.clearance.maxAgeSeconds}s proof freshness</p><div class="clearance-rule">${spec.clearance.mode === "manual" ? `${spec.clearance.requiredApprovals} distinct reviewer${spec.clearance.requiredApprovals === 1 ? "" : "s"} required` : "No manual approval requirement"} · ${spec.requiredChecks.length ? `Verify checks: ${escape(spec.requiredChecks.join(", "))}` : "No verification checks configured for this leg"}</div>${clearance ? `<p>Clearance expires ${escape(date(clearance.expiresAt))}${clearance.expiresAt <= Date.now() && clearance.status === "granted" ? " · Expired; revoke and evaluate again." : ""}</p>` : ""}${binding ? `<div class="binding-digest">${escape(binding.subjectDigest)}</div><details><summary>Bound input tuple</summary><pre>${escape(JSON.stringify(binding.subject, null, 2))}</pre><button class="quiet" id="copy-binding" type="button">Copy subject and digest</button></details>` : "<p>Resolve this leg’s binding after its dependencies have observed successful receipts.</p>"}${waiting ? `<div class="form-grid">${spec.requiredChecks.length ? `<label>Verify verdict ID<input id="verdict-id" placeholder="Immutable verdict reference" value="${escape(draft.verdictId)}" autocomplete="off"></label>` : ""}${spec.clearance.mode === "manual" ? `<label>OpenApproval receipt IDs<input id="approval-ids" placeholder="Comma-separated receipt IDs" value="${escape(draft.approvalIds)}" autocomplete="off"></label>` : ""}</div>` : ""}<div class="button-row">${actions}</div>${receipt ? `<div class="receipt"><h3>Observed execution receipt</h3><p>${badge(receipt.status)} · Effects: ${escape(receipt.effects)}</p><p>${escape(receipt.details)}</p><p class="code">${escape(receipt.externalReference)}</p><p class="hint">Observed ${escape(date(receipt.observedAt))} · ${escape(receipt.id)}</p><details><summary>Immutable receipt</summary><pre>${escape(JSON.stringify(receipt, null, 2))}</pre></details></div>` : current.status === "running" ? "<p>Execution is in progress. The bridge will reconcile the same operation identity until it has an authoritative outcome.</p>" : ""}${["unknown", "running"].includes(current.status) ? `<form id="receipt-form"><label>Reconcile a trusted executor receipt<input name="receiptId" placeholder="Immutable executor receipt ID" required></label><button class="secondary" ${state.canWrite ? "" : "disabled"}>Resolve and record receipt</button></form>` : ""}${current.status === "failed" && receipt?.effects !== "none" ? '<p class="hint">This attempt has external effects. Automatic retry and target reuse stay blocked; the executor needs an explicit recovery procedure.</p>' : ""}${leg.history.length || current.clearanceHistory.length ? `<details><summary>Prior attempts and clearances</summary><pre>${escape(JSON.stringify({ attempts: leg.history, clearances: current.clearanceHistory }, null, 2))}</pre></details>` : ""}</section>`;
 }
 
-const pct = (part, whole) => (whole > 0 ? Math.min(100, Math.max(0, Math.round((100 * part) / whole))) : 0);
+const pct = (part, whole) =>
+  whole > 0 ? Math.min(100, Math.max(0, Math.round((100 * part) / whole))) : 0;
 const quantity = (value, unit = "MiB") =>
   Number.isFinite(value) ? `${Math.round(value).toLocaleString()} ${unit}` : "—";
 function runnerMeter(label, used, total, detail) {
@@ -278,7 +279,8 @@ function renderRunnerFleet() {
   const audit = $("#runner-audit");
   if (!overview || !list || !audit) return;
   if (!state.workspace) {
-    overview.innerHTML = "<p class='muted'>Choose a workspace to inspect its physical compute and native test runners.</p>";
+    overview.innerHTML =
+      "<p class='muted'>Choose a workspace to inspect its physical compute and native test runners.</p>";
     list.replaceChildren();
     audit.replaceChildren();
     return;
@@ -300,11 +302,12 @@ function renderRunnerFleet() {
     <div><strong>${state.fleet.reconcilingReservations}</strong><span>Cleanup required</span></div>
   `;
   list.innerHTML = hosts.length
-    ? hosts.map((host) => {
-        const m = host.metrics;
-        const c = host.capacity;
-        const free = host.allocatable;
-        return `<article class="runner-card">
+    ? hosts
+        .map((host) => {
+          const m = host.metrics;
+          const c = host.capacity;
+          const free = host.allocatable;
+          return `<article class="runner-card">
           <div class="runner-card-top"><div><h3>${escape(host.id)}</h3><p class="muted">${escape(host.provider)} · ${escape(host.os)} ${escape(host.osVersion)} · ${escape(host.arch)} · ${escape(host.pool)}</p></div><span class="runner-status ${escape(host.status)}">${escape(host.status)}</span></div>
           ${host.reason ? `<p class="runner-reason">${escape(host.reason)}</p>` : ""}
           ${runnerMeter("CPU", m ? m.cpuUtilization * 100 : Number.NaN, 100, `${quantity(free.cpuMillicores, "mCPU")} allocatable`)}
@@ -314,10 +317,19 @@ function renderRunnerFleet() {
           <div class="runner-capabilities">${host.capabilities.map((capability) => `<span>${escape(capability)}</span>`).join("")}</div>
           <button class="quiet runner-history" data-runner-history="${escape(host.id)}">Recent samples</button><div class="runner-history-results" data-runner-results="${escape(host.id)}"></div>
         </article>`;
-      }).join("")
+        })
+        .join("")
     : '<div class="empty"><span class="empty-icon">▦</span><h2>No enrolled runners.</h2><p>Provision a trusted machine identity and submit authenticated capacity telemetry before Runway can admit native compute.</p></div>';
-  audit.innerHTML = `<div class="section-heading"><h2>Fleet event history</h2><button class="quiet" id="runner-audit-refresh">Load audited events</button></div><div id="runner-audit-results">${state.fleetEvents ? state.fleetEvents.map((event) =>
-    `<div class="runner-event"><span>${escape(event.type)}</span><span>${escape(event.runnerId)}</span><span class="muted">${escape(date(event.recordedAt))}</span></div>`).join("") : "<p class='muted'>Load recorded admission, reservation and cleanup transitions. Heartbeat samples are available per runner.</p>"}</div>`;
+  audit.innerHTML = `<div class="section-heading"><h2>Fleet event history</h2><button class="quiet" id="runner-audit-refresh">Load audited events</button></div><div id="runner-audit-results">${
+    state.fleetEvents
+      ? state.fleetEvents
+          .map(
+            (event) =>
+              `<div class="runner-event"><span>${escape(event.type)}</span><span>${escape(event.runnerId)}</span><span class="muted">${escape(date(event.recordedAt))}</span></div>`,
+          )
+          .join("")
+      : "<p class='muted'>Load recorded admission, reservation and cleanup transitions. Heartbeat samples are available per runner.</p>"
+  }</div>`;
 }
 
 function renderIntegrations(status) {
@@ -542,12 +554,20 @@ document.addEventListener("click", async (event) => {
   if (button.dataset.runnerHistory)
     await busy(button, async () => {
       const hostId = button.dataset.runnerHistory;
-      const samples = await api(`${base()}/fleet/runners/${encodeURIComponent(hostId)}/samples?limit=20`);
-      const panel = [...document.querySelectorAll("[data-runner-results]")]
-        .find((element) => element.dataset.runnerResults === hostId);
+      const samples = await api(
+        `${base()}/fleet/runners/${encodeURIComponent(hostId)}/samples?limit=20`,
+      );
+      const panel = [...document.querySelectorAll("[data-runner-results]")].find(
+        (element) => element.dataset.runnerResults === hostId,
+      );
       if (panel)
-        panel.innerHTML = samples.length ? samples.map((sample) =>
-          `<p><strong>${escape(date(sample.observedAt))}</strong> · CPU ${pct(sample.metrics.cpuUtilization * 100, 100)}% · RAM available ${quantity(sample.metrics.memoryAvailableMiB)} · Disk free ${quantity(sample.metrics.scratchAvailableMiB)}</p>`).join("")
+        panel.innerHTML = samples.length
+          ? samples
+              .map(
+                (sample) =>
+                  `<p><strong>${escape(date(sample.observedAt))}</strong>   CPU ${pct(sample.metrics.cpuUtilization * 100, 100)}%   RAM available ${quantity(sample.metrics.memoryAvailableMiB)}   Disk free ${quantity(sample.metrics.scratchAvailableMiB)}</p>`,
+              )
+              .join("")
           : "<p class='muted'>No sampled telemetry.</p>";
     });
   if (button.dataset.command) await command(button.dataset.command, button);

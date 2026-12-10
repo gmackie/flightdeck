@@ -338,19 +338,27 @@ test("native Flight Plan v2 requires explicit OS/CPU/RAM/disk and toolchain admi
 
   const cpuRequired = mobilePlan();
   getLeg(cpuRequired, "android-emulator", "build").compute.resources.cpuMillicores = 0;
-  await assert.rejects(publishMobileFlightPlanV2(cpuRequired), { code: "invalid_runner_requirements" });
+  await assert.rejects(publishMobileFlightPlanV2(cpuRequired), {
+    code: "invalid_runner_requirements",
+  });
 
   const diskRequired = mobilePlan();
   getLeg(diskRequired, "ios-maestro", "maestro").compute.resources.scratchMiB = 0;
-  await assert.rejects(publishMobileFlightPlanV2(diskRequired), { code: "invalid_runner_requirements" });
+  await assert.rejects(publishMobileFlightPlanV2(diskRequired), {
+    code: "invalid_runner_requirements",
+  });
 
   const signingRequired = mobilePlan();
   getLeg(signingRequired, "ios-sign", "sign").compute.isolation = "build";
-  await assert.rejects(publishMobileFlightPlanV2(signingRequired), { code: "invalid_v2_compute_isolation" });
+  await assert.rejects(publishMobileFlightPlanV2(signingRequired), {
+    code: "invalid_v2_compute_isolation",
+  });
 
   const noAgent = mobilePlan();
   getLeg(noAgent, "android-maestro", "maestro").compute.capabilities = ["android-emulator"];
-  await assert.rejects(publishMobileFlightPlanV2(noAgent), { code: "missing_maestro_device_capability" });
+  await assert.rejects(publishMobileFlightPlanV2(noAgent), {
+    code: "missing_maestro_device_capability",
+  });
 
   const unknownField = mobilePlan();
   Object.assign(getLeg(unknownField, "ios-simulator", "build").compute, { rootKey: "not-allowed" });

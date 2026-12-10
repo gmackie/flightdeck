@@ -247,9 +247,7 @@ export const RunnerEvent = S.Struct({
   reason: S.NullOr(S.String),
 });
 export const RunnerEvents = array(RunnerEvent);
-export const RunnerSamples = array(
-  S.Struct({ observedAt: S.Int, metrics: RunnerMetrics }),
-);
+export const RunnerSamples = array(S.Struct({ observedAt: S.Int, metrics: RunnerMetrics }));
 
 export const Status = S.Struct({
   workspaceId: Id,

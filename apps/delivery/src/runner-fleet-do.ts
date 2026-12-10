@@ -4,19 +4,19 @@ import {
   beginRunnerOperation,
   changeRunnerAdmission,
   createRunnerFleet,
-  listRunnerFleet,
-  recordRunnerHeartbeat,
-  reconcileRunnerFleet,
-  registerRunner,
-  releaseRunnerReservation,
-  renewRunnerReservation,
   requireCondition as ensure,
-  reserveRunner,
+  listRunnerFleet,
   type RunnerFleetEvent,
   type RunnerFleetState,
   type RunnerMetrics,
   type RunnerRequirements,
   type RunnerSpec,
+  reconcileRunnerFleet,
+  recordRunnerHeartbeat,
+  registerRunner,
+  releaseRunnerReservation,
+  renewRunnerReservation,
+  reserveRunner,
   validId,
 } from "@flightdeckhq/delivery";
 import type { DeliveryEnv } from "./bindings.ts";
@@ -57,7 +57,9 @@ export class RunnerFleetCoordinator extends DurableObject<DeliveryEnv> {
     if (!row) return createRunnerFleet(workspaceId);
     const state = JSON.parse(row.value) as RunnerFleetState;
     ensure(
-      state.workspaceId === workspaceId && state.schemaVersion === 1 && state.revision === row.revision,
+      state.workspaceId === workspaceId &&
+        state.schemaVersion === 1 &&
+        state.revision === row.revision,
       "runner_workspace_mismatch",
       "This runner fleet belongs to a different workspace or storage revision.",
       409,
@@ -83,7 +85,8 @@ export class RunnerFleetCoordinator extends DurableObject<DeliveryEnv> {
         .toArray()[0];
       ensure(
         (current?.revision ?? 0) === previous.revision &&
-          (!current || (JSON.parse(current.value) as RunnerFleetState).workspaceId === state.workspaceId),
+          (!current ||
+            (JSON.parse(current.value) as RunnerFleetState).workspaceId === state.workspaceId),
         "runner_revision_conflict",
         "A concurrent fleet update changed the expected state.",
         409,
@@ -144,20 +147,23 @@ export class RunnerFleetCoordinator extends DurableObject<DeliveryEnv> {
       activeReservations: state.reservations.filter(
         (value) => value.status === "running" || value.status === "reserved",
       ).length,
-      reconcilingReservations: state.reservations.filter(
-        (value) => value.status === "reconciling",
-      ).length,
-      eventsCursor: this.ctx.storage.sql
-        .exec<{ seq: number }>("SELECT COALESCE(MAX(sequence),0) AS seq FROM runner_fleet_events")
-        .toArray()[0]?.seq ?? 0,
+      reconcilingReservations: state.reservations.filter((value) => value.status === "reconciling")
+        .length,
+      eventsCursor:
+        this.ctx.storage.sql
+          .exec<{ seq: number }>("SELECT COALESCE(MAX(sequence),0) AS seq FROM runner_fleet_events")
+          .toArray()[0]?.seq ?? 0,
     };
   }
 
   async events(workspaceId: string, after: number, limit = 100): Promise<RunnerFleetEvent[]> {
     this.load(workspaceId);
     ensure(
-      Number.isSafeInteger(after) && after >= 0 &&
-        Number.isSafeInteger(limit) && limit >= 1 && limit <= 100,
+      Number.isSafeInteger(after) &&
+        after >= 0 &&
+        Number.isSafeInteger(limit) &&
+        limit >= 1 &&
+        limit <= 100,
       "invalid_runner_cursor",
       "Event pagination must use a nonnegative cursor and bounded limit.",
       400,
@@ -193,7 +199,10 @@ export class RunnerFleetCoordinator extends DurableObject<DeliveryEnv> {
         limit,
       )
       .toArray()
-      .map((row) => ({ observedAt: row.observed_at, metrics: JSON.parse(row.value) as RunnerMetrics }));
+      .map((row) => ({
+        observedAt: row.observed_at,
+        metrics: JSON.parse(row.value) as RunnerMetrics,
+      }));
   }
 
   /** Provision only after the enrollment authority has authenticated an operator. */
@@ -296,7 +305,14 @@ export class RunnerFleetCoordinator extends DurableObject<DeliveryEnv> {
   ) {
     const old = this.load(workspaceId);
     const now = Date.now();
-    const next = releaseRunnerReservation(old, operationId, generation, fence, cleanupReceiptId, now);
+    const next = releaseRunnerReservation(
+      old,
+      operationId,
+      generation,
+      fence,
+      cleanupReceiptId,
+      now,
+    );
     this.commit(old, next);
     await this.schedule(next, now);
   }

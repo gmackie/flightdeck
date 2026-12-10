@@ -64,7 +64,8 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
       inputSchema: C.standard(Schema.Struct(C.Workspace)),
       annotations: read,
     },
-    (input) => output(() => invoke(caller, input.workspaceId, { type: "fleetRead" }, C.RunnerFleetView)),
+    (input) =>
+      output(() => invoke(caller, input.workspaceId, { type: "fleetRead" }, C.RunnerFleetView)),
   );
   server.registerTool(
     "runway_runner_events",
@@ -76,7 +77,12 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
     },
     (input) =>
       output(() =>
-        invoke(caller, input.workspaceId, { type: "fleetEvents", after: input.after }, C.RunnerEvents),
+        invoke(
+          caller,
+          input.workspaceId,
+          { type: "fleetEvents", after: input.after },
+          C.RunnerEvents,
+        ),
       ),
   );
   server.registerTool(
