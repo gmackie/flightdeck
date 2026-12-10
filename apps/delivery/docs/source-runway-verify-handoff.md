@@ -53,7 +53,6 @@ The current Source reference runtime is limited to 512 files and 4 MiB. General 
 
 The next integration test should execute one real immutable Source fixture in Runway under a service principal, capture its produced artifact and runner receipt, and obtain a current Verify verdict. Only after that path passes should the Source merge or Runway deployment permits be enabled.
 
-
 ### Machine source acquisition (implementation)
 
 Runway now has `apps/delivery/src/source-acquisition.ts`: a service-binding-only client for `POST /api/machine/v1/acquire` on Source. It sends deployment-bound Nathan and Gatekeeper grants, validates a short-lived Source response, and verifies every file's SHA-256 and Git blob ID, the canonical Git tree, the Source manifest digest, and the exact commit object. The module has no public UI/API endpoint and returns `dispatchAuthority:false`. It must be called by the future trusted executor before consuming source inputs; it is not used to bypass existing Verify or OpenApproval clearances.
