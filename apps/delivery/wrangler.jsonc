@@ -15,7 +15,8 @@
     ]
   },
   "migrations": [
-    { "tag": "delivery-v1", "new_sqlite_classes": ["DeliveryCoordinator", "DeliverySessions"] }
+    { "tag": "delivery-v1", "new_sqlite_classes": ["DeliveryCoordinator", "DeliverySessions"] },
+    { "tag": "runway-fleet-v1", "new_sqlite_classes": ["RunnerFleetCoordinator"] }
   ],
   "services": [
     {
