@@ -17,11 +17,12 @@ assert(
   "Usage: node --experimental-transform-types scripts/check-verify-contract.mjs /path/to/verify/server",
 );
 const moduleAt = (path) => import(pathToFileURL(join(resolve(verifyServer), path)).href);
-const [{ VerifyService }, { Repository }, { SqliteDatabase }, verifyHash] = await Promise.all([
+const [{ VerifyService }, { Repository }, { SqliteDatabase }, verifyHash, verifyIntegrations] = await Promise.all([
   moduleAt("src/service.ts"),
   moduleAt("src/repository.ts"),
   moduleAt("tests/sqlite.ts"),
   moduleAt("src/canonical.ts"),
+  moduleAt("src/integration-providers.ts"),
 ]);
 const db = new SqliteDatabase();
 const now = 1_800_000_000_000;
@@ -192,6 +193,66 @@ try {
   );
   await verify.putProducer(owner, { ...producer, active: false }, 1, "producer-revoke");
   await assert.rejects(verify.verdict(owner, workspaceId, issued.id), { code: "conflict" });
+  // Source's real caller-owned acquire_plan wrapper plus Runway's disconnected
+  // build_plan_create request draft. This inspects identifiers only; it never
+  // grants a Verify verdict, Source publication or Runway execution lease.
+  const sourceTreeOid = "d".repeat(40);
+  const sourceManifestDigest = H("c");
+  const sourceAcquisition = {
+    synthetic: false, observedAt: new Date(now).toISOString(),
+    provenance: "caller-owned-source-runtime", productionQualified: false,
+    data: {
+      repositoryId: run.inputs.candidate.repositoryId,
+      revision: run.inputs.candidate.headRevision,
+      treeOid: sourceTreeOid, manifestDigest: sourceManifestDigest,
+      paths: [], files: [{ path: "BUILD.bazel", mode: "100644", oid: "e".repeat(40), digest: H("e"), size: 3 }],
+      selectedCount: 1, totalFiles: 1, selectedBytes: 3, totalBytes: 3,
+      completeSnapshot: true, missingPaths: [], historyComplete: true, mode: "full-snapshot",
+      dependencyClosure: "Caller-selected paths only; no language dependency inference.",
+    },
+  };
+  const planDraft = {
+    ok: true,
+    plan: {
+      id: "draft-1", digest: H("7"), requestDigest: H("7"),
+      digestKind: "requested-inputs", spec: null, specDigest: null,
+      repositoryId: run.inputs.candidate.repositoryId,
+      revision: run.inputs.candidate.headRevision,
+      treeOid: sourceTreeOid, manifestDigest: sourceManifestDigest,
+      targets: ["//..."], profileId: "balanced", plugins: ["bep"],
+      input: {
+        repositoryId: run.inputs.candidate.repositoryId, revision: run.inputs.candidate.headRevision,
+        treeOid: sourceTreeOid, manifestDigest: sourceManifestDigest,
+        targets: ["//..."], profileId: "balanced", plugins: ["bep"],
+      },
+      source: { status: "unverified", authority: "Source" }, ready: false,
+      provenance: { kind: "local-request-review", executionStarted: false },
+    },
+    connection: { configured: false },
+  };
+  const inspected = await verifyIntegrations.inspectSourceRunwayBuildPlan(
+    sourceAcquisition, planDraft,
+    { workspaceId, repositoryId: run.inputs.candidate.repositoryId,
+      revision: run.inputs.candidate.headRevision, treeOid: sourceTreeOid,
+      manifestDigest: sourceManifestDigest },
+  );
+  assert.equal(inspected.matchingSource, true);
+  assert.equal(inspected.executionAuthorized, false);
+  assert.equal(inspected.readyForExecution, false);
+  assert.equal(inspected.source.bytesVerified, false);
+  assert.deepEqual(inspected.build.targets, ["//..."]);
+  for (const field of ["revision", "treeOid", "manifestDigest"]) {
+    await assert.rejects(
+      verifyIntegrations.inspectSourceRunwayBuildPlan(sourceAcquisition, {
+        ...planDraft, plan: { ...planDraft.plan,
+          input: { ...planDraft.plan.input,
+            [field]: field === "manifestDigest" ? H("f") : "f".repeat(40) } },
+      }, { workspaceId, repositoryId: run.inputs.candidate.repositoryId,
+        revision: run.inputs.candidate.headRevision, treeOid: sourceTreeOid,
+        manifestDigest: sourceManifestDigest },
+      ), { code: "conflict" },
+    );
+  }
   const fixtureUrl = new URL(
     "../../../packages/delivery/fixtures/clearance-v1.json",
     import.meta.url,
@@ -211,6 +272,7 @@ try {
         "immutable-verdict-to-clearance",
         "changed-input-rejection",
         "live-producer-revocation",
+        "source-runway-build-plan-identity-and-authority",
       ],
       subjectDigest: binding.subjectDigest,
     }),

@@ -37,6 +37,10 @@ The state, audit event and outbox row are committed together. Event delivery is 
 
 The private operations UI and sign-in support Light, Dark, and System appearance. The authenticated design reference shares that preference on the same origin and uses simulated data.
 
+## Source and Verify qualification
+
+The [Source → Runway → Verify handoff](docs/source-runway-verify-handoff.md) documents the exact immutable source and build-plan identities, the caller-context versus trusted-evidence boundary, and the activation gates. The existing cross-product SQLite check also covers native Source acquisition / Runway draft matching (one-off, not recurring CI). This does not enable physical builds, merges or deployments.
+
 ## Local validation
 
 The additive package is independently installable on Node 24.22.3. This does not lower the legacy workspace's Node 26.13.1 requirement. Dependencies are pinned, with both an isolated npm lock and the existing pnpm workspace lock updated for the two new packages.
