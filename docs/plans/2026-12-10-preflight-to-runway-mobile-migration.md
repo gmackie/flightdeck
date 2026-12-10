@@ -107,6 +107,10 @@ Each recipe records toolchain digest, lockfile, plugin/config revisions, source+
 
 OTA updates must be compatible with the installed binary's declared `runtimeVersion` and channel. Require a separate Verify decision and OpenApproval policy for externally visible changes. An OTA JS bundle is not a replacement for a required native rebuild (new native modules, entitlements or config plugins). Capture backend min/max compatible API versions and rollback ability for future launches. Do not assume OTA rollback can remove a binary already installed.
 
+## Runner fleet and monitored compute allocation
+
+Runway now has an additive proposed resource-aware runner domain, SQLite Durable Object store, REST/MCP health telemetry and a responsive fleet tab. Every native build/Maestro/sign flight leg in proposed plan v2 declares OS, architecture, capabilities, CPU millicores, available memory MiB, scratch disk MiB, pool and workload isolation. See [Runner fleet architecture and qualification](2026-12-10-runway-runner-compute-fleet.md). The current live v1 executor does **not** yet acquire these reservations or dispatch to the Preflight/Mac worker fleet.
+
 ## 5. Cloudflare control plane, physical execution
 
 Runway's Workers/SQLite Durable Objects remain the durable authority for plans, attempts, idempotency, orchestration, audit, candidate records, actor permissions, credential references and provider observations. R2 retains immutable artifacts, logs, screenshots and videos subject to retention/ACL policies. D1/read models are projections, not authority for completion or approval. Queues/workflows and event outbox provide asynchronous work with durable retries.
