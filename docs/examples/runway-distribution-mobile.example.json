@@ -1,0 +1,154 @@
+{
+  "schema": "runway.distribution-flight-plan/v1",
+  "workspaceId": "sample-workspace",
+  "systemId": "sample-mobile",
+  "flightPlanId": "mobile-release",
+  "manifest": {
+    "id": "sample-mobile-manifest",
+    "digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+  },
+  "legs": [
+    {
+      "id": "apple-upload",
+      "kind": "distribution",
+      "operation": "apple.upload",
+      "targetKind": "app-store-connect",
+      "targetId": "mobile-ios-app",
+      "targetRevision": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "channel": "upload",
+      "artifact": {
+        "id": "io.example.mobile",
+        "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "mediaType": "application/octet-stream",
+        "version": "1.3.0+42"
+      },
+      "dependsOn": [],
+      "metadataDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "policyProfileId": "apple-upload",
+      "desiredOutcome": "uploaded",
+      "precondition": {
+        "kind": "build-absent-or-matching"
+      }
+    },
+    {
+      "id": "testflight-internal",
+      "kind": "distribution",
+      "operation": "apple.testflight.assign-internal",
+      "targetKind": "app-store-connect",
+      "targetId": "mobile-ios-app",
+      "targetRevision": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "channel": "internal",
+      "artifact": {
+        "id": "io.example.mobile",
+        "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "mediaType": "application/octet-stream",
+        "version": "1.3.0+42"
+      },
+      "dependsOn": [
+        "apple-upload"
+      ],
+      "metadataDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "policyProfileId": "internal-testers",
+      "desiredOutcome": "available_to_group",
+      "precondition": {
+        "kind": "build-processed"
+      }
+    },
+    {
+      "id": "beta-review",
+      "kind": "distribution",
+      "operation": "apple.testflight.submit-beta-review",
+      "targetKind": "app-store-connect",
+      "targetId": "mobile-ios-app",
+      "targetRevision": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "channel": "external-review",
+      "artifact": {
+        "id": "io.example.mobile",
+        "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "mediaType": "application/octet-stream",
+        "version": "1.3.0+42"
+      },
+      "dependsOn": [
+        "testflight-internal"
+      ],
+      "metadataDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "policyProfileId": "external-beta-review",
+      "desiredOutcome": "beta_review_accepted",
+      "precondition": {
+        "kind": "build-processed"
+      }
+    },
+    {
+      "id": "testflight-external",
+      "kind": "distribution",
+      "operation": "apple.testflight.assign-external",
+      "targetKind": "app-store-connect",
+      "targetId": "mobile-ios-app",
+      "targetRevision": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "channel": "external",
+      "artifact": {
+        "id": "io.example.mobile",
+        "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "mediaType": "application/octet-stream",
+        "version": "1.3.0+42"
+      },
+      "dependsOn": [
+        "beta-review"
+      ],
+      "metadataDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "policyProfileId": "external-testers",
+      "desiredOutcome": "available_to_group",
+      "precondition": {
+        "kind": "beta-review-accepted"
+      }
+    },
+    {
+      "id": "app-review",
+      "kind": "distribution",
+      "operation": "apple.appstore.submit-review",
+      "targetKind": "app-store-connect",
+      "targetId": "mobile-ios-app",
+      "targetRevision": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "channel": "app-review",
+      "artifact": {
+        "id": "io.example.mobile",
+        "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "mediaType": "application/octet-stream",
+        "version": "1.3.0+42"
+      },
+      "dependsOn": [
+        "testflight-external"
+      ],
+      "metadataDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "policyProfileId": "public-submission",
+      "desiredOutcome": "app_review_accepted",
+      "precondition": {
+        "kind": "app-version-ready"
+      }
+    },
+    {
+      "id": "appstore-public",
+      "kind": "distribution",
+      "operation": "apple.appstore.release",
+      "targetKind": "app-store-connect",
+      "targetId": "mobile-ios-app",
+      "targetRevision": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "channel": "public",
+      "artifact": {
+        "id": "io.example.mobile",
+        "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "mediaType": "application/octet-stream",
+        "version": "1.3.0+42"
+      },
+      "dependsOn": [
+        "app-review"
+      ],
+      "metadataDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "policyProfileId": "public-app-release",
+      "desiredOutcome": "publicly_available",
+      "precondition": {
+        "kind": "pending-developer-release"
+      }
+    }
+  ]
+}

@@ -169,3 +169,11 @@ First qualify the production authority: exact policy registration, current Verif
 | Real consumer | One automated and one manually reviewed staging flight use a qualified executor and independent runtime observation. |
 
 Source tests cover protocol, state-machine, SQLite and native workerd boundaries with synthetic authorities. Passing them does not certify the missing production adapters. After staging qualification, add versioned manifest-plan and secret-action subjects, suite notifications and historical inspection, then migrate a controlled ForgeGraph environment. Production ownership transfer remains a separate approved operation.
+
+## Distribution flight leg clearance extension (proposed)
+
+Publishing TestFlight builds, submitting App Store review, releasing App Store versions, publishing npm/UPM packages, moving OCI tags and deprecating published packages are **separate actions** from the implemented v1 `flightdeck.leg.dispatch` bridge. Do not treat the existing deployment clearance as permission to publish. Each requires a new versioned subject, exact artifact/metadata digest, registered target profile, provider namespace/version/channel, expected remote state, policy digest, actor/ownership epoch, Verify verdict, OpenApproval decision and fenced one-time operation. The first-party Runway publisher must recheck current provider state at execution and reconcile lost acknowledgements.
+
+Policy examples: automatically clear an internal test channel only under a registered policy and current Verify result; require independently qualified manual release approval where publishing externally. Apple and npm independently enforce their own review or 2FA steps, which OpenApproval cannot impersonate. A partially published flight is retained with per-leg receipts and explicit remediation rather than falsely rolled back. See [distribution flight legs](2026-12-10-runway-distribution-flight-legs.md) for adapter and qualification details.
+
+This extension is **documented only**. The existing private bridge and runtime do not authorize these distribution actions.

@@ -115,3 +115,7 @@ This keeps the Cloudflare-first architecture compatible with managed builds and 
 ## Clearance integration follow-up
 
 The [OpenApproval clearance plan](2026-12-10-runway-openapproval-clearance.md) now supplies the shared authority record for automated and manual gates on the existing flight-leg subject. New application admission requires exact policy registration, current Verify, fresh Gatekeeper authorization and an OpenApproval execution claim. This does not turn manifest inspection/planning into deployment: manifest-plan subjects, concrete Alchemy mutation and artifact publication still require the qualification above. Historical subject digests and the scope of this original increment remain unchanged.
+
+## Distribution destination extension (proposed)
+
+Distribution destinations—TestFlight, the App Store, npm, UPM, and OCI registries—are modeled as typed publication legs referencing sealed package artifacts, not as fake Cloudflare runtime environments. The existing v1 manifest and environment plan remain unchanged pending a versioned generic artifact/leg contract. See [distribution flight legs](2026-12-10-runway-distribution-flight-legs.md) and its [schema](../schemas/runway-distribution-flight-plan.schema.json), [LevelForge registry example](../examples/runway-distribution-levelforge.example.json), and [mobile App Store example](../examples/runway-distribution-mobile.example.json). No provider publication is activated by these fixtures.
