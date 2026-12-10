@@ -4,7 +4,7 @@ Runway (formerly Flightdeck for deployments) is a Cloudflare-native deployment a
 
 The [delivery control plane](apps/delivery/README.md) coordinates versioned plans, clearance, and execution through authenticated REST and MCP. The design reference uses simulated data. The existing Flightdeck analytics applications and SDKs follow their separate Dataflare migration.
 
-**Mobile consolidation:** [Preflight → Runway migration RFC](docs/plans/2026-12-10-preflight-to-runway-mobile-migration.md) defines the planned absorption of native iOS/Android builds, device labs, signing, TestFlight/Play, Expo OTA, and fleet orchestration. A read-only import planner and unit tests have been added to `packages/delivery`; production provider cutover is **not** implemented.
+**Automated delivery expansion:** [Preflight → Runway migration RFC](docs/plans/2026-12-10-preflight-to-runway-mobile-migration.md), [native runner fleet](docs/plans/2026-12-10-runway-runner-compute-fleet.md), and [TestFlight/App Store/npm automation](docs/plans/2026-12-10-automated-store-and-npm-releases.md) define the consolidated iOS/Android/Maestro and package-release platform. Versioned Flight Plan and Verify/OpenApproval one-use gate domain contracts and tests have been added to `packages/delivery`; the production v2 executor and native/store/npm provider cutover are **not** implemented.
 
 ## Native engine implementation
 
