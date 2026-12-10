@@ -36,6 +36,7 @@ export type FlightBuildLegV2 = FlightLegBaseV2 & {
   kind: "build";
   platform: MobilePlatformV2;
   variantId: string;
+  applicationId: string;
   configurationDigest: string;
   recipeDigest: string;
   toolchainDigest: string;
@@ -58,6 +59,7 @@ export type FlightSignLegV2 = FlightLegBaseV2 & {
   kind: "sign";
   platform: MobilePlatformV2;
   variantId: string;
+  applicationId: string;
   inputArtifactKey: string;
   signingIdentityRef: ObjectRef;
   output: { key: string; format: "ios-ipa" | "android-aab" };
@@ -73,6 +75,7 @@ export type FlightStoreLegV2 = FlightLegBaseV2 & {
   kind: "store";
   platform: MobilePlatformV2;
   variantId: string;
+  applicationId: string;
   artifactKey: string;
   verifiedBy: string;
   environmentId: string;
@@ -215,15 +218,15 @@ const base = [
 function acceptedFields(leg: FlightLegV2): string[] {
   switch (leg.kind) {
     case "build":
-      return [...base, "platform", "variantId", "configurationDigest", "recipeDigest", "toolchainDigest", "output"];
+      return [...base, "platform", "variantId", "applicationId", "configurationDigest", "recipeDigest", "toolchainDigest", "output"];
     case "maestro":
       return [...base, "platform", "variantId", "inputArtifactKey", "evidenceKey", "applicationId", "suite", "devices", "shards"];
     case "sign":
-      return [...base, "platform", "variantId", "inputArtifactKey", "signingIdentityRef", "output"];
+      return [...base, "platform", "variantId", "applicationId", "inputArtifactKey", "signingIdentityRef", "output"];
     case "verify":
       return [...base, "evidenceKeys", "verdictKey"];
     case "store":
-      return [...base, "platform", "variantId", "artifactKey", "verifiedBy", "environmentId", "destination"];
+      return [...base, "platform", "variantId", "applicationId", "artifactKey", "verifiedBy", "environmentId", "destination"];
   }
 }
 
@@ -297,6 +300,7 @@ export async function publishMobileFlightPlanV2(
     if (leg.kind === "build") {
       ensure(platform(leg.platform), "invalid_v2_platform", "Build platform must be iOS or Android.", 400);
       ensureText(leg.variantId, "Invalid Create variant ID.");
+      ensureText(leg.applicationId, "Native build needs an exact platform application ID.");
       ensureDigest(leg.configurationDigest, "Build configuration must be pinned.");
       ensureDigest(leg.recipeDigest, "Build recipe must be pinned.");
       ensureDigest(leg.toolchainDigest, "Build toolchain must be pinned.");
@@ -360,8 +364,10 @@ export async function publishMobileFlightPlanV2(
     } else if (leg.kind === "sign") {
       ensure(platform(leg.platform), "invalid_v2_platform", "Sign platform must be iOS or Android.", 400);
       ensureText(leg.variantId, "Invalid Create variant ID.");
+      ensureText(leg.applicationId, "Signing needs an exact platform application ID.");
       ensureText(leg.inputArtifactKey, "Sign must consume a pinned unsigned artifact key.");
       validateReference(leg.signingIdentityRef, input.workspaceId);
+      keysOnly(leg.signingIdentityRef, ["workspaceId", "authority", "kind", "id", "revision"]);
       ensure(
         leg.output &&
           leg.output.format === (leg.platform === "ios" ? "ios-ipa" : "android-aab"),
@@ -392,6 +398,7 @@ export async function publishMobileFlightPlanV2(
     } else if (leg.kind === "store") {
       ensure(platform(leg.platform), "invalid_v2_platform", "Store platform must be iOS or Android.", 400);
       ensureText(leg.variantId, "Invalid Create variant ID.");
+      ensureText(leg.applicationId, "Store needs an exact platform application ID.");
       ensureText(leg.artifactKey, "Store must consume a signed artifact.");
       ensureText(leg.verifiedBy, "Store requires a named Verify gate.");
       ensureText(leg.environmentId, "Store target needs a fenced environment.");
@@ -415,6 +422,7 @@ export async function publishMobileFlightPlanV2(
         producer?.kind === "build" &&
           producer.platform === leg.platform &&
           producer.variantId === leg.variantId &&
+          producer.applicationId === leg.applicationId &&
           producer.output.format === (leg.platform === "ios" ? "ios-simulator" : "android-emulator"),
         "invalid_v2_test_artifact",
         "Maestro must test an exact native simulator/emulator build of the same variant.",
@@ -427,6 +435,7 @@ export async function publishMobileFlightPlanV2(
         producer?.kind === "build" &&
           producer.platform === leg.platform &&
           producer.variantId === leg.variantId &&
+          producer.applicationId === leg.applicationId &&
           producer.output.format === (leg.platform === "ios" ? "ios-archive" : "android-bundle"),
         "invalid_v2_sign_artifact",
         "Signing must consume the same-variant native archive/bundle build.",
@@ -451,6 +460,7 @@ export async function publishMobileFlightPlanV2(
         signed?.kind === "sign" &&
           signed.platform === leg.platform &&
           signed.variantId === leg.variantId &&
+          signed.applicationId === leg.applicationId &&
           gate?.kind === "verify",
         "invalid_v2_store_provenance",
         "Store needs a signed artifact and an explicit Verify verdict for this variant.",
@@ -462,7 +472,7 @@ export async function publishMobileFlightPlanV2(
       ensure(unsigned?.kind === "build", "invalid_v2_store_provenance", "Missing signed source build.", 400);
       const tested = gate.evidenceKeys.some((key) => {
         const suite = outputs.get(key);
-        if (suite?.kind !== "maestro" || suite.platform !== leg.platform || suite.variantId !== leg.variantId)
+        if (suite?.kind !== "maestro" || suite.platform !== leg.platform || suite.variantId !== leg.variantId || suite.applicationId !== leg.applicationId)
           return false;
         const testBuild = outputs.get(suite.inputArtifactKey);
         return testBuild?.kind === "build" &&
