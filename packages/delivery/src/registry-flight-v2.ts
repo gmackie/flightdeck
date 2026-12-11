@@ -480,10 +480,20 @@ export function validateRegistryLeg(
     outputsMatchFamily(leg);
     for (const item of leg.outputs) outputKey(outputs, item.key, leg);
   } else if (leg.kind === "registry-test") {
-    ensure(isFamily(leg.family), "invalid_registry_family", "Unknown registry package family.", 400);
+    ensure(
+      isFamily(leg.family),
+      "invalid_registry_family",
+      "Unknown registry package family.",
+      400,
+    );
     checkedIdentity(leg.family, leg.packageName, leg.packageVersion);
     compute(leg);
-    ensure(validDigest(leg.suiteDigest), "invalid_registry_test_digest", "Pin the exact test recipe.", 400);
+    ensure(
+      validDigest(leg.suiteDigest),
+      "invalid_registry_test_digest",
+      "Pin the exact test recipe.",
+      400,
+    );
     artifactKeys(leg.artifactKeys);
     outputKey(outputs, leg.evidenceKey, leg);
   } else {
@@ -500,13 +510,21 @@ export function validateRegistryLeg(
 }
 
 function outputKey(outputs: Map<string, FlightLegV2>, key: string, leg: FlightLegV2): void {
-  ensure(id(key) && !outputs.has(key), "duplicate_v2_output", "Artifact/evidence keys need one producer.", 400);
+  ensure(
+    id(key) && !outputs.has(key),
+    "duplicate_v2_output",
+    "Artifact/evidence keys need one producer.",
+    400,
+  );
   outputs.set(key, leg);
 }
 function artifactKeys(values: string[]): void {
   ensure(
-    Array.isArray(values) && values.length >= 1 && values.length <= 16 &&
-      values.every(id) && new Set(values).size === values.length,
+    Array.isArray(values) &&
+      values.length >= 1 &&
+      values.length <= 16 &&
+      values.every(id) &&
+      new Set(values).size === values.length,
     "invalid_registry_artifact_keys",
     "Artifact references must be distinct and bounded.",
     400,
@@ -520,17 +538,30 @@ export function validateRegistryDependencies(
   leg: RegistryFlightLegV2,
   outputs: Map<string, FlightLegV2>,
   byId: Map<string, FlightLegV2>,
-  requireDependency: (producer: FlightLegV2, downstream: FlightLegV2, byId: Map<string, FlightLegV2>) => void,
+  requireDependency: (
+    producer: FlightLegV2,
+    downstream: FlightLegV2,
+    byId: Map<string, FlightLegV2>,
+  ) => void,
 ): void {
   if (leg.kind === "registry-pack") return;
   if (leg.kind === "registry-test") {
     const producers = leg.artifactKeys.map((key) => outputs.get(key));
     ensure(
-      producers.length > 0 && producers.every((p) => p?.kind === "registry-pack" && p.family === leg.family &&
-        p.packageName === leg.packageName && p.packageVersion === leg.packageVersion) &&
+      producers.length > 0 &&
+        producers.every(
+          (p) =>
+            p?.kind === "registry-pack" &&
+            p.family === leg.family &&
+            p.packageName === leg.packageName &&
+            p.packageVersion === leg.packageVersion,
+        ) &&
         producers.every((p) => p === producers[0]) &&
         producers[0]?.kind === "registry-pack" &&
-        sameSet(leg.artifactKeys, producers[0].outputs.map((out) => out.key)),
+        sameSet(
+          leg.artifactKeys,
+          producers[0].outputs.map((out) => out.key),
+        ),
       "registry_test_artifact_mismatch",
       "Registry tests must install/inspect every artifact in the exact package's immutable build set.",
       400,
@@ -541,13 +572,19 @@ export function validateRegistryDependencies(
     const verified = byId.get(leg.verifiedBy);
     ensure(
       packaged.length > 0 &&
-        packaged.every((p) => p?.kind === "registry-pack" &&
-          p.family === leg.destination.family &&
-          p.packageName === leg.destination.packageName &&
-          p.packageVersion === leg.destination.packageVersion) &&
+        packaged.every(
+          (p) =>
+            p?.kind === "registry-pack" &&
+            p.family === leg.destination.family &&
+            p.packageName === leg.destination.packageName &&
+            p.packageVersion === leg.destination.packageVersion,
+        ) &&
         packaged.every((p) => p === packaged[0]) &&
         packaged[0]?.kind === "registry-pack" &&
-        sameSet(leg.artifactKeys, packaged[0].outputs.map((out) => out.key)) &&
+        sameSet(
+          leg.artifactKeys,
+          packaged[0].outputs.map((out) => out.key),
+        ) &&
         verified?.kind === "verify",
       "registry_release_provenance_mismatch",
       "A registry release must bind one exact package artifact set and downstream Verify decision.",
@@ -577,7 +614,14 @@ export function validateRegistryDependencies(
 export function registryWriterKey(leg: FlightRegistryPublishLegV2): string {
   const d = leg.destination;
   return JSON.stringify([
-    d.connectionRef.workspaceId, d.connectionRef.id, d.connectionRef.revision,
-    d.provider, d.family, d.repository, d.packageName, d.packageVersion, d.tag ?? "",
+    d.connectionRef.workspaceId,
+    d.connectionRef.id,
+    d.connectionRef.revision,
+    d.provider,
+    d.family,
+    d.repository,
+    d.packageName,
+    d.packageVersion,
+    d.tag ?? "",
   ]);
 }
