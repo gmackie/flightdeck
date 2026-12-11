@@ -4,7 +4,7 @@
     "title": "01  /  The full platform",
     "subtitle": "A customer-owned Cloudflare account \u00b7 proposed architecture",
     "decisions": [
-      "Hire owns recruiting; People owns the employee directory and groups; Atlas owns catalog context; Verify owns verification evidence; Flightdeck owns the full delivery lifecycle.",
+      "Hire owns recruiting; People owns the employee directory and groups; Atlas owns catalog context; Verify owns verification evidence; Runway owns the full delivery lifecycle.",
       "Candidate identities remain recruiting records, separate from the People employee directory. Candidate and staff authorization policies differ; calendar grants are separate from sign-in.",
       "Customer-owned data, credentials, state and runtime remain inside the installation boundary. Delivery backends shown here are proposed; the sites are working UI prototypes."
     ],
@@ -90,21 +90,21 @@
   {
     "id": "09-delivery",
     "title": "09  /  ADLC to an observed release",
-    "subtitle": "People identifies teams; Atlas catalogs systems; Flightdeck owns delivery; Verify supplies evidence",
+    "subtitle": "People identifies teams; Atlas catalogs systems; Runway owns delivery; Verify supplies evidence",
     "decisions": [
-      "Flightdeck owns release artifacts, compilation, plans, apply/reconciliation, state, drift, rollouts and recovery. Atlas supplies catalog context; Verify supplies evidence, not deployment authority.",
+      "Runway owns release artifacts, compilation, plans, apply/reconciliation, state, drift, rollouts and recovery. Atlas supplies catalog context; Verify supplies evidence, not deployment authority.",
       "Evidence binds actual composition, artifact digests, dataset generation and policy. Material changes invalidate eligibility; a UI link or green chart is not an admission receipt.",
       "A coherent cohort follows one release across Workers and async messages. Traffic rollback does not automatically reverse durable data or external effects.",
-      "People, Atlas, Verify and Flightdeck can themselves be cataloged, previewed and released as systems. Bootstrap recovery remains independently accessible. These are planned backend contracts."
+      "People, Atlas, Verify and Runway can themselves be cataloged, previewed and released as systems. Bootstrap recovery remains independently accessible. These are planned backend contracts."
     ],
     "scope": "System previews, release gates and recovery"
   },
   {
     "id": "10-adapters",
     "title": "10  /  Native delivery and migration bridges",
-    "subtitle": "Planned full replacement: Flightdeck compiler, planner, state and reconciliation",
+    "subtitle": "Planned full replacement: Runway compiler, planner, state and reconciliation",
     "decisions": [
-      "Flightdeck is the intended replacement for Atlantis coordination, Terraform-style planning/state/reconciliation, and the cdk8s compiler frontend. Qualified native domains require no legacy engine.",
+      "Runway is the intended replacement for Atlantis coordination, Terraform-style planning/state/reconciliation, and the cdk8s compiler frontend. Qualified native domains require no legacy engine.",
       "Existing tools are migration or interoperability bridges. Preserve their locks and state until resources are observed, imported and explicitly transferred; never run competing writers.",
       "Approval binds exact artifacts, inputs, dependency receipts, observed-state versions and policy. Unknown provider outcomes quarantine the state domain until reconciliation; lease expiry alone is insufficient.",
       "Effect supplies typed services and retries; Workflows and DO journals supply durability. Go handles native/private execution; Rust kernels provide bounded computation, not a second state authority.",
@@ -119,7 +119,7 @@
     "decisions": [
       "A plan revision is immutable; a run pins it; each retry has a new attempt. Historical failures remain visible and cannot silently supply successful downstream inputs.",
       "Clearance is attached to the destination leg and names its predecessors. FlightRunDO owns consumption and the next leg intent in one local transaction; cross-object resource acquisition remains a durable protocol.",
-      "Verify and Dataflare supply evidence. Flightdeck owns delivery decisions and resource authority. D1 and the realtime UI are projections, not approval authorities.",
+      "Verify and Dataflare supply evidence. Runway owns delivery decisions and resource authority. D1 and the realtime UI are projections, not approval authorities.",
       "Effect supplies typed application services. Workflows and DO storage supply durability. These backend components are proposed; the browser prototype uses synthetic local data."
     ],
     "scope": "Flight plan, run, leg attempt and delivery authority"

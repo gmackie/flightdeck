@@ -1,0 +1,61 @@
+{
+  "workspaceId": "acme",
+  "systemId": "payments",
+  "id": "staging",
+  "revision": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+  "accountId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "ownershipEpoch": 2,
+  "configurationDigest": "sha256:7777777777777777777777777777777777777777777777777777777777777777",
+  "alchemy": {
+    "stack": "payments",
+    "stage": "staging",
+    "providerVersion": "2.0.0-beta.88"
+  },
+  "unitNames": [
+    {
+      "unitId": "api-unit",
+      "workerName": "payments-api-staging"
+    },
+    {
+      "unitId": "web-unit",
+      "workerName": "payments-web-staging"
+    }
+  ],
+  "resources": [
+    {
+      "requirementId": "flow",
+      "kind": "workflow",
+      "accountId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "resourceId": "payments-workflow-staging"
+    },
+    {
+      "requirementId": "artifacts",
+      "kind": "r2",
+      "accountId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "resourceId": "payments-artifacts-staging"
+    },
+    {
+      "requirementId": "task",
+      "kind": "container",
+      "accountId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "resourceId": "registry.cloudflare.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/payments-task@sha256:4444444444444444444444444444444444444444444444444444444444444444"
+    },
+    {
+      "requirementId": "api-unit",
+      "kind": "service",
+      "accountId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "resourceId": "payments-api-staging"
+    }
+  ],
+  "secrets": [
+    {
+      "requirementId": "payments-token",
+      "kind": "secrets-store",
+      "accountId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "storeId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "secretName": "payments-staging-token-r004",
+      "rotationRevision": "r004",
+      "semantics": "mutable-slot"
+    }
+  ]
+}

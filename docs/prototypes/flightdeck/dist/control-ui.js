@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
 
-  root.FlightdeckControlUI = function (ctx) {
+  root.RunwayControlUI = root.FlightdeckControlUI = function (ctx) {
     const {ui, control, catalog, integrations, esc, icon, render, route, toast, setHTML} = ctx;
     const tabs = [
       ['resources', 'Resources', 'layers'], ['plans', 'Change plans', 'document'],
@@ -131,7 +131,7 @@
         <section class="ctl-section">${panelHeading('Capability envelope')}<div class="ctl-capabilities">${(p.capabilities||[]).map(c=>`<div><strong>${esc(c.name)}</strong>${state(c.status,c.status==='available'?'Available':c.status==='limited'?'Limited':'Missing')}<p>${esc(c.note)}</p></div>`).join('')}</div></section>
         ${p.preflightProgress!=null?progress(p.preflightProgress,'Provider preflight progress'):''}<section class="ctl-section">${panelHeading('Preflight checks',p.lastChecked!=null?`<span class="ctl-subtle">${age(s.time,p.lastChecked)}</span>`:'')}<div class="ctl-checks">${(p.checks||[]).map(c=>`<div>${state(c.status)}<span><strong>${esc(c.name)}</strong><small>${esc(c.detail)}</small></span></div>`).join('')}</div></section>
         ${wizard?providerWizard(p,wizard):''}
-        <section class="ctl-section">${panelHeading('Ownership boundary')}<p class="ctl-copy">${p.mode==='compiler'?'Synthesize immutable manifests, then hand them to the qualified resource owner. Compiling a manifest does not reconcile its deployed resources.':p.mode==='stack owner'?'The stack remains the resource owner until an explicit adoption transfers authority. Native mutations must not compete with it.':p.mode==='release owner'?'Declare whether the chart is rendered into Flightdeck-owned resources or managed as a native release. Hooks and retained resources need observed cleanup.':p.mode==='engine bridge'?'Preserve the pinned engine and existing state backend during migration. Apply the approved saved plan; do not silently create a new one.':'Resolve every logical target to its physical identity. Scope credentials and enforce the current ownership generation at the mutation boundary.'}</p></section>
+        <section class="ctl-section">${panelHeading('Ownership boundary')}<p class="ctl-copy">${p.mode==='compiler'?'Synthesize immutable manifests, then hand them to the qualified resource owner. Compiling a manifest does not reconcile its deployed resources.':p.mode==='stack owner'?'The stack remains the resource owner until an explicit adoption transfers authority. Native mutations must not compete with it.':p.mode==='release owner'?'Declare whether the chart is rendered into Runway-owned resources or managed as a native release. Hooks and retained resources need observed cleanup.':p.mode==='engine bridge'?'Preserve the pinned engine and existing state backend during migration. Apply the approved saved plan; do not silently create a new one.':'Resolve every logical target to its physical identity. Scope credentials and enforce the current ownership generation at the mutation boundary.'}</p></section>
       </div><footer class="ctl-command-bar"><div><span class="ctl-subtle">${icon('lock',14)}No credentials requested in this prototype</span></div><div>${btn(wizard?'Close setup':'Configure provider','ctl-provider-setup',`data-id="${esc(p.id)}"`)}${commandButton(p.preflightProgress!=null?'Checking capabilities…':'Run scenario preflight','provider.preflight',p.id,true,p.preflightProgress!=null)}</div></footer>`;
     }
     function providerWizard(p,w){

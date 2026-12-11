@@ -7,7 +7,7 @@
   'use strict';
   const clone = value => JSON.parse(JSON.stringify(value));
   const key = 'branchline-workspace-v1';
-  const adapters = ['Flightdeck native','Wrangler','Alchemy','Vercel','Terraform','OpenTofu','Atlantis','CDK','Pulumi','Kubernetes','cdk8s','Helm','Argo CD','Flux','Custom'];
+  const adapters = ['Runway native','Wrangler','Alchemy','Vercel','Terraform','OpenTofu','Atlantis','CDK','Pulumi','Kubernetes','cdk8s','Helm','Argo CD','Flux','Custom'];
   const initials = name => name.split(/\s+/).filter(Boolean).slice(0,2).map(p => p[0]).join('').toUpperCase();
   const component = (id,name,kind,provider,adapter) => ({id,name,kind,provider,adapter});
   const link = (from,to) => ({from,to});
@@ -24,9 +24,9 @@
       dependencies:[link('worker-a','worker-b'),link('worker-a','worker-c'),link('worker-b','coordination'),link('worker-c','records'),link('worker-d','objects'),link('worker-e','records')]
     },
     {
-      id:'hiring-platform',projectId:'customer',name:'Hiring platform',description:'Candidate hub, requisitions, scheduling, interviews and onboarding in one isolated system.',repo:'acme/hiring-platform',root:'systems/hiring',owner:'Talent platform',ownerInitials:'TP',adapters:['Flightdeck native'],journey:'Interview booking completion',journeyPopulation:'Eligible matured booking attempts',policy:'hiring-release/v3',schema:'v17',artifact:'8d2a71b',blueArtifact:'71e90ac',
+      id:'hiring-platform',projectId:'customer',name:'Hiring platform',description:'Candidate hub, requisitions, scheduling, interviews and onboarding in one isolated system.',repo:'acme/hiring-platform',root:'systems/hiring',owner:'Talent platform',ownerInitials:'TP',adapters:['Runway native'],journey:'Interview booking completion',journeyPopulation:'Eligible matured booking attempts',policy:'hiring-release/v3',schema:'v17',artifact:'8d2a71b',blueArtifact:'71e90ac',
       dataset:{id:'hiring-safe-v17',name:'Hiring staging 17',source:'Production-shaped D1 + R2',policy:'hiring-safe/v3',mode:'Synthetic identities with preserved application, slot and document relationships',rows:42000,objects:840},
-      components:[component('apps-edge','Apps edge','service','Workers','Flightdeck native'),component('talent-core','Talent core','service','Workers','Flightdeck native'),component('scheduling-core','Scheduling core','service','Workers','Flightdeck native'),component('interview-core','Interview core','service','Workers','Flightdeck native'),component('process-worker','Durable processes','worker','Workers','Flightdeck native'),component('integration-worker','Connector effects','worker','Workers','Flightdeck native'),component('projection-worker','Read projections','worker','Workers','Flightdeck native'),component('realtime-agent-worker','Realtime + MCP','service','Workers','Flightdeck native'),component('domain-state','Domain ownership','state','Durable Objects','Flightdeck native'),component('read-model','Hiring projections','database','D1','Flightdeck native'),component('documents','Sanitized documents','object-store','R2','Flightdeck native'),component('events','Domain events','queue','Queues','Flightdeck native')],
+      components:[component('apps-edge','Apps edge','service','Workers','Runway native'),component('talent-core','Talent core','service','Workers','Runway native'),component('scheduling-core','Scheduling core','service','Workers','Runway native'),component('interview-core','Interview core','service','Workers','Runway native'),component('process-worker','Durable processes','worker','Workers','Runway native'),component('integration-worker','Connector effects','worker','Workers','Runway native'),component('projection-worker','Read projections','worker','Workers','Runway native'),component('realtime-agent-worker','Realtime + MCP','service','Workers','Runway native'),component('domain-state','Domain ownership','state','Durable Objects','Runway native'),component('read-model','Hiring projections','database','D1','Runway native'),component('documents','Sanitized documents','object-store','R2','Runway native'),component('events','Domain events','queue','Queues','Runway native')],
       dependencies:[link('apps-edge','talent-core'),link('apps-edge','scheduling-core'),link('apps-edge','interview-core'),link('talent-core','domain-state'),link('scheduling-core','domain-state'),link('interview-core','domain-state'),link('process-worker','integration-worker'),link('domain-state','events'),link('events','projection-worker'),link('projection-worker','read-model'),link('realtime-agent-worker','events'),link('talent-core','documents')]
     },
     {
@@ -131,7 +131,7 @@
       if (input.repo != null && !validText(input.repo,1,140)) return {ok:false,reason:'Use a repository label between 1 and 140 characters.'};
       if (input.root != null && !validText(input.root,1,140)) return {ok:false,reason:'Use a source root between 1 and 140 characters.'};
       if (input.owner != null && !validText(input.owner,1,80)) return {ok:false,reason:'Use an owner name between 1 and 80 characters.'};
-      const selected = Array.isArray(input.adapters) ? [...new Set(input.adapters.map(a=>a==='Branchline native'?'Flightdeck native':a))] : ['Custom'];
+      const selected = Array.isArray(input.adapters) ? [...new Set(input.adapters.map(a=>['Branchline native','Flightdeck native'].includes(a)?'Runway native':a))] : ['Custom'];
       if (!selected.length || selected.length > 10 || selected.some(a => !adapters.includes(a))) return {ok:false,reason:'Choose at least one supported deployment adapter.'};
       const id = this.uniqueId(name,this._systems), owner = text(input.owner,80) || project.owner;
       const system = {

@@ -1,4 +1,4 @@
-# Flightdeck-owned engine: directly replacing OpenTofu
+# Runway-owned engine: directly replacing OpenTofu
 
 **Product direction:** OpenTofu itself is in the replacement scope. A permanent Terraform/OpenTofu command wrapper is not the destination.
 
@@ -8,18 +8,18 @@
 
 ## 1. The accelerated route
 
-Flightdeck should own and ship its resource engine directly, beginning with a provenance-preserving **OpenTofu-derived Go core**. Reuse the established semantic implementation and provider ecosystem, then replace its execution, persistence and authoring boundaries behind explicit contracts. An unmodified pinned OpenTofu release remains a reference for compatibility testing. Optional legacy runners serve bounded migrations; they are not a prerequisite for starting native work or a permanent implementation hidden behind the UI.
+Runway should own and ship its resource engine directly, beginning with a provenance-preserving **OpenTofu-derived Go core**. Reuse the established semantic implementation and provider ecosystem, then replace its execution, persistence and authoring boundaries behind explicit contracts. An unmodified pinned OpenTofu release remains a reference for compatibility testing. Optional legacy runners serve bounded migrations; they are not a prerequisite for starting native work or a permanent implementation hidden behind the UI.
 
 The result is a maintained derived engine. It is not a clean-room rewrite, and retaining useful upstream code is compatible with replacing the original product and executable. We own releases, supported semantics, state migration, security fixes, diagnostics, APIs and qualification. Any future removal of inherited components must justify its benefit against its regression and maintenance cost.
 
-| Approach | Role in Flightdeck |
+| Approach | Role in Runway |
 | --- | --- |
 | Run the original `tofu`/`terraform` executable | Optional, visibly labeled migration adapter; unmodified reference runs for testing |
 | Fork/refactor the semantic core into `flightdeck-engine` | Recommended direct implementation: own binary and typed service contract, preserving mature behavior |
 | Build a new engine from HCL/value libraries and provider RPCs | Possible later work, after a narrow independently qualified replacement exists; not the fastest route to broad correctness |
 | Rewrite everything in Rust | No default requirement. Introduce Rust at a measured boundary where it improves the product and passes the same contract |
 
-Native here describes Flightdeck's authority and engine interface. It does not imply that every cloud operation executes inside a Worker. The control plane stays Cloudflare-native; isolated Go engine jobs run in a qualified execution environment.
+Native here describes Runway's authority and engine interface. It does not imply that every cloud operation executes inside a Worker. The control plane stays Cloudflare-native; isolated Go engine jobs run in a qualified execution environment.
 
 ## 2. Verified source baseline and reuse seams
 
@@ -32,14 +32,14 @@ The pinned dependency file also contains replacements: the apparent HCL requirem
 | Reuse initially | Replace or extract deliberately |
 | --- | --- |
 | HCL parsing/evaluation, typed values, expressions and instance addressing | A versioned machine interface with explicit inputs and bounded diagnostics |
-| Stable planning/apply semantics, resource graph and provider consistency checks | Flightdeck admission, clearance subjects, capability issuance and execution receipts |
+| Stable planning/apply semantics, resource graph and provider consistency checks | Runway admission, clearance subjects, capability issuance and execution receipts |
 | Provider discovery/protocol behavior under a pinned supported profile | Provider distribution policy, isolated process supervision and scoped credentials |
 | State identity, private bytes, schema evolution and migration behavior | A qualified managed-state adapter and immutable checkpoint protocol |
 | Existing regression fixtures and tests | Independent acceptance, differential, security and destructive recovery qualification |
 
 ### A critical extraction trap
 
-Calling `Context.Apply` directly does not inherit every safety check performed by the surrounding backend. In the pinned implementation, the local backend validates saved-plan configuration/dependency selections and state lineage/serial. Apply orchestration installs state hooks, coordinates state locking and handles final persistence/recovery. Those obligations must be ported into the Flightdeck facade before bypassing the CLI/backend layer. [S5][S6]
+Calling `Context.Apply` directly does not inherit every safety check performed by the surrounding backend. In the pinned implementation, the local backend validates saved-plan configuration/dependency selections and state lineage/serial. Apply orchestration installs state hooks, coordinates state locking and handles final persistence/recovery. Those obligations must be ported into the Runway facade before bypassing the CLI/backend layer. [S5][S6]
 
 The first extraction therefore includes a **guard ledger**: for each upstream check or persistence obligation, record its source, destination implementation, acceptance scenario and evidence. A thin RPC method around `Context.Apply` without those protections is an incomplete replacement.
 
@@ -56,7 +56,7 @@ flowchart TD
   AUTHOR[Existing HCL and Effect authoring]
   API[Effect API and MCP]
   AUTH[DO admission and ownership]
-  JOB[Isolated Flightdeck engine job]
+  JOB[Isolated Runway engine job]
   GUARD[Plan, state and capability guards]
   CORE[Derived stable Go semantic core]
   PROVIDER[Qualified provider processes]
@@ -98,7 +98,7 @@ These are proposed paths. The current repository does not acquire those services
 
 Expose typed operations such as `validate`, `plan`, `inspect_plan`, `apply_plan`, `observe`, `import`, `move`, `detach`, `cancel_request` and `reconcile`. Support depends on the qualified profile. Every mutation requires the authority's job/target/clearance references, expected state revision and capability; it cannot accept arbitrary shell arguments or caller-authored proof of approval.
 
-A sealed plan binds the Flightdeck engine build and schema, upstream ancestry, source/module closure, provider binaries and schemas, state lineage/revision, target ownership generation, significant inputs, policy and review digest. Cross-build or cross-engine saved-plan compatibility is a separate supported claim. Migration normally invalidates old saved plans and creates a newly reviewed Flightdeck plan.
+A sealed plan binds the Runway engine build and schema, upstream ancestry, source/module closure, provider binaries and schemas, state lineage/revision, target ownership generation, significant inputs, policy and review digest. Cross-build or cross-engine saved-plan compatibility is a separate supported claim. Migration normally invalidates old saved plans and creates a newly reviewed Runway plan.
 
 Return structured resource changes, diagnostics and phase events. A compatibility CLI can consume this same interface later. The UI and MCP should never need to parse console prose to infer whether an effect happened.
 
@@ -128,20 +128,20 @@ Use four complementary evidence sources:
 | --- | --- |
 | Retained upstream tests | Did the fork regress covered inherited behavior? |
 | Unmodified pinned OpenTofu reference | Does the candidate disagree on supported shared semantics under matched inputs? |
-| Independent contract/property/provider-effect models | Does it satisfy Flightdeck's invariants, including ones upstream never promises? |
+| Independent contract/property/provider-effect models | Does it satisfy Runway's invariants, including ones upstream never promises? |
 | Real isolated provider accounts and fault injection | Do actual effects, permissions, propagation, state persistence and recovery meet the claim? |
 
 Compare action kinds, identity, replacement reasons, typed values, dependency constraints, diagnostic severity, provider requests and state outcomes. Do not compare only terminal output or demand byte-identical opaque plans. Any normalization of timestamps, IDs or independent operation ordering is explicit and reviewed; it must not erase a destructive difference.
 
 Use deterministic provider fixtures/transcripts for exact failure points, and separate equivalent disposable environments for live comparisons. Never let two engines mutate the same production target to produce a differential result. Freeze some independent scenarios and preserve every unexplained disagreement in a regression corpus.
 
-Classify differences as a Flightdeck regression, an independently established upstream defect, an intentional reviewed behavior change, unsupported capability, or insufficient/nondeterministic evidence. Agreement is useful evidence, not universal correctness: both engines can share an inherited bug.
+Classify differences as a Runway regression, an independently established upstream defect, an intentional reviewed behavior change, unsupported capability, or insufficient/nondeterministic evidence. Agreement is useful evidence, not universal correctness: both engines can share an inherited bug.
 
 The existing 28 gates remain. Native evaluation requires applicable common A gates and E gates, with independent-oracle cases added to E01/E02/E03/E04/E08/E09/E12. Tests are requirements until evidence is attached; copying tests does not complete qualification.
 
 ## 6. Provenance, licensing and maintenance
 
-The pinned OpenTofu source uses MPL-2.0. Retain its applicable notices and covered-source obligations when distributing the derived engine. Original separate Flightdeck files can have different terms; copied/refactored code does not acquire a new provenance merely because an agent rewrote it. Add an explicit repository license map when importing the core rather than applying the existing root MIT label to everything. Preserve source availability matching each distributed engine build. [S8][S9]
+The pinned OpenTofu source uses MPL-2.0. Retain its applicable notices and covered-source obligations when distributing the derived engine. Original separate Runway files can have different terms; copied/refactored code does not acquire a new provenance merely because an agent rewrote it. Add an explicit repository license map when importing the core rather than applying the existing root MIT label to everything. Preserve source availability matching each distributed engine build. [S8][S9]
 
 Keep an import manifest mapping upstream repository/commit/path/blob/license to destination and modifications. Inventory provider and library licenses separately. Do not treat current HashiCorp Terraform source as interchangeable with the MPL source baseline. OpenTofu's own development guide identifies that provenance boundary and has a distinct upstream contribution policy; this proposal does not promise acceptance of generated patches upstream. [S10]
 
@@ -154,13 +154,13 @@ A maintained fork needs security intake, reviewed upstream updates, dependency/b
 | N0. Reproducible source baseline | Audited source/dependency/license manifest, retained tests and unmodified reference acquisition | Candidate and reference identities independently verifiable; no source/provenance ambiguity |
 | N1. Native validation and planning | `flightdeck-engine` calls the stable core through a typed facade, with structured changes and diagnostics | Matching supported planning semantics plus independent value/graph invariants; no original CLI in the candidate path |
 | N2. Qualified native apply | Ported backend guards, isolated providers, state-manager integration, effect journal and recovery | Stale plan/state rejection, exact-plan execution, partial-state persistence and lost-response recovery against disposable resources |
-| N3. Managed Flightdeck state | DO ownership/admission plus verified R2 plans/checkpoints and a qualified managed backend | Crash, conflicting writer, upload failure, restore and GC/pending-reference races pass |
+| N3. Managed Runway state | DO ownership/admission plus verified R2 plans/checkpoints and a qualified managed backend | Crash, conflicting writer, upload failure, restore and GC/pending-reference races pass |
 | N4. Product integration | Native capability profiles, real change review, clearance, execution and recovery through UI/MCP | Equivalent policy/authority on every surface and source-linked evidence |
 | N5. Native adoption and expansion | Two-sided incumbent handoff, no-op adoption, explicit unsupported behavior and broader qualified providers | Per-family retirement certificates and documented reverse-transfer or forward-repair boundary |
 
 Authority hardening and N0/N1 can proceed in parallel. Native apply still waits for the applicable admission, isolation, state and recovery gates. Optional legacy migrations can proceed independently when useful; they do not define the critical path for the engine product.
 
-The immediate engine milestone is **a reproducible Flightdeck-owned planning binary, with the inherited semantic core and independently checked output**. The next milestone is a real native apply that survives partial failure. This changes the build sequence from wrapper-first to direct engine ownership while retaining the safety requirements.
+The immediate engine milestone is **a reproducible Runway-owned planning binary, with the inherited semantic core and independently checked output**. The next milestone is a real native apply that survives partial failure. This changes the build sequence from wrapper-first to direct engine ownership while retaining the safety requirements.
 
 ## Sources
 

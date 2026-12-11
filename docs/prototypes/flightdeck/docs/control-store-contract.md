@@ -1,6 +1,6 @@
 # Control-plane prototype model contract
 
-`new FlightdeckControlStore({storage, catalog, flightPlans})` creates a deterministic, browser-local simulation. There are no network calls, credentials or real provider qualification. Every returned snapshot has `simulated: true`.
+`new RunwayControlStore({storage, catalog, flightPlans})` creates a deterministic, browser-local simulation. There are no network calls, credentials or real provider qualification. Every returned snapshot has `simulated: true`.
 
 ## Interface
 

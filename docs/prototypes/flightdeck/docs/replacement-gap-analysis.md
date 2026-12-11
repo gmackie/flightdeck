@@ -1,14 +1,14 @@
-# Flightdeck replacement gap analysis
+# Runway replacement gap analysis
 
 **Decision document · 6 December 2026 · Proposed architecture and acceptance gates**
 
-Flightdeck has a credible foundation for release orchestration. A full replacement for the tools organizations currently depend on requires three durable control loops: **promotion, resource reconciliation, and rollout analysis/recovery**. The largest missing pieces are resource state, provider execution, continuous ownership, and recovery after partial failure. The dashboard should expose those capabilities as they become real.
+Runway has a credible foundation for release orchestration. A full replacement for the tools organizations currently depend on requires three durable control loops: **promotion, resource reconciliation, and rollout analysis/recovery**. The largest missing pieces are resource state, provider execution, continuous ownership, and recovery after partial failure. The dashboard should expose those capabilities as they become real.
 
 The right comparison is **Argo CD + Argo Rollouts + Kargo + Atlantis + Terraform/OpenTofu**. These products cover different layers. Replacing the Atlantis workflow is a substantially smaller milestone than replacing Terraform's engine or Argo CD's continuous reconciliation. Existing-engine adapters are migration bridges; native replacement remains the intended destination, qualified resource family by resource family.
 
 ## 1. Scope, evidence, and readiness
 
-This assessment compares official product documentation with two explicitly separate Flightdeck revisions:
+This assessment compares official product documentation with two explicitly separate Runway revisions:
 
 - **Landed design reference:** main commit [`f40d80f`](https://github.com/gmackie/flightdeck/commit/f40d80f74aec9815064888dd2ddab1708b9ee4ba), including the dashboard, preview/rollout simulations, proposals and diagrams in [`docs/prototypes/flightdeck`](operations-dashboard.md).
 - **Draft control plane:** [PR #69](https://github.com/gmackie/flightdeck/pull/69), audited at [`08e8c2d`](https://github.com/gmackie/flightdeck/commit/08e8c2d23377120e9fc04f940b1da3bf3d1c995a). Its Effect service, Worker, SQLite Durable Objects, HTTP API and MCP code are not on main at the time of this assessment.
@@ -17,11 +17,11 @@ Evidence labels used below: **implemented** means code exists in the pinned draf
 
 The draft's local workerd/SQLite tests exercise persistence, authorization, clearance, replay and operation handling with explicit provider fixtures. They are valuable runtime tests, but do not prove a real deployment, real production metric gate, or real provider failure recovery. This assessment is a source audit and documentation comparison, not a performance benchmark or a live infrastructure qualification. [F15] [F18]
 
-The hosted Flightdeck Site remains owner-only. This document does not activate the draft backend or change infrastructure or Site access.
+The hosted Runway Site remains owner-only. This document does not activate the draft backend or change infrastructure or Site access.
 
 ## 2. What the comparison actually includes
 
-| System | Responsibility we must account for | Flightdeck replacement implication |
+| System | Responsibility we must account for | Runway replacement implication |
 | --- | --- | --- |
 | Argo CD | Kubernetes desired/live comparison and continuous synchronization, resource health, sync options and application administration. [A1] [A2] | A completed flight must leave an ongoing reconciliation policy and an owned resource inventory. |
 | Argo Rollouts | A separate Kubernetes controller for progressive delivery, traffic strategies, analysis and abort/promotion. [A3] [A4] | Traffic control and metric decisions require a controller, beyond sequencing deployment legs. |
@@ -33,7 +33,7 @@ The hosted Flightdeck Site remains owner-only. This document does not activate t
 
 ### Corrections to avoid an unfair comparison
 
-Atlantis now documents saved-plan hashing when its built-in `plan` step is used. A changed plan is refused at apply; workflows consisting solely of custom `run` plan steps do not get that check. Its ordinary PR approval requirement is not inherently bound to the latest plan, although documented review-reset controls mitigate that. Flightdeck's proposed advantage is exact, fresh authorization of the whole operation subject, rather than merely having a plan checksum. [T10] [T3]
+Atlantis now documents saved-plan hashing when its built-in `plan` step is used. A changed plan is refused at apply; workflows consisting solely of custom `run` plan steps do not get that check. Its ordinary PR approval requirement is not inherently bound to the latest plan, although documented review-reset controls mitigate that. Runway's proposed advantage is exact, fresh authorization of the whole operation subject, rather than merely having a plan checksum. [T10] [T3]
 
 Atlantis also documents **experimental** drift detection and remediation APIs. We should compare maturity, authority and workflow semantics, not claim the feature does not exist. It already supports local-module-aware autoplan and project dependency/parallel scheduling. [T11] [T12] [T2]
 
@@ -41,7 +41,7 @@ Argo CD ApplicationSet Progressive Syncs are documented as beta since v3.3. They
 
 Argo CD normally uses Helm to render manifests and owns the resulting application lifecycle. That differs from invoking Helm to manage a release. cdk8s synthesizes manifests; AWS CDK normally delegates deployment to CloudFormation. Each integration needs an explicit ownership mode. [A10] [T13] [T14]
 
-## 3. Actual Flightdeck capability matrix
+## 3. Actual Runway capability matrix
 
 | Capability | Status in audited code | Remaining gap |
 | --- | --- | --- |
@@ -62,7 +62,7 @@ Argo CD normally uses Helm to render manifests and owns the resulting applicatio
 | Identity and policy | **Implemented:** Nathan sessions and separate Gatekeeper authorization. [F10] | Policy maps to one workspace resource, not independent prod/preview, service, namespace or resource-class boundaries. Provider credential brokerage is missing. |
 | ADLC acceptance | **Contract:** pinned specification reference. [F1] [F18] | A canonical resolver must establish that the referenced specification is accepted and still valid for this operation. |
 | Events and diagnostics | **Implemented:** run-sequence replay and optional HTTP outbox sink. **Prototype:** rich dashboard. [F4] [F6] [F13] | Authenticated push subscriptions, reconnect watermarks, retention, provider logs, correlation and indexed fleet queries. |
-| Customer install and operations | **Missing:** Wrangler currently configures two DO classes and service bindings. [F14] | Assisted install, credential preflight, upgrades, backups, restore, quotas, cost controls and recovery independent of Flightdeck's healthy UI. |
+| Customer install and operations | **Missing:** Wrangler currently configures two DO classes and service bindings. [F14] | Assisted install, credential preflight, upgrades, backups, restore, quotas, cost controls and recovery independent of Runway's healthy UI. |
 
 ## 4. Four different objects, three different control loops
 
@@ -95,7 +95,7 @@ flowchart TD
 
 The flight controller decides whether a release may advance. The resource reconciler keeps resources aligned after the flight ends. The rollout controller observes candidate behavior and changes traffic or requests recovery. Operation polling only answers whether one operation finished; it does not implement either of the latter loops.
 
-A recovery decision must update or fence the authorized desired revision. Otherwise a still-active reconciler can promptly redeploy the failed candidate. Argo CD itself documents restrictions on rollback with automated sync; Flightdeck needs a deliberate, cross-controller recovery protocol. [A1]
+A recovery decision must update or fence the authorized desired revision. Otherwise a still-active reconciler can promptly redeploy the failed candidate. Argo CD itself documents restrictions on rollback with automated sync; Runway needs a deliberate, cross-controller recovery protocol. [A1]
 
 ## 5. Priority gap register
 
@@ -186,7 +186,7 @@ The registry key should be **adapter revision + provider + resource type + opera
 | Deployment path | Initial bridge | Native destination and ownership rule |
 | --- | --- | --- |
 | Terraform/OpenTofu | Pinned isolated engine; immutable saved plan; existing backend. | Adopt selected resource families after no-op comparison and explicit ownership transfer. Do not retain a second active writer. |
-| Kubernetes YAML/Kustomize | Render pinned inputs; delegated Argo/Flux mode may observe and request sync. | Flightdeck reconciler with API discovery, diff normalization, field ownership, health, dependency readiness, prune/finalizers and watches. |
+| Kubernetes YAML/Kustomize | Render pinned inputs; delegated Argo/Flux mode may observe and request sync. | Runway reconciler with API discovery, diff normalization, field ownership, health, dependency readiness, prune/finalizers and watches. |
 | cdk8s | Execute a pinned synth environment and store immutable manifests. [T13] | Feed the Kubernetes resource engine; qualify generated names and branch binding overrides. cdk8s itself is a compiler path. |
 | Helm | Choose render-and-adopt or actual Helm release execution. [A10] [A6] | Preserve the declared owner; qualify CRDs, hook side effects, upgrades, release history, deletion and rollback semantics. |
 | AWS CDK | Preserve cloud assembly/assets and the CloudFormation stack owner. [T14] | Native adoption is separate and explicit; never mutate stack-owned resources concurrently. |
@@ -211,7 +211,7 @@ The analyzer needs explicit behavior for missing series, NaN, late data, stale t
 
 For blue/green, provision the candidate without production traffic, validate dependencies and schema compatibility, run Verify, request and observe the traffic switch, drain the old population and continue observation. For a canary, preserve attribution through service-to-service calls. Independently splitting each service can produce unintended mixed-version systems; use supported cohort routing/version pinning or verify the mixed-version compatibility explicitly.
 
-Regional recovery is scoped. A failing NA rollout should not silently revert a healthy EU deployment or shared data schema. The recovery plan must state which shared dependencies constrain that decision. Flagship can be a traffic/cohort adapter where qualified; Dataflare supplies observations; Flightdeck owns the policy decision and its audit.
+Regional recovery is scoped. A failing NA rollout should not silently revert a healthy EU deployment or shared data schema. The recovery plan must state which shared dependencies constrain that decision. Flagship can be a traffic/cohort adapter where qualified; Dataflare supplies observations; Runway owns the policy decision and its audit.
 
 ## 8. Full-system previews: platform constraints and product work
 
@@ -286,7 +286,7 @@ D1 can hold queryable projections/catalog metadata; R2 can hold immutable artifa
 
 ### Boundaries within the ecosystem
 
-Source owns source/review context; Verify owns correctness evidence; Atlas owns catalog/dependency metadata; Nathan owns identity and people/groups; Gatekeeper owns runtime authorization; OpenApproval owns approval records/policy; Dataflare owns telemetry; accepted ADLC/Kanbanger specification state comes from its canonical authority. Flightdeck owns release manifests, environments, change admission, execution and rollout decisions. Confluence is a knowledge/context provider, not an executable approval authority unless deliberately integrated through policy.
+Source owns source/review context; Verify owns correctness evidence; Atlas owns catalog/dependency metadata; Nathan owns identity and people/groups; Gatekeeper owns runtime authorization; OpenApproval owns approval records/policy; Dataflare owns telemetry; accepted ADLC/Kanbanger specification state comes from its canonical authority. Runway owns release manifests, environments, change admission, execution and rollout decisions. Confluence is a knowledge/context provider, not an executable approval authority unless deliberately integrated through policy.
 
 For agents, MCP uses the same commands and policy as the UI. Add inventory/diff/diagnostic reads first; mutating tools return durable operation IDs and exact pending-clearance subjects. Bind delegated machine actions to intent, scope and expiry. Tool-provided prose, CI logs and repository text cannot confer permission or fabricate evidence. Cancellation, resumption and observation must survive an agent conversation ending.
 
@@ -355,7 +355,7 @@ That pairing tests both halves of the strategy: migration from established infra
 
 ## References
 
-Official documentation was checked on 6 December 2026. Links to mutable documentation describe that research snapshot; install-time capability checks must use the selected product versions. Code references are immutable to the audited draft. Recommendations and proposed acceptance gates are design conclusions, not claims that competitors or Flightdeck already implement them.
+Official documentation was checked on 6 December 2026. Links to mutable documentation describe that research snapshot; install-time capability checks must use the selected product versions. Code references are immutable to the audited draft. Recommendations and proposed acceptance gates are design conclusions, not claims that competitors or Runway already implement them.
 
 [A1]: https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/ "Argo CD automated sync"
 [A2]: https://argo-cd.readthedocs.io/en/stable/user-guide/sync-options/ "Argo CD sync options"

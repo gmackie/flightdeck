@@ -1,10 +1,10 @@
-# Flightdeck operations dashboard
+# Runway operations dashboard
 
 ## Shipped interaction model
 
-The charcoal cockpit update is documented in [Flightdeck cockpit](flightdeck-cockpit.md). It extends the dashboard with resource/change-plan/recovery projections and dedicated control-plane and preview-observatory routes.
+The charcoal cockpit update is documented in [Runway cockpit](runway-cockpit.md). It extends the dashboard with resource/change-plan/recovery projections and dedicated control-plane and preview-observatory routes.
 
-Flightdeck opens at `#/dashboard`. Home combines current flights, published flight plans, a prioritized action queue, deployment monitors, and recent flight activity. The project/system selector applies to each section. Search includes source/build identities and failure evidence. Summary controls filter the visible work; execution history remains available inside each flight plan.
+Runway opens at `#/dashboard`. Home combines current flights, published flight plans, a prioritized action queue, deployment monitors, and recent flight activity. The project/system selector applies to each section. Search includes source/build identities and failure evidence. Summary controls filter the visible work; execution history remains available inside each flight plan.
 
 The home is a projection of the existing flight, build, and release stores plus the explicitly simulated resource-control store. It does not create a second deployment state machine. A failed CI build can be unrelated to a flight, and the UI preserves that distinction. Current plan executions and deployment targets retain their own identity, source, attempt, and recovery state.
 
@@ -39,11 +39,11 @@ Flight journals are projected from actual local model events and component recei
 
 ## Verify handoff
 
-`flightdeck-integrations.js` constructs a fragment-based link to the private Verify Site's `flightdeck.html`. The receiver carries the exact build or flight/leg/attempt, source revision, failed check and reason, and any manifest/verification identity actually present. A failed build that produced no release manifest does not gain one through the handoff.
+`runway-integrations.js` constructs a fragment-based link to the private Verify Site's `flightdeck.html`. The receiver carries the exact build or flight/leg/attempt, source revision, failed check and reason, and any manifest/verification identity actually present. A failed build that produced no release manifest does not gain one through the handoff.
 
 For multi-repository flights, the run revision is not falsely paired with the first package repository. Individual package commits remain in the flight source manifest.
 
-The receiving page distinguishes **reported Flightdeck status** from **evidence resolved by Verify**. Current handoffs are unverified incoming demo context. They do not assert that Verify has fetched a matching receipt, and they cannot grant clearance. Return links use the fixed Flightdeck origin and the exact logs route. The parser rejects unknown/duplicate fields, oversized values, invalid identities, credentials, role/command parameters, and arbitrary return URLs. Incoming free text is rendered as text.
+The receiving page distinguishes **reported Runway status** from **evidence resolved by Verify**. Current handoffs are unverified incoming demo context. They do not assert that Verify has fetched a matching receipt, and they cannot grant clearance. Return links use the fixed Runway origin and the exact logs route. The parser rejects unknown/duplicate fields, oversized values, invalid identities, credentials, role/command parameters, and arbitrary return URLs. Incoming free text is rendered as text.
 
 ## Dataflare links and health observations
 
@@ -55,7 +55,7 @@ An explicit system mapping can open a registered Dataflare project or saved dash
 
 Source references: [deployment instructions](https://github.com/gmackie/dataflare/blob/main/deployments/README.md), [dashboard routing](https://github.com/gmackie/dataflare/blob/main/packages/dashboard/src/state.ts), and [observability contract](https://github.com/gmackie/dataflare/blob/main/docs/observability.md). The native observability response exposes error counts/rates and median/p99 latency. A p95 measurement requires a separately qualified query. The existing release simulator's p95 policy is retained as simulated evidence and is not presented as a fetched native Dataflare measurement.
 
-`FlightdeckHealthMonitor` is a browser-local **Dataflare demo adapter** for per-flight diagnostics. It samples synthetic requests only while this session runs, starting after a deployment is dispatched. It never generates history preceding collection. p99 is computed from request observations rather than averaged quantiles. Error qualification uses the unrounded ratio.
+`RunwayHealthMonitor` is a browser-local **Dataflare demo adapter** for per-flight diagnostics. It samples synthetic requests only while this session runs, starting after a deployment is dispatched. It never generates history preceding collection. p99 is computed from request observations rather than averaged quantiles. Error qualification uses the unrounded ratio.
 
 The monitor binds samples to run, leg, attempt, execution epoch, target, artifact, and candidate/recovery population. A new attempt gets a new window. Recovery samples describe the restored baseline and do not overwrite candidate failure evidence. A newer target epoch stops current collection for the superseded operation.
 
@@ -69,15 +69,8 @@ Home also reads this runtime monitor for current target owners. Qualified failur
 
 The UI, filters, routes, local state transitions, retained journals, and link contracts work in the prototype. Production jobs, logs, Dataflare ingestion, and authenticated Verify evidence lookup remain backend work.
 
-The production path should supply immutable execution/evidence identities through authenticated server-side integration; authorize and resolve incoming identities; return least-privilege dashboard links; retain cursor-based log subscriptions; and surface provider freshness, missing samples, dropped data, and retention gaps. Public link content cannot become approval authority. The published Sites remain owner-only. Repository source availability does not grant access to those Sites; this standalone static export has no authentication backend and another host must enforce its own access policy.
+The production path should supply immutable execution/evidence identities through authenticated server-side integration; authorize and resolve incoming identities; return least-privilege dashboard links; retain cursor-based log subscriptions; and surface provider freshness, missing samples, dropped data, and retention gaps. Public link content cannot become approval authority. The published Sites remain owner-only.
 
 ## Verification
 
 Focused tests cover dashboard action selection and scope, exact route recovery, Verify link/receiver validation, observation windows, freshness, metric precision, attempts, recovery baselines, and stale target epochs. Existing flight and build-handoff suites protect the underlying execution/clearance invariants. Browser checks cover phone/tablet layout and dashboard-to-build/deployment diagnostics.
-
-
-## Export and local validation
-
-This document describes the published prototype preserved in this folder. [Export provenance](../EXPORT.json) identifies its source and export adjustments. The independently developed delivery backend in [PR #69](https://github.com/gmackie/flightdeck/pull/69) is a separate implementation; these browser-local stores are not its production data source.
-
-From `docs/prototypes/flightdeck`, run `node scripts/test.mjs` for every exported semantic suite. For local browsing, run `python3 -m http.server 4173 --bind 127.0.0.1 --directory dist` and open `http://127.0.0.1:4173/#/dashboard`. The server is local-only, and no build or provider account is required.

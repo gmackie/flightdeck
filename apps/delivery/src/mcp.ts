@@ -27,6 +27,9 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
                   error instanceof DeliveryError
                     ? error.message
                     : "The operation could not be completed.",
+                ...(error instanceof DeliveryError && error.details
+                  ? { details: error.details }
+                  : {}),
               },
             }),
           },
@@ -47,15 +50,63 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
     openWorldHint: true,
   };
   server.registerTool(
-    "flightdeck_status",
+    "runway_clearance_request",
     {
       description:
-        "Read the workspace's executor/proof integrations and active operation/outbox counts.",
-      inputSchema: C.standard(Schema.Struct(C.Workspace)),
+        "Create or reconcile one OpenApproval clearance request for an exact leg binding. Automated policy and manual review share a durable request. Retry a pending result with the same commandId and unchanged inputs; this never dispatches a flight.",
+      inputSchema: C.opaqueStandard(
+        Schema.Struct({ ...C.Flight, input: C.ClearanceRequestInput, commandId: C.Id }),
+        "Provide only the declared clearance identifiers. Decisions and policy come from the trusted authority.",
+      ),
+      annotations: { ...write, destructiveHint: false },
+    },
+    (input) =>
+      output(() =>
+        invoke(
+          caller,
+          input.workspaceId,
+          {
+            type: "clearanceRequest",
+            runId: input.runId,
+            input: input.input,
+            commandId: input.commandId,
+          },
+          Schema.Unknown,
+        ),
+      ),
+  );
+  server.registerTool(
+    "runway_clearance_get",
+    {
+      description:
+        "Read and revalidate an OpenApproval clearance request against the current exact leg binding. Returns pending review navigation or current decision evidence; it does not approve, grant, or dispatch.",
+      inputSchema: C.opaqueStandard(
+        Schema.Struct({ ...C.Flight, input: C.ClearanceReadInput }),
+        "Provide only the declared clearance identifiers. Decisions and policy come from the trusted authority.",
+      ),
       annotations: read,
     },
-    (input) => output(() => invoke(caller, input.workspaceId, { type: "status" }, C.Status)),
+    (input) =>
+      output(() =>
+        invoke(
+          caller,
+          input.workspaceId,
+          { type: "clearanceGet", runId: input.runId, input: input.input },
+          Schema.Unknown,
+        ),
+      ),
   );
+  for (const toolName of ["runway_status", "flightdeck_status"])
+    server.registerTool(
+      toolName,
+      {
+        description:
+          "Read the workspace's executor/proof integrations and active operation/outbox counts.",
+        inputSchema: C.standard(Schema.Struct(C.Workspace)),
+        annotations: read,
+      },
+      (input) => output(() => invoke(caller, input.workspaceId, { type: "status" }, C.Status)),
+    );
   server.registerTool(
     "runway_runner_fleet",
     {
@@ -103,33 +154,203 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
         ),
       ),
   );
+  for (const toolName of ["runway_plans", "flightdeck_plans"])
+    server.registerTool(
+      toolName,
+      {
+        description: "List published Flight Plans visible to the current principal.",
+        inputSchema: C.standard(Schema.Struct(C.Workspace)),
+        annotations: read,
+      },
+      (input) => output(() => invoke(caller, input.workspaceId, { type: "listPlans" }, C.Plans)),
+    );
+  for (const toolName of ["runway_plan_publish", "flightdeck_plan_publish"])
+    server.registerTool(
+      toolName,
+      {
+        description:
+          "Publish an immutable, cycle-checked plan revision. No leg runs until its separate clearance and dispatch commands.",
+        inputSchema: C.standard(Schema.Struct({ ...C.Workspace, plan: C.PlanInput })),
+        annotations: write,
+      },
+      (input) =>
+        output(() =>
+          invoke(caller, input.workspaceId, { type: "publish", plan: input.plan }, C.Plan),
+        ),
+    );
+  for (const toolName of ["runway_plan", "flightdeck_plan"])
+    server.registerTool(
+      toolName,
+      {
+        description: "Read one exact immutable Flight Plan revision.",
+        inputSchema: C.standard(Schema.Struct({ ...C.Workspace, id: C.Id, revision: C.Digest })),
+        annotations: read,
+      },
+      (input) =>
+        output(() =>
+          invoke(
+            caller,
+            input.workspaceId,
+            { type: "getPlan", id: input.id, revision: input.revision },
+            C.Plan,
+          ),
+        ),
+    );
+  for (const toolName of ["runway_flights", "flightdeck_flights"])
+    server.registerTool(
+      toolName,
+      {
+        description: "List visible flights and observed status.",
+        inputSchema: C.standard(Schema.Struct(C.Workspace)),
+        annotations: read,
+      },
+      (input) => output(() => invoke(caller, input.workspaceId, { type: "listRuns" }, C.Runs)),
+    );
+  for (const toolName of ["runway_flight", "flightdeck_flight"])
+    server.registerTool(
+      toolName,
+      {
+        description: "Read one flight with version, legs, receipts and audit events.",
+        inputSchema: C.standard(Schema.Struct(C.Flight)),
+        annotations: read,
+      },
+      (input) =>
+        output(() =>
+          invoke(caller, input.workspaceId, { type: "getRun", runId: input.runId }, C.Run),
+        ),
+    );
+  for (const toolName of ["runway_start", "flightdeck_start"])
+    server.registerTool(
+      toolName,
+      {
+        description:
+          "Start a flight from a pinned Kanbanger specification, source candidate, artifact and published plan revision. Use a stable commandId when retrying.",
+        inputSchema: C.standard(
+          Schema.Struct({ ...C.Workspace, input: C.StartInput, commandId: C.Id }),
+        ),
+        annotations: write,
+      },
+      (input) =>
+        output(() =>
+          invoke(
+            caller,
+            input.workspaceId,
+            { type: "start", input: input.input, commandId: input.commandId },
+            C.Result,
+          ),
+        ),
+    );
+  for (const toolName of ["runway_binding", "flightdeck_binding"])
+    server.registerTool(
+      toolName,
+      {
+        description:
+          "Resolve the exact versioned clearance subject and SHA-256 digest for a leg. Use this subject when requesting Verify and OpenApproval proof.",
+        inputSchema: C.standard(Schema.Struct({ ...C.Flight, legId: C.Id })),
+        annotations: read,
+      },
+      (input) =>
+        output(() =>
+          invoke(
+            caller,
+            input.workspaceId,
+            { type: "binding", runId: input.runId, legId: input.legId },
+            C.Binding,
+          ),
+        ),
+    );
+  for (const toolName of ["runway_command", "flightdeck_command"])
+    server.registerTool(
+      toolName,
+      {
+        description:
+          "Grant, dispatch, hold, resume, cancel, retry or revoke a flight command at an exact expectedVersion. Proofs are resolved by trusted service references. Dispatch consumes clearance once; cancellation does not claim rollback.",
+        inputSchema: C.standard(
+          Schema.Struct({ ...C.Flight, command: C.Command, commandId: C.Id }),
+        ),
+        annotations: write,
+      },
+      (input) =>
+        output(() =>
+          invoke(
+            caller,
+            input.workspaceId,
+            {
+              type: "command",
+              runId: input.runId,
+              command: input.command,
+              commandId: input.commandId,
+            },
+            C.Result,
+          ),
+        ),
+    );
+  for (const toolName of ["runway_receipt_record", "flightdeck_receipt_record"])
+    server.registerTool(
+      toolName,
+      {
+        description:
+          "Reconcile an existing operation by resolving an immutable executor receipt ID. Caller-supplied receipt bodies are never accepted.",
+        inputSchema: C.standard(
+          Schema.Struct({ ...C.Flight, ...C.RecordInput.fields, commandId: C.Id }),
+        ),
+        annotations: write,
+      },
+      (input) =>
+        output(() =>
+          invoke(
+            caller,
+            input.workspaceId,
+            {
+              type: "record",
+              runId: input.runId,
+              legId: input.legId,
+              receiptId: input.receiptId,
+              expectedVersion: input.expectedVersion,
+              commandId: input.commandId,
+            },
+            C.Result,
+          ),
+        ),
+    );
+  for (const toolName of ["runway_events", "flightdeck_events"])
+    server.registerTool(
+      toolName,
+      {
+        description:
+          "Replay durable flight events after a sequence cursor; safe across reconnects.",
+        inputSchema: C.standard(Schema.Struct({ ...C.Flight, after: Schema.Int })),
+        annotations: read,
+      },
+      (input) =>
+        output(() =>
+          invoke(
+            caller,
+            input.workspaceId,
+            { type: "events", runId: input.runId, after: input.after },
+            C.Events,
+          ),
+        ),
+    );
   server.registerTool(
-    "flightdeck_plans",
+    "runway_execution_providers",
     {
-      description: "List published Flight Plans visible to the current principal.",
+      description:
+        "List trusted build provider registrations for this authorized workspace. Configuration does not establish execution readiness.",
       inputSchema: C.standard(Schema.Struct(C.Workspace)),
       annotations: read,
     },
-    (input) => output(() => invoke(caller, input.workspaceId, { type: "listPlans" }, C.Plans)),
-  );
-  server.registerTool(
-    "flightdeck_plan_publish",
-    {
-      description:
-        "Publish an immutable, cycle-checked plan revision. No leg runs until its separate clearance and dispatch commands.",
-      inputSchema: C.standard(Schema.Struct({ ...C.Workspace, plan: C.PlanInput })),
-      annotations: write,
-    },
     (input) =>
       output(() =>
-        invoke(caller, input.workspaceId, { type: "publish", plan: input.plan }, C.Plan),
+        invoke(caller, input.workspaceId, { type: "executionProviders" }, C.ExecutionCatalog),
       ),
   );
   server.registerTool(
-    "flightdeck_plan",
+    "runway_build_plan",
     {
-      description: "Read one exact immutable Flight Plan revision.",
-      inputSchema: C.standard(Schema.Struct({ ...C.Workspace, id: C.Id, revision: C.Digest })),
+      description:
+        "Bind an immutable build request to a workspace-registered Cloudflare Builds or private fleet profile. Creates no operation, build, deployment, or clearance.",
+      inputSchema: C.standard(Schema.Struct({ ...C.Workspace, request: C.ExecutionRequest })),
       annotations: read,
     },
     (input) =>
@@ -137,58 +358,17 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
         invoke(
           caller,
           input.workspaceId,
-          { type: "getPlan", id: input.id, revision: input.revision },
-          C.Plan,
+          { type: "executionPlan", input: input.request },
+          C.ExecutionProposal,
         ),
       ),
   );
   server.registerTool(
-    "flightdeck_flights",
-    {
-      description: "List visible flights and observed status.",
-      inputSchema: C.standard(Schema.Struct(C.Workspace)),
-      annotations: read,
-    },
-    (input) => output(() => invoke(caller, input.workspaceId, { type: "listRuns" }, C.Runs)),
-  );
-  server.registerTool(
-    "flightdeck_flight",
-    {
-      description: "Read one flight with version, legs, receipts and audit events.",
-      inputSchema: C.standard(Schema.Struct(C.Flight)),
-      annotations: read,
-    },
-    (input) =>
-      output(() =>
-        invoke(caller, input.workspaceId, { type: "getRun", runId: input.runId }, C.Run),
-      ),
-  );
-  server.registerTool(
-    "flightdeck_start",
+    "runway_forgegraph_import_preview",
     {
       description:
-        "Start a flight from a pinned Kanbanger specification, source candidate, artifact and published plan revision. Use a stable commandId when retrying.",
-      inputSchema: C.standard(
-        Schema.Struct({ ...C.Workspace, input: C.StartInput, commandId: C.Id }),
-      ),
-      annotations: write,
-    },
-    (input) =>
-      output(() =>
-        invoke(
-          caller,
-          input.workspaceId,
-          { type: "start", input: input.input, commandId: input.commandId },
-          C.Result,
-        ),
-      ),
-  );
-  server.registerTool(
-    "flightdeck_binding",
-    {
-      description:
-        "Resolve the exact versioned clearance subject and SHA-256 digest for a leg. Use this subject when requesting Verify and OpenApproval proof.",
-      inputSchema: C.standard(Schema.Struct({ ...C.Flight, legId: C.Id })),
+        "Inspect parsed ForgeGraph deployment configuration and produce a scoped migration inventory. No secrets, commands, resources, or controller ownership are changed.",
+      inputSchema: C.standard(Schema.Struct({ ...C.Workspace, configuration: Schema.Unknown })),
       annotations: read,
     },
     (input) =>
@@ -196,18 +376,54 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
         invoke(
           caller,
           input.workspaceId,
-          { type: "binding", runId: input.runId, legId: input.legId },
-          C.Binding,
+          { type: "forgeGraphImportPreview", configuration: input.configuration },
+          Schema.Unknown,
         ),
       ),
   );
   server.registerTool(
-    "flightdeck_command",
+    "runway_fleet_adoption_preview",
     {
       description:
-        "Grant, dispatch, hold, resume, cancel, retry or revoke a flight command at an exact expectedVersion. Proofs are resolved by trusted service references. Dispatch consumes clearance once; cancellation does not claim rollback.",
-      inputSchema: C.standard(Schema.Struct({ ...C.Flight, command: C.Command, commandId: C.Id })),
-      annotations: write,
+        "Inspect a workspace-registered private fleet and its pending adoption gates. Static configuration never proves live capacity or transferred scheduling authority. Creates no jobs and changes no network or ownership.",
+      inputSchema: C.standard(Schema.Struct({ ...C.Workspace, providerId: C.Id })),
+      annotations: read,
+    },
+    (input) =>
+      output(() =>
+        invoke(
+          caller,
+          input.workspaceId,
+          { type: "fleetAdoptionPreview", providerId: input.providerId },
+          Schema.Unknown,
+        ),
+      ),
+  );
+  server.registerTool(
+    "runway_manifest_inspect",
+    {
+      description:
+        "Validate and digest a reference-only flight manifest containing package bundles and owning Worker deployment units. Does not upload artifacts, persist a release, attest bytes, or grant Verify clearance.",
+      inputSchema: C.standard(Schema.Struct({ ...C.Workspace, manifest: Schema.Unknown })),
+      annotations: read,
+    },
+    (input) =>
+      output(() =>
+        invoke(
+          caller,
+          input.workspaceId,
+          { type: "manifestInspect", manifest: input.manifest },
+          Schema.Unknown,
+        ),
+      ),
+  );
+  server.registerTool(
+    "runway_manifest_leg_plan",
+    {
+      description:
+        "Preview a sealed flight manifest against a server-registered environment. Binds destination mappings, account, Alchemy version and ownership epoch; secrets are native references only. Creates no operation or deployment and never grants readiness.",
+      inputSchema: C.standard(Schema.Struct({ ...C.Workspace, ...C.ManifestLegInput.fields })),
+      annotations: read,
     },
     (input) =>
       output(() =>
@@ -215,47 +431,21 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
           caller,
           input.workspaceId,
           {
-            type: "command",
-            runId: input.runId,
-            command: input.command,
-            commandId: input.commandId,
+            type: "manifestLegPlan",
+            input: { sealed: input.sealed, environmentId: input.environmentId, legId: input.legId },
           },
-          C.Result,
+          Schema.Unknown,
         ),
       ),
   );
   server.registerTool(
-    "flightdeck_receipt_record",
+    "runway_secret_intake_preview",
     {
       description:
-        "Reconcile an existing operation by resolving an immutable executor receipt ID. Caller-supplied receipt bodies are never accepted.",
-      inputSchema: C.standard(
-        Schema.Struct({ ...C.Flight, ...C.RecordInput.fields, commandId: C.Id }),
+        "Review a registered secret requirement, destination, consumer, method and lifetime. Requires the separate secrets-read permission. Accepts metadata only: never pass a value, token, private handle or upload URL. Creates no collection session and performs no credential or storage mutation.",
+      inputSchema: C.opaqueIntakeStandard(
+        Schema.Struct({ ...C.Workspace, ...C.SecretIntakeInput.fields }),
       ),
-      annotations: write,
-    },
-    (input) =>
-      output(() =>
-        invoke(
-          caller,
-          input.workspaceId,
-          {
-            type: "record",
-            runId: input.runId,
-            legId: input.legId,
-            receiptId: input.receiptId,
-            expectedVersion: input.expectedVersion,
-            commandId: input.commandId,
-          },
-          C.Result,
-        ),
-      ),
-  );
-  server.registerTool(
-    "flightdeck_events",
-    {
-      description: "Replay durable flight events after a sequence cursor; safe across reconnects.",
-      inputSchema: C.standard(Schema.Struct({ ...C.Flight, after: Schema.Int })),
       annotations: read,
     },
     (input) =>
@@ -263,8 +453,18 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
         invoke(
           caller,
           input.workspaceId,
-          { type: "events", runId: input.runId, after: input.after },
-          C.Events,
+          {
+            type: "secretIntakePreview",
+            input: {
+              systemId: input.systemId,
+              environmentId: input.environmentId,
+              requirementId: input.requirementId,
+              consumerId: input.consumerId,
+              method: input.method,
+              accessTtlSeconds: input.accessTtlSeconds,
+            },
+          },
+          Schema.Unknown,
         ),
       ),
   );

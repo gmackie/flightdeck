@@ -4,7 +4,7 @@ const Catalog = require('../dist/workspace-catalog.js');
 const Builds = require('../dist/build-store.js');
 const Releases = require('../dist/release-store.js');
 const Previews = require('../dist/preview-store.js');
-const Provider = require('../dist/branchline-provider.js');
+const Provider = require('../dist/runway-provider.js');
 let passed = 0;
 const test = (name, run) => {run();passed++;console.log('PASS ' + name);};
 const catalog = new Catalog();

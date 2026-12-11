@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Runway responsive layout verification</title>
+<style>
+  *{box-sizing:border-box}body{margin:0;padding:16px;background:#121417;color:#eef3f7;font:14px system-ui,sans-serif}
+  h1{font-size:18px;margin:0 0 6px}p{color:#aab7c1;margin:0 0 12px}.frames{display:flex;align-items:flex-start;gap:16px}section{flex:none}
+  h2{font-size:14px;font-weight:500;margin:0 0 8px}iframe{display:block;border:0;height:1000px;background:#141618}
+</style>
+<h1>Responsive layout verification</h1>
+<p>Development-only frames exercise the real page at phone and tablet viewport widths.</p>
+<div class="frames">
+  <section><h2>Phone · 390 px</h2><iframe title="Phone" width="390" src="../dist/manifest.html"></iframe></section>
+  <section><h2>Tablet · 834 px</h2><iframe title="Tablet" width="834" src="../dist/manifest.html"></iframe></section>
+</div>
+</html>

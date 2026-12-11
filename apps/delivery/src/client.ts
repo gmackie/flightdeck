@@ -25,7 +25,12 @@ export async function invoke<S extends Schema.ConstraintDecoder<unknown>>(
 ): Promise<S["Type"]> {
   const result = await caller.call(workspaceId, operation);
   if (!result.ok)
-    throw new DeliveryError(result.error.code, result.error.message, result.error.status);
+    throw new DeliveryError(
+      result.error.code,
+      result.error.message,
+      result.error.status,
+      result.error.details,
+    );
   try {
     return Schema.decodeUnknownSync(schema)(result.value);
   } catch {

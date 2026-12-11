@@ -1,5 +1,6 @@
 import { requireCondition as ensure } from "./errors.ts";
 import { canonical, digest } from "./hash.ts";
+import { assertOpenApprovalDecision } from "./openapproval.ts";
 import {
   publishPlan,
   validateArtifact,
@@ -167,13 +168,13 @@ export async function clearanceSubject(
   return { subject, subjectDigest: await digest(subject) };
 }
 
-function checkProofs(
+async function checkProofs(
   run: FlightRun,
   spec: LegDefinition,
   subjectDigest: string,
   proofs: GrantProofs,
   now: number,
-): number {
+): Promise<number> {
   let expiry = now + spec.clearance.maxAgeSeconds * 1000;
   if (spec.requiredChecks.length > 0) {
     const verdict = proofs.verdict;
@@ -211,7 +212,28 @@ function checkProofs(
       verdict.issuedAt + spec.clearance.maxAgeSeconds * 1000,
     );
   }
-  if (spec.clearance.mode === "manual") {
+  if (proofs.openApproval) {
+    const { subject } = await clearanceSubject(run, spec.id, proofs.environment);
+    expiry = Math.min(
+      expiry,
+      await assertOpenApprovalDecision(
+        proofs.openApproval,
+        {
+          actor: run.initiatedBy,
+          initiatedBy: run.initiatedBy,
+          subject,
+          subjectDigest,
+          verdict: proofs.verdict,
+        },
+        now,
+      ),
+    );
+    ensure(
+      proofs.approvals.length === 0,
+      "legacy_approval_mix",
+      "New OpenApproval decisions cannot be mixed with legacy reviewer receipts.",
+    );
+  } else if (spec.clearance.mode === "manual") {
     const approvers = new Set<string>();
     const ids = new Set<string>();
     for (const approval of proofs.approvals) {
@@ -343,7 +365,13 @@ export async function applyCommand(
       "binding_conflict",
       "The reviewed inputs no longer match this leg.",
     );
-    const expiresAt = checkProofs(run, spec, binding.subjectDigest, command.proofs, command.now);
+    const expiresAt = await checkProofs(
+      run,
+      spec,
+      binding.subjectDigest,
+      command.proofs,
+      command.now,
+    );
     if (command.type === "grant") {
       ensure(
         !leg.current.clearance || leg.current.clearance.status === "revoked",
@@ -366,6 +394,9 @@ export async function applyCommand(
         authorizationId: null,
         authorizationExpiresAt: null,
         operationId: null,
+        ...(command.proofs.openApproval
+          ? { openApproval: structuredClone(command.proofs.openApproval) }
+          : {}),
       };
       leg.current.status = "ready";
       emit("clearance.granted", leg.id, [leg.current.clearance.id, binding.subjectDigest]);
@@ -384,6 +415,12 @@ export async function applyCommand(
             canonical(command.proofs.approvals.map((approval) => approval.id).sort()),
         "proof_set_changed",
         "The admitted proof set changed; create fresh clearance.",
+      );
+      ensure(
+        canonical(clearance.openApproval ?? null) ===
+          canonical(command.proofs.openApproval ?? null),
+        "approval_decision_changed",
+        "The admitted OpenApproval policy, evidence or decision changed. Obtain fresh clearance.",
       );
       checkAuthorization(
         run,

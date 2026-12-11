@@ -4,7 +4,7 @@
   "main": "src/worker.ts",
   "compatibility_date": "2026-11-24",
   "compatibility_flags": ["nodejs_compat"],
-  "workers_dev": false,
+  "workers_dev": true,
   "preview_urls": false,
   "assets": { "directory": ".assets", "binding": "ASSETS", "run_worker_first": true },
   "durable_objects": {
@@ -26,11 +26,12 @@
       "props": { "applicationId": "flightdeck" }
     },
     { "binding": "GATEKEEPER", "service": "gatekeeper-console-dev-m6dudqv2v56h6fh2" }
-    // Add VERIFY, OPEN_APPROVAL, EXECUTOR and EVENTS service bindings
+    // Add VERIFY, OPEN_APPROVAL_CLEARANCE (entrypoint RunwayClearanceBridge),
+    // EXECUTOR and EVENTS service bindings
     // only after discovering their actual deployed service names. See README.md.
   ],
   "vars": {
-    "FLIGHTDECK_ORIGIN": "",
+    "FLIGHTDECK_ORIGIN": "https://runway-delivery-staging.gmac.workers.dev",
     "NATHAN_ORIGIN": "https://nathan-stg.gmac.io",
     "NATHAN_ISSUER": "https://nathan-stg.gmac.io/api/auth",
     "NATHAN_RESOURCE": "",

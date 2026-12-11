@@ -1,4 +1,4 @@
-# Flightdeck charcoal cockpit
+# Runway charcoal cockpit
 
 ## Interaction design
 
@@ -23,7 +23,7 @@ Selected control records use `?id=...`; preview detail uses `#/environments/<id>
 
 ## State and evidence
 
-`FlightdeckControlStore` supplies a bounded, persisted, deterministic resource-control scenario. Its contract is in [control-store-contract.md](control-store-contract.md). It models the production requirements in the [replacement gap analysis](replacement-gap-analysis.md) without connecting provider credentials or performing external mutations. Identifiers prefixed `sim:` are illustrative, not cryptographic attestations.
+`RunwayControlStore` supplies a bounded, persisted, deterministic resource-control scenario. Its contract is in [control-store-contract.md](control-store-contract.md). It models the production requirements in the [replacement gap analysis](replacement-gap-analysis.md) without connecting provider credentials or performing external mutations. Identifiers prefixed `sim:` are illustrative, not cryptographic attestations.
 
 The preview observatory uses the existing `PreviewStore`; it does not create a competing lifecycle authority. Candidate-hub reference creation allocates an actual local preview and follows the same provisioning and verification state machine. Generation-bound reviews reject stale data refresh, fault injection and teardown confirmations. Historical failed verification and recovery outcomes remain retained.
 

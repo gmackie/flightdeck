@@ -1,0 +1,66 @@
+name: Verify Cloudflare Runway staging live HTTP
+on:
+  push:
+    branches:
+      - feat/source-verify-contract-20261210
+    paths:
+      - ".github/workflows/runway-staging-health.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    if: github.repository == 'gmackie/flightdeck'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "24.22.3"
+      - name: Probe live deployed Worker and auth gate without credentials
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          const base='https://runway-delivery-staging.gmac.workers.dev';
+          async function get(path,options={}){
+            let last;
+            for(let n=0;n<8;n++){
+              try {const r=await fetch(base+path,{redirect:'manual',...options});if(r.status<500) return r;last=new Error(path+' HTTP '+r.status);}
+              catch(e){last=e;}
+              await new Promise(r=>setTimeout(r,1500));
+            }
+            throw last;
+          }
+          const health=await get('/health');
+          assert.equal(health.status,200,'Deployed Worker must answer health');
+          const h=await health.json();
+          assert.deepEqual({service:h.service,status:h.status,configured:h.configured},
+            {service:'runway-delivery',status:'available',configured:false});
+          const config=await get('/auth/config');
+          assert.equal(config.status,200);
+          const c=await config.json();
+          assert.equal(c.product,'Runway');
+          assert.equal(c.signInReady,false,'No fabricated OAuth enrollment');
+          const login=await get('/login');
+          assert.equal(login.status,200,'Private assets service must serve login');
+          assert.match(await login.text(),/Sign in to Runway/);
+          const appearance=await get('/appearance.js');
+          assert.equal(appearance.status,200);
+          assert.match(await appearance.text(),/runway-theme/);
+          const svg=await get('/runway.svg');
+          assert.equal(svg.status,200);
+          assert.match(await svg.text(),/<svg/);
+          const root=await get('/',{headers:{accept:'text/html'}});
+          assert.equal(root.status,303,'Anonymous application page must redirect to sign-in');
+          assert.equal(new URL(root.headers.get('location'),base).pathname,'/login');
+          const api=await get('/api/me');
+          assert.ok([401,403,503].includes(api.status),'Anonymous API must remain inaccessible');
+          const mcp=await get('/mcp',{method:'POST',headers:{'content-type':'application/json',accept:'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list'})});
+          assert.ok([401,403,503].includes(mcp.status),'Anonymous MCP must remain inaccessible');
+          console.log(JSON.stringify({
+            url:base,health:h,auth:c,login:login.status,appearance:appearance.status,icon:svg.status,
+            rootRedirect:root.status,unauthorizedApi:api.status,unauthorizedMcp:mcp.status,
+            proof:'live-cloudflare-http-not-fixture'
+          },null,2));
+          NODE

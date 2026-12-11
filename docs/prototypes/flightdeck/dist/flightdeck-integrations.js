@@ -2,7 +2,7 @@
 (function (root, factory) {
   const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
-  else root.FlightdeckIntegrations = api;
+  else root.RunwayIntegrations = root.FlightdeckIntegrations = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
   const VERIFY_ORIGIN = 'https://verify-live-console-a7d4.comfygait128.chatgpt.site';
@@ -31,11 +31,11 @@
     reason: {max: 800}
   };
   function validateContext(input) {
-    if (!input || typeof input !== 'object' || Array.isArray(input)) return {ok:false,reason:'No Flightdeck context was supplied.'};
+    if (!input || typeof input !== 'object' || Array.isArray(input)) return {ok:false,reason:'No Runway context was supplied.'};
     input = {...input};
     for (const [canonical, alias] of [['revision','sourceRevision'],['runId','flightRunId']]) {
       if (input[alias] === undefined || input[alias] === null || input[alias] === '') continue;
-      if (input[canonical] !== undefined && input[canonical] !== null && input[canonical] !== '' && input[canonical] !== input[alias]) return {ok:false,reason:'Conflicting '+canonical+' identities in Flightdeck context.'};
+      if (input[canonical] !== undefined && input[canonical] !== null && input[canonical] !== '' && input[canonical] !== input[alias]) return {ok:false,reason:'Conflicting '+canonical+' identities in Runway context.'};
       input[canonical] = input[alias];
     }
     const context = {source:'flightdeck'};
@@ -43,14 +43,14 @@
       if (key === 'source') continue;
       const raw = input[key];
       if (raw === undefined || raw === null || raw === '') continue;
-      if (typeof raw !== 'string' && !(key === 'attempt' && Number.isSafeInteger(raw))) return {ok:false,reason:'Invalid '+key+' in Flightdeck context.'};
+      if (typeof raw !== 'string' && !(key === 'attempt' && Number.isSafeInteger(raw))) return {ok:false,reason:'Invalid '+key+' in Runway context.'};
       const value = String(raw);
-      if (value.length > rule.max || /[\u0000-\u0008\u000b-\u001f\u007f]/.test(value) || rule.test && !rule.test(value)) return {ok:false,reason:'Invalid '+key+' in Flightdeck context.'};
+      if (value.length > rule.max || /[\u0000-\u0008\u000b-\u001f\u007f]/.test(value) || rule.test && !rule.test(value)) return {ok:false,reason:'Invalid '+key+' in Runway context.'};
       context[key] = value;
     }
     if (!context.runId && !context.buildId) return {ok:false,reason:'A flight or build identity is required for an exact handoff.'};
     const encoded = new URLSearchParams(context).toString();
-    if (encoded.length > 6000) return {ok:false,reason:'The Flightdeck context is too large to link.'};
+    if (encoded.length > 6000) return {ok:false,reason:'The Runway context is too large to link.'};
     return {ok:true,context,encoded};
   }
   function validateBase(value) {
@@ -90,7 +90,7 @@
       if (!context || !context.runId && !context.flightRunId && !context.buildId) return {url:VERIFY_ORIGIN,configured:true,connected:false,correlated:false,label:'Open Verify',reason:'Open the independent Verify workspace.'};
       const result = validateContext(context);
       if (!result.ok) return {url:VERIFY_ORIGIN,configured:true,connected:false,correlated:false,label:'Open Verify',reason:result.reason};
-      return {url:VERIFY_ORIGIN+'/flightdeck.html#'+result.encoded,configured:true,connected:false,correlated:true,label:'Inspect in Verify',reason:'Incoming Flightdeck context; verification evidence is not resolved.'};
+      return {url:VERIFY_ORIGIN+'/flightdeck.html#'+result.encoded,configured:true,connected:false,correlated:true,label:'Inspect in Verify',reason:'Incoming Runway context; verification evidence is not resolved.'};
     }
     function dataflare(context) {
       context = context || {};

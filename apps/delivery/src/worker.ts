@@ -88,7 +88,7 @@ export default {
           Response.json({
             resource: env.NATHAN_RESOURCE,
             authorization_servers: [`${env.NATHAN_ORIGIN}/mcp-oauth`],
-            scopes_supported: ["flightdeck:read", "flightdeck:write"],
+            scopes_supported: ["flightdeck:read", "flightdeck:write", "runway:secrets:read"],
             bearer_methods_supported: ["header"],
           }),
         );

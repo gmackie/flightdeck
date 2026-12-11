@@ -114,10 +114,16 @@ async function refresh(quiet = false) {
   rememberProofs();
   state.loading = true;
   try {
-    const [plans, runs, status] = await Promise.all([
+    const [plans, runs, status, providers] = await Promise.all([
       api(`${base()}/plans`),
       api(`${base()}/flights`),
       api(`${base()}/status`),
+      api(`${base()}/execution/providers`).catch(() => ({
+        providers: [],
+        configuration: "unavailable",
+        dispatchEnabled: false,
+        reason: "Build providers could not be loaded. Refresh to check their configuration.",
+      })),
     ]);
     const prior = selectedRun();
     state.plans = plans;
@@ -131,6 +137,7 @@ async function refresh(quiet = false) {
     render();
     renderIntegrations(status);
     if (!$("#runners-view").hidden) await refreshFleet(true);
+    renderExecutionProviders(providers);
     $("#updated").textContent =
       `Updated ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
     $("#connection").textContent =
@@ -332,6 +339,16 @@ function renderRunnerFleet() {
   }</div>`;
 }
 
+function renderExecutionProviders(catalog) {
+  const node = $("#execution-status");
+  node.hidden = false;
+  const providers = catalog.providers || [];
+  const summary =
+    catalog.configuration === "unavailable"
+      ? "Configuration unavailable"
+      : `${providers.length} registered · ${catalog.dispatchEnabled ? "Dispatch enabled" : "Planning only"}`;
+  node.innerHTML = `<strong>Build providers</strong><span>${summary}</span>${providers.map((provider) => `<div class="integration"><span>${escape(provider.id)}</span><span>${escape(provider.kind)}</span></div>${provider.fleet ? `<p>${escape(provider.fleet.hosting)} · ${escape(provider.fleet.nodeNetwork)} · ${escape(provider.fleet.lane)}<br>Scheduler: ${escape(provider.fleet.scheduler)} · ${escape(provider.fleet.admission)}<br>Registered profile; live inventory unconnected.</p><a href="${escape(base())}/execution/fleets/${encodeURIComponent(provider.id)}/adoption">Inspect fleet adoption plan</a>` : ""}`).join("")}<p>${escape(catalog.reason)}</p><a href="/prototype/execution.html">Explore Cloudflare Builds, private fleet and migration</a> · <a href="/prototype/execution.html#fleet">Hetzner fleet</a>`;
+}
 function renderIntegrations(status) {
   $("#integration-status").hidden = false;
   $("#integration-status").innerHTML = `<strong>Service bindings</strong>${[

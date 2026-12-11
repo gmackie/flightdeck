@@ -119,6 +119,8 @@ export type Clearance = {
   authorizationId: string | null;
   authorizationExpiresAt: number | null;
   operationId: string | null;
+  /** Present for new OpenApproval-backed admission; absent only on historical clearances. */
+  openApproval?: OpenApprovalDecision;
 };
 export type OperationReceipt = {
   id: string;
@@ -186,6 +188,8 @@ export type GrantProofs = {
   verdict: Verdict | null;
   approvals: ApprovalReceipt[];
   environment: EnvironmentObservation | null;
+  /** Trusted authority resolution. Public clients may supply only the request reference. */
+  openApproval?: OpenApprovalDecision;
 };
 export type FlightCommand =
   | ({ type: "grant"; legId: string; proofs: GrantProofs; subjectDigest: string } & CommandMeta)
@@ -201,3 +205,5 @@ export type FlightCommand =
   | ({ type: "retry"; legId: string; expectedAttempt: number } & CommandMeta)
   | ({ type: "revoke"; legId: string } & CommandMeta);
 export type CommandResult = { run: FlightRun; operationId: string | null; events: FlightEvent[] };
+
+import type { OpenApprovalDecision } from "./openapproval.ts";
