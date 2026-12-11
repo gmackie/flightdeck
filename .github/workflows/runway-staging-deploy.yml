@@ -52,6 +52,7 @@ jobs:
               : "${APP_CLIENT_ID:?Missing registered Nathan client}"
               : "${PDP_AUDIENCE:?Missing registered PDP audience}"
               : "${DELIVERY_RESOURCE:?Missing registered workspace resource}"
+              node scripts/check-staging.mjs --check-registrations
               policy=$(jq -cn --arg id "$DELIVERY_RESOURCE" '{"e3d5ca9f-afaa-4276-8b8b-494eeaa80457": {delivery: $id}}')
               args=(--var "NATHAN_CLIENT_ID:$APP_CLIENT_ID" --var "GATEKEEPER_RESOURCE:$PDP_AUDIENCE" --var "FLIGHTDECK_GATEKEEPER_RESOURCES:$policy")
               if [[ -n "$PDP_CLIENT_ID" ]]; then args+=(--var "PDP_OAUTH_CLIENT_ID:$PDP_CLIENT_ID"); fi

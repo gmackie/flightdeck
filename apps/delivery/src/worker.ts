@@ -81,17 +81,18 @@ export default {
         path === "/.well-known/oauth-protected-resource" ||
         path === "/.well-known/oauth-protected-resource/mcp"
       ) {
-        if (!env.NATHAN_RESOURCE)
+        const scopes = env.NATHAN_SCOPES?.match(/\S+/g);
+        if (!env.NATHAN_ORIGIN || !env.NATHAN_RESOURCE || !scopes)
           throw new DeliveryError(
             "authentication_not_configured",
-            "Register the Nathan application resource.",
+            "Configure the Nathan issuer, application resource and registered scopes.",
             503,
           );
         return secure(
           Response.json({
             resource: env.NATHAN_RESOURCE,
             authorization_servers: [`${env.NATHAN_ORIGIN}/mcp-oauth`],
-            scopes_supported: ["flightdeck:read", "flightdeck:write", "runway:secrets:read"],
+            scopes_supported: [...new Set(scopes)],
             bearer_methods_supported: ["header"],
           }),
         );
