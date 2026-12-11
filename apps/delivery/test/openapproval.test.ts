@@ -4,10 +4,10 @@ import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import {
   type ClearanceSubject,
+  digest,
   type OpenApprovalContext,
   type OperationIntent,
   type OperationReceipt,
-  digest,
   openApprovalDecision,
   type RunwayClearanceRecord,
   SqlFlightStore,

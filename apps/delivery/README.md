@@ -130,13 +130,13 @@ The repository build uses #69's tested control-plane implementation and the Runw
 | `NATHAN_RESOURCE`                                | A registered Runway resource with read/write scopes and app mapping                                                          |
 | `NATHAN_CLIENT_ID`                               | Registered public PKCE client with exact `${FLIGHTDECK_ORIGIN}/auth/callback` redirect                                       |
 | `GATEKEEPER_RESOURCE`                            | Dedicated registered PDP audience/resource with `authzen:evaluate` scope                                                     |
-| `PDP_OAUTH_CLIENT_ID` | Public client registered with Nathan for the PDP flow when that resource uses a separate client |
+| `PDP_OAUTH_CLIENT_ID`                            | Public client registered with Nathan for the PDP flow when that resource uses a separate client                              |
 | Gatekeeper PDP profile                           | Reviewed `AUTHZEN_PDP_*` configuration, issuer/JWKS trust, client allowlist, Nathan PIP mapping and active action policies   |
 | `FLIGHTDECK_GATEKEEPER_RESOURCES`                | JSON map such as `{ "workspace-id": { "delivery": "registered-resource-id" } }`                                              |
 | `SESSION_ENCRYPTION_KEY`                         | Secret containing 32 random bytes encoded as base64url                                                                       |
-| `KANBANGER` / `KANBANGER_ORIGIN` | Trusted service binding and exact HTTPS origin for Kanbanger's workspace-scoped REST API |
-| `KANBANGER_READ_TOKEN` | Machine credential with read-only access to the registered projects' shaping summaries |
-| `KANBANGER_PLAN_PROJECTS` | JSON text mapping each workspace ID and Flight Plan ID to the native Kanbanger project ID |
+| `KANBANGER` / `KANBANGER_ORIGIN`                 | Trusted service binding and exact HTTPS origin for Kanbanger's workspace-scoped REST API                                     |
+| `KANBANGER_READ_TOKEN`                           | Machine credential with read-only access to the registered projects' shaping summaries                                       |
+| `KANBANGER_PLAN_PROJECTS`                        | JSON text mapping each workspace ID and Flight Plan ID to the native Kanbanger project ID                                    |
 | `VERIFY` / `VERIFY_ORIGIN`                       | Deployed Verify authority exposing immutable verdict reads with current producer-trust checks                                |
 | `VERIFY_NATHAN_TOKEN`, `VERIFY_GATEKEEPER_TOKEN` | Scoped machine grants for the same resolver principal in Verify and the PDP                                                  |
 | `OPEN_APPROVAL_CLEARANCE`                        | Private service binding to the named `RunwayClearanceBridge`; required for every new automatic/manual admission              |
