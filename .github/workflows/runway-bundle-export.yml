@@ -23,6 +23,8 @@ jobs:
           cache-dependency-path: apps/delivery/package-lock.json
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run typecheck && npm run test:core && npm test && npm run build && npm run test:worker
+      - name: Minify production module and retest against workerd
+        run: npx wrangler deploy --dry-run --outdir build --minify && npm run test:worker
       - name: Output only the built, uncredentialed Worker module
         run: |
           node --input-type=module <<'NODE'
