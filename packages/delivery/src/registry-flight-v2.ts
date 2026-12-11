@@ -594,12 +594,14 @@ export function validateRegistryDependencies(
     requireDependency(verified, leg, byId);
     const tested = (verified as FlightVerifyLegV2).evidenceKeys.some((key) => {
       const proof = outputs.get(key);
-      return proof?.kind === "registry-test" &&
+      return (
+        proof?.kind === "registry-test" &&
         proof.family === leg.destination.family &&
         proof.packageName === leg.destination.packageName &&
         proof.packageVersion === leg.destination.packageVersion &&
         sameSet(proof.artifactKeys, leg.artifactKeys) &&
-        byId.has(proof.id);
+        byId.has(proof.id)
+      );
     });
     ensure(
       tested,
