@@ -4,6 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import {
   type ClearanceSubject,
+  digest,
   type OpenApprovalContext,
   type OperationIntent,
   type OperationReceipt,
@@ -293,8 +294,11 @@ test("clearance status uses read scope and the exact registered Gatekeeper actio
   );
 });
 
-test("dispatch obtains one exact claim and rechecks local cancellation before any executor POST", async () => {
+test("dispatch rechecks cancellation and the Kanbanger revision after claiming, and permits readback after supersession", async () => {
   const ctx = context();
+  ctx.subject.specification.revision = "1";
+  ctx.subjectDigest = await digest(ctx.subject);
+  if (ctx.verdict) ctx.verdict.subjectDigest = ctx.subjectDigest;
   const record = await openApprovalRecordFixture(ctx, Date.now());
   const operation = operationFor(ctx, record);
   let claims = 0,
@@ -330,8 +334,8 @@ test("dispatch obtains one exact claim and rechecks local cancellation before an
     { ...ctx.subject.leg.adapter, kinds: [ctx.subject.leg.kind] },
   ]);
   env.EXECUTOR = {
-    async fetch() {
-      posts++;
+    async fetch(request: Request) {
+      if (request.method === "POST") posts++;
       return Response.json({ operationId: operation.id, status: "running" });
     },
   } as unknown as Fetcher;
@@ -345,7 +349,35 @@ test("dispatch obtains one exact claim and rechecks local cancellation before an
   );
   assert.equal(claims, 1);
   assert.equal(posts, 0);
-  assert.equal((await claimApprovalExecution(env, operation)).operationId, operation.id);
+  env.KANBANGER_ORIGIN = "https://work.example";
+  env.KANBANGER_READ_TOKEN = "test-spec-read";
+  env.KANBANGER_PLAN_PROJECTS = JSON.stringify({
+    [ctx.subject.workspaceId]: { [ctx.subject.plan.id]: "project-1" },
+  });
+  let reads = 0;
+  env.KANBANGER = {
+    async fetch() {
+      reads++;
+      assert.equal(claims, 2);
+      return Response.json({
+        id: ctx.subject.specification.id,
+        projectId: "project-1",
+        revision: 2,
+        status: "approved",
+        counts: { approved: 1, proposed: 0 },
+      });
+    },
+  } as unknown as Fetcher;
+  await assert.rejects(
+    dispatchOperation(env, operation, true, () => {}),
+    { code: "specification_dispatch_blocked" },
+  );
+  assert.equal(reads, 1);
+  assert.equal(posts, 0);
+  assert.equal(await dispatchOperation(env, operation, false), null);
+  assert.equal(reads, 1);
+  assert.equal(claims, 2);
+  assert.equal(posts, 0);
 });
 
 test("an authority claim with a pre-existing result cannot authorize another executor POST", async () => {

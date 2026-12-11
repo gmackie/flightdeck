@@ -352,6 +352,7 @@ function renderExecutionProviders(catalog) {
 function renderIntegrations(status) {
   $("#integration-status").hidden = false;
   $("#integration-status").innerHTML = `<strong>Service bindings</strong>${[
+    ["Kanbanger", status.kanbangerConfigured],
     ["Verify", status.verificationConnected],
     ["OpenApproval", status.approvalConnected],
     ["Executor", status.executorConnected],

@@ -24,6 +24,7 @@ import type {
   FlightInputs,
   FlightPlan,
   FlightRun,
+  ObjectRef,
   OperationReceipt,
   PlanInput,
   Principal,
@@ -54,7 +55,10 @@ export interface DeliveryStorage {
   plans(workspaceId: string, limit?: number): MaybePromise<FlightPlan[]>;
   run(workspaceId: string, id: string): MaybePromise<FlightRun>;
   runs(workspaceId: string, limit?: number): MaybePromise<FlightRun[]>;
-  start(input: Parameters<SqlFlightStore["start"]>[0]): Promise<CommandResult>;
+  start(
+    input: Parameters<SqlFlightStore["start"]>[0],
+    beforeCreate: () => Promise<void>,
+  ): Promise<CommandResult>;
   execute(workspaceId: string, runId: string, command: FlightCommand): Promise<CommandResult>;
   replay(
     workspaceId: string,
@@ -72,6 +76,7 @@ export interface DeliveryStorage {
 export interface DeliveryPorts {
   storage: DeliveryStorage;
   authorize(actor: Principal, action: string, resource: DeliveryResource): Promise<void>;
+  acceptedSpecification(workspaceId: string, planId: string, ref: ObjectRef): Promise<void>;
   verification(id: string, subject: ClearanceSubject, subjectDigest: string): Promise<Verdict>;
   /** Required for every new automatic or manual admission. No caller-controlled legacy fallback. */
   openApproval: OpenApprovalPort;
@@ -198,13 +203,16 @@ export class DeliveryService {
       id: input.planId,
       revision: input.planRevision,
     });
-    const result = await this.ports.storage.start({
-      ...input,
-      workspaceId,
-      commandId,
-      actor,
-      now: this.ports.now(),
-    });
+    const result = await this.ports.storage.start(
+      {
+        ...input,
+        workspaceId,
+        commandId,
+        actor,
+        now: this.ports.now(),
+      },
+      () => this.ports.acceptedSpecification(workspaceId, input.planId, input.inputs.specification),
+    );
     await this.ports.wake(workspaceId);
     return result;
   }
@@ -285,6 +293,11 @@ export class DeliveryService {
       "openapproval_not_configured",
       "Connect the registered OpenApproval authority before requesting clearance.",
       503,
+    );
+    await this.ports.acceptedSpecification(
+      workspaceId,
+      context.subject.plan.id,
+      context.subject.specification,
     );
     const result = await this.ports.openApproval.request(context, commandId);
     // Pending is a current authority observation, never a successful flight command cached for replay.
@@ -373,6 +386,11 @@ export class DeliveryService {
         binding.subjectDigest === raw.subjectDigest,
         "binding_conflict",
         "The reviewed binding changed.",
+      );
+      await this.ports.acceptedSpecification(
+        workspaceId,
+        binding.subject.plan.id,
+        binding.subject.specification,
       );
       ensure(
         !leg.requiredChecks.length || validId(raw.verdictId),
