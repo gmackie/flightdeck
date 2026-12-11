@@ -2,7 +2,10 @@ import { requireCondition as ensure } from "./errors.ts";
 import { digest } from "./hash.ts";
 import { validDigest, validId } from "./plan.ts";
 import type { RegistryDestinationV2, RegistryPublishingAuthV2 } from "./registry-flight-v2.ts";
-import { validateRegistryAuthentication, validateRegistryDestination } from "./registry-flight-v2.ts";
+import {
+  validateRegistryAuthentication,
+  validateRegistryDestination,
+} from "./registry-flight-v2.ts";
 
 /**
  * Trusted-port release automation over Verify and OpenApproval.

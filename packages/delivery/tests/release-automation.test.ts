@@ -105,7 +105,9 @@ async function fixture(req: ReleaseGateRequest): Promise<Fixture> {
     destination: req.subject.target.kind,
     status: expectedStatus(req.subject.target),
     providerReference: "provider-build-1",
-    ...(req.subject.target.kind === "registry" ? { publishedDigest: req.subject.artifactDigest } : {}),
+    ...(req.subject.target.kind === "registry"
+      ? { publishedDigest: req.subject.artifactDigest }
+      : {}),
     observedAt: now,
   };
   const log: string[] = [];
@@ -381,7 +383,15 @@ test("OCI registry publishing requires Verify, OpenApproval and observed exact r
   const f = await fixture(req);
   const decision = await runAutomatedRelease(req, f.ports);
   assert.equal(decision.status, "observed");
-  assert.deepEqual(f.log, ["verify", "ensure", "claim", "verify", "execute", "readback", "observe"]);
+  assert.deepEqual(f.log, [
+    "verify",
+    "ensure",
+    "claim",
+    "verify",
+    "execute",
+    "readback",
+    "observe",
+  ]);
   assert.equal((await releaseIntent(req)).intent.action, "runway.release.registry.oci");
   const mismatch = await fixture(req);
   mismatch.observation.publishedDigest = h("1");

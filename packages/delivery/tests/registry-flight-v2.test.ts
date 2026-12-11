@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { MobileFlightPlanInputV2 } from "../src/mobile-flight-plan-v2.ts";
-import { mobileFlightPlanWavesV2, publishRunwayFlightPlanV2 } from "../src/mobile-flight-plan-v2.ts";
+import {
+  mobileFlightPlanWavesV2,
+  publishRunwayFlightPlanV2,
+} from "../src/mobile-flight-plan-v2.ts";
 import type {
   RegistryArtifactFormat,
   RegistryFamily,
@@ -11,37 +14,105 @@ import type {
 
 const h = (c: string) => "sha256:" + c.repeat(64);
 const ref = (kind: string, id: string) => ({
-  workspaceId: "acme", authority: "runway", kind, id, revision: h("c"),
+  workspaceId: "acme",
+  authority: "runway",
+  kind,
+  id,
+  revision: h("c"),
 });
 const base = (id: string, dependsOn: string[] = []) => ({
-  id, name: id, dependsOn,
+  id,
+  name: id,
+  dependsOn,
   adapter: { id: "registry-executor", revision: h("a") },
   requiredChecks: [],
-  clearance: { mode: "auto" as const, requiredApprovals: 0, policyRevision: h("b"), maxAgeSeconds: 300 },
+  clearance: {
+    mode: "auto" as const,
+    requiredApprovals: 0,
+    policyRevision: h("b"),
+    maxAgeSeconds: 300,
+  },
   maxAttempts: 2,
 });
 const toolchains: Record<RegistryFamily, string> = {
-  oci: "oci-builder", helm: "helm", python: "python", cargo: "cargo",
-  maven: "maven", nuget: "dotnet", rubygems: "ruby", "npm-compatible": "npm", upm: "npm",
+  oci: "oci-builder",
+  helm: "helm",
+  python: "python",
+  cargo: "cargo",
+  maven: "maven",
+  nuget: "dotnet",
+  rubygems: "ruby",
+  "npm-compatible": "npm",
+  upm: "npm",
 };
 type Case = {
-  family: RegistryFamily; provider: RegistryProvider; formats: RegistryArtifactFormat[];
-  tag?: string; authentication?: RegistryPublishingAuthV2;
+  family: RegistryFamily;
+  provider: RegistryProvider;
+  formats: RegistryArtifactFormat[];
+  tag?: string;
+  authentication?: RegistryPublishingAuthV2;
 };
 const cases: Case[] = [
-  { family: "oci", provider: "ghcr", formats: ["oci-index"], tag: "v1.2.3",
-    authentication: { mode: "federated", issuer: "github-actions", identityRef: ref("registry-identity", "github-release") } },
-  { family: "helm", provider: "ecr", formats: ["helm-chart"], tag: "v1.2.3",
-    authentication: { mode: "federated", issuer: "aws", identityRef: ref("registry-identity", "aws-release") } },
-  { family: "python", provider: "pypi", formats: ["python-wheel", "python-sdist"],
-    authentication: { mode: "oidc", issuer: "github-actions", workflowRef: "org/repo/.github/workflows/release.yml", workflowDigest: h("d"), runner: "hosted" } },
+  {
+    family: "oci",
+    provider: "ghcr",
+    formats: ["oci-index"],
+    tag: "v1.2.3",
+    authentication: {
+      mode: "federated",
+      issuer: "github-actions",
+      identityRef: ref("registry-identity", "github-release"),
+    },
+  },
+  {
+    family: "helm",
+    provider: "ecr",
+    formats: ["helm-chart"],
+    tag: "v1.2.3",
+    authentication: {
+      mode: "federated",
+      issuer: "aws",
+      identityRef: ref("registry-identity", "aws-release"),
+    },
+  },
+  {
+    family: "python",
+    provider: "pypi",
+    formats: ["python-wheel", "python-sdist"],
+    authentication: {
+      mode: "oidc",
+      issuer: "github-actions",
+      workflowRef: "org/repo/.github/workflows/release.yml",
+      workflowDigest: h("d"),
+      runner: "hosted",
+    },
+  },
   { family: "cargo", provider: "crates-io", formats: ["cargo-crate"] },
   { family: "maven", provider: "maven-central", formats: ["maven-bundle"] },
-  { family: "nuget", provider: "nuget-org", formats: ["nuget-nupkg", "nuget-symbols"],
-    authentication: { mode: "oidc", issuer: "github-actions", workflowRef: "org/repo/.github/workflows/release.yml", workflowDigest: h("e"), runner: "hosted" } },
+  {
+    family: "nuget",
+    provider: "nuget-org",
+    formats: ["nuget-nupkg", "nuget-symbols"],
+    authentication: {
+      mode: "oidc",
+      issuer: "github-actions",
+      workflowRef: "org/repo/.github/workflows/release.yml",
+      workflowDigest: h("e"),
+      runner: "hosted",
+    },
+  },
   { family: "rubygems", provider: "rubygems-org", formats: ["rubygems-gem"] },
-  { family: "npm-compatible", provider: "github-npm", formats: ["npm-tgz"], tag: "latest",
-    authentication: { mode: "federated", issuer: "github-actions", identityRef: ref("registry-identity", "gh-packages") } },
+  {
+    family: "npm-compatible",
+    provider: "github-npm",
+    formats: ["npm-tgz"],
+    tag: "latest",
+    authentication: {
+      mode: "federated",
+      issuer: "github-actions",
+      identityRef: ref("registry-identity", "gh-packages"),
+    },
+  },
   { family: "upm", provider: "private-upm", formats: ["upm-tgz"] },
 ];
 
@@ -51,18 +122,21 @@ function buildPlan(input: Case): MobileFlightPlanInputV2 {
   const packageVersion = "1.2.3";
   const artifacts = formats.map((format, i) => ({ key: "artifact-" + i, format }));
   const compute = (isolation: "build" | "test") => ({
-    os: "linux" as const, arch: "x64" as const, pool: "native",
+    os: "linux" as const,
+    arch: "x64" as const,
+    pool: "native",
     capabilities: [toolchains[family]],
     resources: { cpuMillicores: 2000, memoryMiB: 4096, scratchMiB: 12000 },
     isolation,
   });
   return {
-    schemaVersion: 2, workspaceId: "acme", id: "registry-release",
-    name: "Release to " + provider, maxConcurrentLegs: 4,
+    schemaVersion: 2,
+    workspaceId: "acme",
+    id: "registry-release",
+    name: "Release to " + provider,
+    maxConcurrentLegs: 4,
     legs: [
       {
-        ...base("pack"), kind: "registry-pack", compute: compute("build"), family,
-        packageName, packageVersion, sourceTreeDigest: h("f"),
         configurationDigest: h("1"), recipeDigest: h("2"), outputs: artifacts,
       },
       {

@@ -635,8 +635,11 @@ export async function publishMobileFlightPlanV2(
       );
       keysOnly(leg.output, ["key", "format"]);
       requireOutputKey(leg.output.key, outputs, leg);
-    } else if (leg.kind === "registry-pack" || leg.kind === "registry-test" ||
-      leg.kind === "registry-publish") {
+    } else if (
+      leg.kind === "registry-pack" ||
+      leg.kind === "registry-test" ||
+      leg.kind === "registry-publish"
+    ) {
       validateRegistryLeg(leg, input.workspaceId, outputs);
       if (leg.kind === "registry-publish") {
         const writer = registryWriterKey(leg);
@@ -846,7 +849,8 @@ export async function publishMobileFlightPlanV2(
       for (const key of leg.evidenceKeys) {
         const producer = outputs.get(key);
         ensure(
-          producer?.kind === "maestro" || producer?.kind === "npm-test" ||
+          producer?.kind === "maestro" ||
+            producer?.kind === "npm-test" ||
             producer?.kind === "registry-test",
           "invalid_v2_verify_evidence",
           "Verify must consume trusted test evidence, not a build result or arbitrary key.",
@@ -854,8 +858,11 @@ export async function publishMobileFlightPlanV2(
         );
         requireDependency(producer, leg, byId);
       }
-    } else if (leg.kind === "registry-pack" || leg.kind === "registry-test" ||
-      leg.kind === "registry-publish") {
+    } else if (
+      leg.kind === "registry-pack" ||
+      leg.kind === "registry-test" ||
+      leg.kind === "registry-publish"
+    ) {
       validateRegistryDependencies(leg, outputs, byId, requireDependency);
     } else if (leg.kind === "npm-test") {
       const producer = outputs.get(leg.inputArtifactKey);

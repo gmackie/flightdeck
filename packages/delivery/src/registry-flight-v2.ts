@@ -1,12 +1,12 @@
 import { requireCondition as ensure } from "./errors.ts";
-import { validDigest, validId, validateReference } from "./plan.ts";
-import { validateRunnerRequirements } from "./runner-fleet.ts";
-import type { RunnerRequirements } from "./runner-fleet.ts";
 import type {
   FlightLegBaseV2,
   FlightLegV2,
   FlightVerifyLegV2,
 } from "./mobile-flight-plan-v2.ts";
+import { validateReference, validDigest, validId } from "./plan.ts";
+import type { RunnerRequirements } from "./runner-fleet.ts";
+import { validateRunnerRequirements } from "./runner-fleet.ts";
 import type { ObjectRef } from "./types.ts";
 
 /**
@@ -26,20 +26,48 @@ export type RegistryFamily =
   | "upm";
 
 export type RegistryProvider =
-  | "docker-hub" | "ghcr" | "gitlab-oci" | "ecr" | "gar" | "acr"
-  | "quay" | "harbor" | "artifactory" | "private-oci"
-  | "pypi" | "testpypi" | "private-python"
-  | "crates-io" | "private-cargo"
-  | "maven-central" | "github-maven" | "private-maven"
-  | "nuget-org" | "azure-artifacts" | "github-nuget" | "private-nuget"
-  | "rubygems-org" | "private-rubygems"
-  | "github-npm" | "gitlab-npm" | "private-npm" | "private-upm";
+  | "docker-hub"
+  | "ghcr"
+  | "gitlab-oci"
+  | "ecr"
+  | "gar"
+  | "acr"
+  | "quay"
+  | "harbor"
+  | "artifactory"
+  | "private-oci"
+  | "pypi"
+  | "testpypi"
+  | "private-python"
+  | "crates-io"
+  | "private-cargo"
+  | "maven-central"
+  | "github-maven"
+  | "private-maven"
+  | "nuget-org"
+  | "azure-artifacts"
+  | "github-nuget"
+  | "private-nuget"
+  | "rubygems-org"
+  | "private-rubygems"
+  | "github-npm"
+  | "gitlab-npm"
+  | "private-npm"
+  | "private-upm";
 
 export type RegistryArtifactFormat =
-  | "oci-image" | "oci-index" | "helm-chart"
-  | "python-wheel" | "python-sdist" | "cargo-crate"
-  | "maven-bundle" | "nuget-nupkg" | "nuget-symbols"
-  | "rubygems-gem" | "npm-tgz" | "upm-tgz";
+  | "oci-image"
+  | "oci-index"
+  | "helm-chart"
+  | "python-wheel"
+  | "python-sdist"
+  | "cargo-crate"
+  | "maven-bundle"
+  | "nuget-nupkg"
+  | "nuget-symbols"
+  | "rubygems-gem"
+  | "npm-tgz"
+  | "upm-tgz";
 
 export type RegistryArtifactOutput = { key: string; format: RegistryArtifactFormat };
 
@@ -118,26 +146,57 @@ export type RegistryFlightLegV2 =
 
 export const REGISTRY_LEG_FIELDS: Record<RegistryFlightLegV2["kind"], readonly string[]> = {
   "registry-pack": [
-    "compute", "family", "packageName", "packageVersion",
-    "sourceTreeDigest", "configurationDigest", "recipeDigest", "outputs",
+    "compute",
+    "family",
+    "packageName",
+    "packageVersion",
+    "sourceTreeDigest",
+    "configurationDigest",
+    "recipeDigest",
+    "outputs",
   ],
   "registry-test": [
-    "compute", "family", "packageName", "packageVersion",
-    "artifactKeys", "suiteDigest", "evidenceKey",
+    "compute",
+    "family",
+    "packageName",
+    "packageVersion",
+    "artifactKeys",
+    "suiteDigest",
+    "evidenceKey",
   ],
   "registry-publish": [
-    "destination", "artifactKeys", "verifiedBy", "environmentId", "authentication",
+    "destination",
+    "artifactKeys",
+    "verifiedBy",
+    "environmentId",
+    "authentication",
   ],
 };
 
 const PROVIDERS: Record<RegistryFamily, readonly RegistryProvider[]> = {
   oci: [
-    "docker-hub", "ghcr", "gitlab-oci", "ecr", "gar", "acr",
-    "quay", "harbor", "artifactory", "private-oci",
+    "docker-hub",
+    "ghcr",
+    "gitlab-oci",
+    "ecr",
+    "gar",
+    "acr",
+    "quay",
+    "harbor",
+    "artifactory",
+    "private-oci",
   ],
   helm: [
-    "docker-hub", "ghcr", "gitlab-oci", "ecr", "gar", "acr",
-    "quay", "harbor", "artifactory", "private-oci",
+    "docker-hub",
+    "ghcr",
+    "gitlab-oci",
+    "ecr",
+    "gar",
+    "acr",
+    "quay",
+    "harbor",
+    "artifactory",
+    "private-oci",
   ],
   python: ["pypi", "testpypi", "private-python", "artifactory"],
   cargo: ["crates-io", "private-cargo", "artifactory"],
@@ -174,10 +233,16 @@ const TOOLCHAIN: Record<RegistryFamily, string> = {
 
 const id = (value: unknown) => typeof value === "string" && validId(value);
 const plain = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === "object" && !Array.isArray(value) &&
+  !!value &&
+  typeof value === "object" &&
+  !Array.isArray(value) &&
   Object.getPrototypeOf(value) === Object.prototype;
 
-function exactFields(value: unknown, keys: readonly string[], code = "unknown_registry_field"): void {
+function exactFields(
+  value: unknown,
+  keys: readonly string[],
+  code = "unknown_registry_field",
+): void {
   ensure(
     plain(value) && Object.keys(value).every((key) => keys.includes(key)),
     code,
@@ -190,7 +255,6 @@ function isFamily(value: unknown): value is RegistryFamily {
 }
 function checkedIdentity(family: RegistryFamily, name: string, version: string): void {
   ensure(
-    typeof name === "string" && name.length > 0 && name.length <= 214 &&
       /^[a-zA-Z0-9@][a-zA-Z0-9._:@/+-]*$/.test(name) &&
       !name.includes("..") && !name.includes("//") && !name.endsWith("/") &&
       typeof version === "string" && version.length > 0 && version.length <= 128 &&
