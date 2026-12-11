@@ -82,7 +82,7 @@ function buildPlan(input: Case): MobileFlightPlanInputV2 {
           repository: "team-release", packageName, packageVersion, visibility: "public",
           ...(tag ? { tag, tagPrecondition: { mode: "absent" as const } } : {}),
         },
-        authentication: authentication ?? {
+        authentication: authentication ? structuredClone(authentication) : {
           mode: "broker" as const, credentialRef: ref("registry-credential", "registry-broker"),
           grantTtlSeconds: 120,
         },
