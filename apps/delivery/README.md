@@ -19,6 +19,10 @@ Runway now includes pure domain guards and unit tests for [automated TestFlight,
 
 The `runAutomatedRelease` and `runGovernedRunnerAction` helpers retrieve current trusted Verify verdicts, request OpenApproval's exact decision and one-use claim, dispatch once through a trusted executor, independently read back the actual effect and record it with OpenApproval. Missing verdicts, pending/human review, denial and uncertain provider operations fail closed. OpenApproval's production service, v2 executor adapters, native jobs and Apple/npm credentials are **not** configured/deployed; these helpers are not currently invoked by v1 REST/MCP execution. **No production or store publishing occurs from this change.**
 
+## Registry releases beyond public npm
+
+Runway's proposed [multi-registry release family](../../docs/plans/2026-12-10-runway-multi-registry-publishing.md) now has typed registry-pack/test/publish legs for OCI/Docker/Helm, PyPI, Cargo, Maven, NuGet, RubyGems, private npm-compatible and Unity UPM artifacts. Registry publishes require pinned connection revisions, exact artifact-set Verify evidence, OpenApproval claims and provider-specific independent readback. Secret-bearing publisher details are never accepted in Flight Plan data. Go modules require a Source-tag/proxy observation recipe, not an invented generic upload. No live publishing adapters are deployed.
+
 ## What runs
 
 The application provides a private operations UI, an Effect 4 `HttpApi`, generated OpenAPI at `/api/openapi.json`, and official MCP SDK tools at `/mcp`. All three call the same `DeliveryService` and SQLite Durable Object commands. There is no browser-local delivery database and the live UI contains no seeded production records.
