@@ -1,0 +1,40 @@
+name: Export compiled Runway Worker for account-authorized deployment
+on:
+  push:
+    branches: [feat/source-verify-contract-20261210]
+    paths:
+      - '.github/workflows/runway-bundle-export.yml'
+permissions:
+  contents: read
+jobs:
+  export:
+    if: github.repository == 'gmackie/flightdeck'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/delivery
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+          cache-dependency-path: apps/delivery/package-lock.json
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run typecheck && npm run test:core && npm test && npm run build && npm run test:worker
+      - name: Output only the built, uncredentialed Worker module
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          import { createHash } from 'node:crypto';
+          const bytes = readFileSync('build/worker.js');
+          const digest = createHash('sha256').update(bytes).digest('hex');
+          console.log('RUNWAY_WORKER_SHA256 ' + digest + ' bytes=' + bytes.length);
+          let index = 0;
+          for (let offset=0;offset<bytes.length;offset+=3072) {
+            console.log('RUNWAY_MODULE_PART ' + index + ' ' + bytes.subarray(offset,offset+3072).toString('base64'));
+            index++;
+          }
+          console.log('RUNWAY_MODULE_COMPLETE ' + index);
+          NODE
