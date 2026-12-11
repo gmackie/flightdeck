@@ -1,0 +1,20 @@
+# Runway staging deployment and activation
+
+The isolated target is `runway-delivery-staging` on the Cloudflare account named **Graham.mackie@gmail.com's Account**, distinct from legacy `flightdeck` analytics. A branch-scoped GitHub Actions workflow builds and tests the real Runway delivery Worker using pinned Node/npm dependencies and then deploys its Wrangler config to `https://runway-delivery-staging.gmac.workers.dev`. The workflow requires a repository secret `CLOUDFLARE_API_TOKEN` with narrowly scoped Workers Scripts Write permissions and fails rather than claiming success when missing.
+
+The staging upload config intentionally leaves `NATHAN_RESOURCE`, `NATHAN_CLIENT_ID`, `GATEKEEPER_RESOURCE`, `FLIGHTDECK_GATEKEEPER_RESOURCES`, `VERIFY_ORIGIN`, `OPEN_APPROVAL_ORIGIN`, `EXECUTOR_ADAPTERS` unconfigured. This allows `/health`, `/auth/config`, and the static public login page, but prevents privileged flight mutations, release clearance and protected execution. Workers.dev is enabled on this **staging Worker only**. Never point this branch workflow at production accounts or routes.
+
+A successful staging deploy does **not** mean users can sign in or run builds. To activate:
+1. Register `runway-delivery-staging` as Nathan application resource and public PKCE client at exact staging redirect `/auth/callback`.
+2. Register separate Gatekeeper PDP resource and enforce actions/Workspace PIP; confirm deployed Gatekeeper `AUTHZEN_PDP_*` configuration.
+3. Set `NATHAN_RESOURCE`, `NATHAN_CLIENT_ID`, `GATEKEEPER_RESOURCE`, `FLIGHTDECK_GATEKEEPER_RESOURCES`; install `SESSION_ENCRYPTION_KEY` via Cloudflare secret binding only.
+4. Deploy native Verify evidence authority and OpenApproval qualified gate receiver, register service grants and trustworthy producer IDs.
+5. Implement/attach a trusted Runway executor BuildDO runtime (separate from the control-plane SQLite DOs). Run a pinned Source fixture through actual physical execution, artifact retention, Verify verdict, and OpenApproval clearance.
+6. Add RUM/worker logs and ensure the same operation ID replays after runner/policy failures. Run release gates before production.
+7. Promote to a separate production Worker only following a reviewed approval. No existing `flightdeck` service is replaced by staging.
+
+The GitHub staging workflow is a convenience, not a secret source. If no GitHub deployment credential exists, use Cloudflare's account-scoped API or add the secret. Never paste tokens in YAML, artifacts or logs.
+
+## Staging verification
+
+Expect `GET /health` to return `{"service":"runway-delivery","status":"available","configured":false}` and `GET /auth/config` to return `signInReady:false`. A public health response proves only code availability. The use of Node 24, Effect 4 and SQLite Durable Objects is retained. Until Nathan and Gatekeeper are configured, protected read/write requests should return 401/503. Disable staging route if misconfigured rather than adding an authorization bypass.
