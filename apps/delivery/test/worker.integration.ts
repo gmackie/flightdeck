@@ -106,6 +106,7 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
         durableObjects: {
           DELIVERY: { className: "DeliveryCoordinator", useSQLite: true },
           SESSIONS: { className: "DeliverySessions", useSQLite: true },
+          RUNNER_FLEET: { className: "RunnerFleetCoordinator", useSQLite: true },
         },
         serviceBindings: {
           NATHAN: {
@@ -482,11 +483,127 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
         .length,
       3,
     );
+    const fleetBefore = await request<{ runners: unknown[]; activeReservations: number }>(
+      "/api/v1/workspaces/acme/fleet",
+    );
+    assert.equal(fleetBefore.runners.length, 0);
+    assert.equal(fleetBefore.activeReservations, 0);
+    const fleetNamespace = await mf.getDurableObjectNamespace("RUNNER_FLEET");
+    const fleet = fleetNamespace.get(fleetNamespace.idFromName("acme")) as unknown as {
+      enroll(workspaceId: string, spec: unknown): Promise<void>;
+      heartbeat(
+        workspaceId: string,
+        runnerId: string,
+        generation: number,
+        sequence: number,
+        metrics: unknown,
+        identityRef: string,
+      ): Promise<void>;
+      activate(workspaceId: string, runnerId: string): Promise<void>;
+      reserve(
+        workspaceId: string,
+        operationId: string,
+        requirements: unknown,
+        ttlMs: number,
+      ): Promise<{
+        runnerId: string;
+        fence: number;
+        generation: number;
+      }>;
+      begin(
+        workspaceId: string,
+        operationId: string,
+        generation: number,
+        fence: number,
+      ): Promise<void>;
+      cleanup(
+        workspaceId: string,
+        operationId: string,
+        generation: number,
+        fence: number,
+        receipt: string,
+      ): Promise<void>;
+    };
+    const fleetCapacity = {
+      cpuMillicores: 16000,
+      memoryMiB: 32768,
+      scratchMiB: 120000,
+    };
+    const fleetMetrics = {
+      cpuUtilization: 0.2,
+      memoryAvailableMiB: 25000,
+      scratchAvailableMiB: 90000,
+      cpuLoad1: 1.2,
+      swapUsedMiB: 0,
+      diskIoUtilization: 0.04,
+      memoryPressure: 0.05,
+    };
+    await fleet.enroll("acme", {
+      id: "mac-ci-fixture",
+      identityRef: "attested-ci-identity",
+      generation: 1,
+      pool: "native",
+      provider: "mac-mini",
+      os: "macos",
+      osVersion: "26.2",
+      arch: "arm64",
+      capacity: fleetCapacity,
+      capabilities: ["xcode-26", "ios-simulator", "maestro"],
+    });
+    await assert.rejects(
+      fleet.heartbeat("acme", "mac-ci-fixture", 1, 1, fleetMetrics, "wrong-identity"),
+    );
+    await fleet.heartbeat("acme", "mac-ci-fixture", 1, 1, fleetMetrics, "attested-ci-identity");
+    await fleet.activate("acme", "mac-ci-fixture");
+    const resources = {
+      os: "macos",
+      arch: "arm64",
+      pool: "native",
+      capabilities: ["xcode-26"],
+      isolation: "build",
+      resources: { cpuMillicores: 4000, memoryMiB: 4096, scratchMiB: 16000 },
+    };
+    const nativeLease = await fleet.reserve("acme", "native-op-1", resources, 45000);
+    assert.equal(nativeLease.runnerId, "mac-ci-fixture");
+    await fleet.begin("acme", "native-op-1", nativeLease.generation, nativeLease.fence);
+    const fleetObserved = await request<{
+      runners: Array<{ id: string; os: string; status: string; outstanding: number }>;
+      activeReservations: number;
+      eventsCursor: number;
+    }>("/api/v1/workspaces/acme/fleet");
+    assert.equal(fleetObserved.runners[0]?.os, "macos");
+    assert.equal(fleetObserved.runners[0]?.status, "healthy");
+    assert.equal(fleetObserved.runners[0]?.outstanding, 1);
+    assert.equal(fleetObserved.activeReservations, 1);
+    assert.ok(fleetObserved.eventsCursor > 0);
+    const fleetEvents = await request<Array<{ type: string }>>(
+      "/api/v1/workspaces/acme/fleet/events?after=0",
+    );
+    assert.ok(fleetEvents.some((event) => event.type === "runner.reserved"));
+    const fleetSamples = await request<Array<{ metrics: { cpuUtilization: number } }>>(
+      "/api/v1/workspaces/acme/fleet/runners/mac-ci-fixture/samples?limit=10",
+    );
+    assert.equal(fleetSamples[0]?.metrics.cpuUtilization, 0.2);
+    await fleet.cleanup(
+      "acme",
+      "native-op-1",
+      nativeLease.generation,
+      nativeLease.fence,
+      "cleanup-ci-proof",
+    );
+    await fleet.heartbeat("acme", "mac-ci-fixture", 1, 2, fleetMetrics, "attested-ci-identity");
     await mf.dispose();
     mf = new workerRuntime.Miniflare(workerRuntime.convertV4MiniflareOptions(options));
     const persisted = await request<FlightRun>("/api/v1/workspaces/acme/flights/flight-1");
     assert.equal(persisted.status, "succeeded");
     assert.equal(persisted.legs[0].current.clearance.status, "consumed");
+    const fleetAfterRestart = await request<{
+      runners: Array<{ id: string; status: string; outstanding: number }>;
+      activeReservations: number;
+    }>("/api/v1/workspaces/acme/fleet");
+    assert.equal(fleetAfterRestart.runners[0]?.id, "mac-ci-fixture");
+    assert.equal(fleetAfterRestart.activeReservations, 0);
+    assert.equal(fleetAfterRestart.runners[0]?.outstanding, 0);
     assert.equal(
       persisted.legs[0].current.clearance.openApproval?.requestId,
       approvalView.request.id,

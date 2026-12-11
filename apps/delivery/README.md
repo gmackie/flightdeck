@@ -2,6 +2,27 @@
 
 Runway coordinates application delivery. The existing Flightdeck analytics Worker and SDKs follow their separate Dataflare migration. The delivery application retains its existing OAuth scopes, policy action IDs, and MCP tool names so registered clients can upgrade independently.
 
+## Runner fleet / compute admission (migration in progress)
+
+The Runway consolidation branch now includes an **isolated SQLite Durable Object** for native fleet state and operational telemetry, a conservative OS/CPU/RAM/scratch scheduler, generation/fence-bound reservations, quarantine on unreconciled expiry, and authenticated read-only REST/MCP inspection. The live UI has a **Runner Fleet** tab with real recorded host metrics and explicit empty/unavailable states, not synthetic records.
+
+- REST: `GET /api/v1/workspaces/:workspaceId/fleet`, `/fleet/events?after=N`, `/fleet/runners/:runnerId/samples?limit=N`.
+- MCP: `runway_runner_fleet`, `runway_runner_events`, `runway_runner_samples`.
+- A versioned [native Flight Plan v2](../../docs/plans/2026-12-10-mobile-ci-flight-plan-v2.md) now requires CPU/RAM/disk/OS/toolchain declarations on iOS/Android build, Maestro and signing legs. **The live v1 delivery executor still cannot execute v2 legs.**
+- [Compute fleet RFC and operations/qualification](../../docs/plans/2026-12-10-runway-runner-compute-fleet.md): monitoring cadence, headroom policy, SimLock host affinity, 48-hour short-range telemetry, Dataflare export, required attestation and real dispatch coupling.
+
+**Safety:** fleet mutations are internal RPC methods only. They are not a public enrollment, heartbeat or runner management API. The trusted runner identity/attestation transport and real executor cleanup receipt verification must be delivered before wiring live Mac/Hetzner workers. Local workerd tests exercise isolated fixtures and do not prove production hardware readiness.
+
+## Fully automated releases and governed runner operations (v2 proposal)
+
+Runway now includes pure domain guards and unit tests for [automated TestFlight, App Store and npm publishing](../../docs/plans/2026-12-10-automated-store-and-npm-releases.md) and [Verify/OpenApproval-governed runner management](../../docs/plans/2026-12-10-runway-runner-compute-fleet.md). The typed v2 Flight Plan supports npm pack/test/publish with hosted OIDC, immutable tarballs and exact Verify evidence, plus native iOS/Android/Maestro legs.
+
+The `runAutomatedRelease` and `runGovernedRunnerAction` helpers retrieve current trusted Verify verdicts, request OpenApproval's exact decision and one-use claim, dispatch once through a trusted executor, independently read back the actual effect and record it with OpenApproval. Missing verdicts, pending/human review, denial and uncertain provider operations fail closed. OpenApproval's production service, v2 executor adapters, native jobs and Apple/npm credentials are **not** configured/deployed; these helpers are not currently invoked by v1 REST/MCP execution. **No production or store publishing occurs from this change.**
+
+## Registry releases beyond public npm
+
+Runway's proposed [multi-registry release family](../../docs/plans/2026-12-10-runway-multi-registry-publishing.md) now has typed registry-pack/test/publish legs for OCI/Docker/Helm, PyPI, Cargo, Maven, NuGet, RubyGems, private npm-compatible and Unity UPM artifacts. Registry publishes require pinned connection revisions, exact artifact-set Verify evidence, OpenApproval claims and provider-specific independent readback. Secret-bearing publisher details are never accepted in Flight Plan data. Go modules require a Source-tag/proxy observation recipe, not an invented generic upload. No live publishing adapters are deployed.
+
 ## What runs
 
 The application provides a private operations UI, an Effect 4 `HttpApi`, generated OpenAPI at `/api/openapi.json`, and official MCP SDK tools at `/mcp`. All three call the same `DeliveryService` and SQLite Durable Object commands. There is no browser-local delivery database and the live UI contains no seeded production records.

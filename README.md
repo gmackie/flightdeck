@@ -4,6 +4,8 @@ Runway (formerly Flightdeck for deployments) is a Cloudflare-native deployment a
 
 The [delivery control plane](apps/delivery/README.md) coordinates versioned plans, clearance, and execution through authenticated REST and MCP. The design reference uses simulated data. The existing Flightdeck analytics applications and SDKs follow their separate Dataflare migration.
 
+**Automated delivery expansion:** [Preflight → Runway migration RFC](docs/plans/2026-12-10-preflight-to-runway-mobile-migration.md), [native runner fleet](docs/plans/2026-12-10-runway-runner-compute-fleet.md), and [TestFlight/App Store/npm automation](docs/plans/2026-12-10-automated-store-and-npm-releases.md) and [cross-ecosystem registries](docs/plans/2026-12-10-runway-multi-registry-publishing.md) define the consolidated iOS/Android/Maestro and package-release platform. Versioned Flight Plan and Verify/OpenApproval one-use gate domain contracts and tests have been added to `packages/delivery`; the production v2 executor and native/store/npm provider cutover are **not** implemented.
+
 ## Flight manifests, Alchemy and native secret references
 
 A [flight manifest](docs/plans/2026-12-10-runway-flight-manifests.md) seals every package artifact and its owning Worker deployment unit. Environment legs promote the same bundle digests with separately pinned account, configuration, resource and secret mappings. The [core contract](packages/delivery/src/flight-manifest.ts), authenticated REST/MCP previews and [isolated Alchemy adapter reference](apps/runway-alchemy/README.md) implement this foundation; the [responsive manifest inspector](https://runway.comfygait128.chatgpt.site/manifest.html) makes the model reviewable with explicit sample data.

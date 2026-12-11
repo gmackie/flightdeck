@@ -1,5 +1,6 @@
 import type { Principal } from "@flightdeckhq/delivery";
 import type { DeliveryCoordinator, DeliverySessions } from "./objects.ts";
+import type { RunnerFleetCoordinator } from "./runner-fleet-do.ts";
 export interface NathanVerifier {
   mcpGrant(input: { token: string; resource: string }): Promise<
     | { active: false }
@@ -21,6 +22,7 @@ export type DeliveryEnv = Omit<Cloudflare.Env, "NATHAN" | "DELIVERY" | "SESSIONS
   NATHAN: NathanVerifier;
   DELIVERY: DurableObjectNamespace<DeliveryCoordinator>;
   SESSIONS: DurableObjectNamespace<DeliverySessions>;
+  RUNNER_FLEET: DurableObjectNamespace<RunnerFleetCoordinator>;
   GATEKEEPER?: Fetcher;
   VERIFY?: Fetcher;
   SOURCE?: Fetcher;

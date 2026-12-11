@@ -10,11 +10,13 @@
   "durable_objects": {
     "bindings": [
       { "name": "DELIVERY", "class_name": "DeliveryCoordinator" },
-      { "name": "SESSIONS", "class_name": "DeliverySessions" }
+      { "name": "SESSIONS", "class_name": "DeliverySessions" },
+      { "name": "RUNNER_FLEET", "class_name": "RunnerFleetCoordinator" }
     ]
   },
   "migrations": [
-    { "tag": "delivery-v1", "new_sqlite_classes": ["DeliveryCoordinator", "DeliverySessions"] }
+    { "tag": "delivery-v1", "new_sqlite_classes": ["DeliveryCoordinator", "DeliverySessions"] },
+    { "tag": "runway-fleet-v1", "new_sqlite_classes": ["RunnerFleetCoordinator"] }
   ],
   "services": [
     {

@@ -107,6 +107,53 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
       },
       (input) => output(() => invoke(caller, input.workspaceId, { type: "status" }, C.Status)),
     );
+  server.registerTool(
+    "runway_runner_fleet",
+    {
+      description:
+        "Read authenticated runner OS, architecture, CPU, memory, scratch disk, pressure, reservations and health for this workspace.",
+      inputSchema: C.standard(Schema.Struct(C.Workspace)),
+      annotations: read,
+    },
+    (input) =>
+      output(() => invoke(caller, input.workspaceId, { type: "fleetRead" }, C.RunnerFleetView)),
+  );
+  server.registerTool(
+    "runway_runner_events",
+    {
+      description:
+        "Replay audited runner registration, health, reservation, quarantine and cleanup transitions after a sequence cursor.",
+      inputSchema: C.standard(Schema.Struct({ ...C.Workspace, after: Schema.Int })),
+      annotations: read,
+    },
+    (input) =>
+      output(() =>
+        invoke(
+          caller,
+          input.workspaceId,
+          { type: "fleetEvents", after: input.after },
+          C.RunnerEvents,
+        ),
+      ),
+  );
+  server.registerTool(
+    "runway_runner_samples",
+    {
+      description:
+        "Read bounded OS CPU/RAM/disk telemetry samples for one authorized runner without exposing host credentials.",
+      inputSchema: C.standard(Schema.Struct({ ...C.Workspace, runnerId: C.Id, limit: Schema.Int })),
+      annotations: read,
+    },
+    (input) =>
+      output(() =>
+        invoke(
+          caller,
+          input.workspaceId,
+          { type: "fleetSamples", runnerId: input.runnerId, limit: input.limit },
+          C.RunnerSamples,
+        ),
+      ),
+  );
   for (const toolName of ["runway_plans", "flightdeck_plans"])
     server.registerTool(
       toolName,
