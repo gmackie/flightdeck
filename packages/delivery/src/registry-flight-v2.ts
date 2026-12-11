@@ -1,9 +1,5 @@
 import { requireCondition as ensure } from "./errors.ts";
-import type {
-  FlightLegBaseV2,
-  FlightLegV2,
-  FlightVerifyLegV2,
-} from "./mobile-flight-plan-v2.ts";
+import type { FlightLegBaseV2, FlightLegV2, FlightVerifyLegV2 } from "./mobile-flight-plan-v2.ts";
 import { validateReference, validDigest, validId } from "./plan.ts";
 import type { RunnerRequirements } from "./runner-fleet.ts";
 import { validateRunnerRequirements } from "./runner-fleet.ts";
@@ -255,13 +251,18 @@ function isFamily(value: unknown): value is RegistryFamily {
 }
 function checkedIdentity(family: RegistryFamily, name: string, version: string): void {
   ensure(
-      /^[a-zA-Z0-9@][a-zA-Z0-9._:@/+-]*$/.test(name) &&
-      !name.includes("..") && !name.includes("//") && !name.endsWith("/") &&
-      typeof version === "string" && version.length > 0 && version.length <= 128 &&
+    /^[a-zA-Z0-9@][a-zA-Z0-9._:@/+-]*$/.test(name) &&
+      !name.includes("..") &&
+      !name.includes("//") &&
+      !name.endsWith("/") &&
+      typeof version === "string" &&
+      version.length > 0 &&
+      version.length <= 128 &&
       /^[a-zA-Z0-9][a-zA-Z0-9.+_-]*$/.test(version) &&
       // An OCI image path, Python wheel, Maven group:artifact, etc., cannot
       // be replaced with a network endpoint or local filesystem path.
-      !name.includes("://") && !name.startsWith("/") &&
+      !name.includes("://") &&
+      !name.startsWith("/") &&
       (family !== "cargo" || /^[a-zA-Z0-9_-]+$/.test(name)),
     "invalid_registry_identity",
     "Artifact identity and version must be exact, bounded and family compatible.",
@@ -284,19 +285,26 @@ export function validateRegistryDestination(
   workspaceId: string,
 ): void {
   exactFields(target, [
-    "family", "provider", "connectionRef", "repository",
-    "packageName", "packageVersion", "visibility", "tag", "tagPrecondition",
+    "family",
+    "provider",
+    "connectionRef",
+    "repository",
+    "packageName",
+    "packageVersion",
+    "visibility",
+    "tag",
+    "tagPrecondition",
   ]);
   ensure(
-    isFamily(target.family) &&
-      PROVIDERS[target.family].includes(target.provider),
+    isFamily(target.family) && PROVIDERS[target.family].includes(target.provider),
     "registry_provider_mismatch",
     "Registry provider is not supported for the selected artifact family.",
     400,
   );
   checkedIdentity(target.family, target.packageName, target.packageVersion);
   ensure(
-    id(target.repository) && target.repository.length <= 256 &&
+    id(target.repository) &&
+      target.repository.length <= 256 &&
       !target.repository.includes("://") &&
       ["public", "private"].includes(target.visibility),
     "invalid_registry_destination",
@@ -308,9 +316,10 @@ export function validateRegistryDestination(
   ensure(
     target.tag === undefined
       ? target.tagPrecondition === undefined
-      : mayTag && typeof target.tag === "string" &&
-        /^[a-zA-Z0-9_][a-zA-Z0-9._-]{0,127}$/.test(target.tag) &&
-        !!target.tagPrecondition,
+      : mayTag &&
+          typeof target.tag === "string" &&
+          /^[a-zA-Z0-9_][a-zA-Z0-9._-]{0,127}$/.test(target.tag) &&
+          !!target.tagPrecondition,
     "invalid_registry_tag",
     "Mutable tags need an explicit expected state; immutable versions must not carry tags.",
     400,
@@ -318,8 +327,7 @@ export function validateRegistryDestination(
   if (target.tagPrecondition) {
     exactFields(
       target.tagPrecondition,
-      target.tagPrecondition.mode === "digest"
-        ? ["mode", "expectedDigest"] : ["mode"],
+      target.tagPrecondition.mode === "digest" ? ["mode", "expectedDigest"] : ["mode"],
     );
     ensure(
       target.tagPrecondition.mode === "absent" ||
@@ -337,15 +345,21 @@ export function validateRegistryAuthentication(
   dest: RegistryDestinationV2,
   workspaceId: string,
 ): void {
-  ensure(plain(auth), "invalid_registry_auth", "A reviewed registry credential mode is required.", 400);
+  ensure(
+    plain(auth),
+    "invalid_registry_auth",
+    "A reviewed registry credential mode is required.",
+    400,
+  );
   if (auth.mode === "oidc") {
     exactFields(auth, ["mode", "issuer", "workflowRef", "workflowDigest", "runner"]);
-    const supportsOIDC = dest.provider === "pypi" || dest.provider === "testpypi" ||
-      dest.provider === "nuget-org";
+    const supportsOIDC =
+      dest.provider === "pypi" || dest.provider === "testpypi" || dest.provider === "nuget-org";
     ensure(
       supportsOIDC &&
         ["github-actions", "gitlab-ci"].includes(auth.issuer) &&
-        auth.runner === "hosted" && id(auth.workflowRef) &&
+        auth.runner === "hosted" &&
+        id(auth.workflowRef) &&
         validDigest(auth.workflowDigest),
       "unsupported_registry_oidc",
       "Trusted publishing needs a qualified provider, hosted workflow and pinned workflow digest.",
@@ -354,10 +368,15 @@ export function validateRegistryAuthentication(
   } else if (auth.mode === "federated") {
     exactFields(auth, ["mode", "issuer", "identityRef"]);
     const expected: Partial<Record<RegistryProvider, RegistryPublishingAuthV2["mode"] | string>> = {
-      ecr: "aws", gar: "gcp", acr: "azure",
-      ghcr: "github-actions", "gitlab-oci": "gitlab-ci",
-      "github-npm": "github-actions", "github-maven": "github-actions",
-      "github-nuget": "github-actions", "gitlab-npm": "gitlab-ci",
+      ecr: "aws",
+      gar: "gcp",
+      acr: "azure",
+      ghcr: "github-actions",
+      "gitlab-oci": "gitlab-ci",
+      "github-npm": "github-actions",
+      "github-maven": "github-actions",
+      "github-nuget": "github-actions",
+      "gitlab-npm": "gitlab-ci",
       "azure-artifacts": "azure",
     };
     ensure(
@@ -372,7 +391,8 @@ export function validateRegistryAuthentication(
     exactRef(auth.credentialRef, workspaceId, "registry-credential");
     ensure(
       Number.isSafeInteger(auth.grantTtlSeconds) &&
-        auth.grantTtlSeconds >= 30 && auth.grantTtlSeconds <= 3600,
+        auth.grantTtlSeconds >= 30 &&
+        auth.grantTtlSeconds <= 3600,
       "invalid_registry_grant_ttl",
       "Brokered release grants must be short-lived, with a bounded lifetime.",
       400,
@@ -384,7 +404,15 @@ export function validateRegistryAuthentication(
 
 function compute(leg: FlightRegistryPackLegV2 | FlightRegistryTestLegV2): void {
   validateRunnerRequirements(leg.compute);
-  exactFields(leg.compute, ["os", "arch", "pool", "capabilities", "resources", "hostId", "isolation"]);
+  exactFields(leg.compute, [
+    "os",
+    "arch",
+    "pool",
+    "capabilities",
+    "resources",
+    "hostId",
+    "isolation",
+  ]);
   exactFields(leg.compute.resources, ["cpuMillicores", "memoryMiB", "scratchMiB"]);
   ensure(
     leg.compute.isolation === (leg.kind === "registry-pack" ? "build" : "test") &&
@@ -432,11 +460,17 @@ export function validateRegistryLeg(
   outputs: Map<string, FlightLegV2>,
 ): void {
   if (leg.kind === "registry-pack") {
-    ensure(isFamily(leg.family), "invalid_registry_family", "Unknown registry package family.", 400);
+    ensure(
+      isFamily(leg.family),
+      "invalid_registry_family",
+      "Unknown registry package family.",
+      400,
+    );
     checkedIdentity(leg.family, leg.packageName, leg.packageVersion);
     compute(leg);
     for (const value of [leg.sourceTreeDigest, leg.configurationDigest, leg.recipeDigest])
-      ensure(validDigest(value), "invalid_registry_build_digest", "Registry builds require immutable source/config/recipe digests.", 400);
+      ensure(
+        validDigest(value),
     outputsMatchFamily(leg);
     for (const item of leg.outputs) outputKey(outputs, item.key, leg);
   } else if (leg.kind === "registry-test") {
