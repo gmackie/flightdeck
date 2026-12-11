@@ -93,6 +93,12 @@ The delivery coordinator must handle:
 
 This applies to mobile release, npm, Workers/DO/container deployment and infrastructure Flight Legs. The policy gate is one product-wide mechanism, not a special case only for Preflight.
 
+## Additional registries and private release endpoints
+
+Runway's v2 plan domain now also supports [first-class multi-registry publishing](2026-12-10-runway-multi-registry-publishing.md): OCI images and Helm charts (GHCR, Docker Hub, GitLab OCI, ECR, GAR, ACR, Harbor, Quay, private OCI), PyPI/TestPyPI, crates.io/private Cargo, Maven Central/private Maven, NuGet.org/Azure Artifacts, RubyGems, npm-compatible private GitHub/GitLab Packages, and Unity UPM-compatible registries. Each uses native registry-pack, registry-test, registry-publish legs with exact tested multi-artifact sets, a registered immutable registry connection, supported credential mode, Verify evidence and OpenApproval one-use release claim. OCI tag mutations require a prior-state precondition and provider-specific race safety; plain user-supplied endpoints and plaintext tokens are rejected. Go module publishing is a separate Source-tag/proxy-observation recipe.
+
+The new code is plan validation and a transport-independent release guard, **not** a production registry connector or authenticated publishing endpoint.
+
 ## Remaining concrete work
 
 1. Qualify deployed Verify verdicts that include policy revision, check receipts, current producer trust, and subject digest matching the v2 release contract.
