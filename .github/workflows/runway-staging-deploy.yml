@@ -1,13 +1,5 @@
 name: Deploy Runway staging to Cloudflare
 on:
-  push:
-    branches:
-      - feat/source-verify-contract-20261210
-    paths:
-      - 'apps/delivery/**'
-      - 'packages/delivery/**'
-      - 'docs/prototypes/flightdeck/dist/**'
-      - '.github/workflows/runway-staging-deploy.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,12 +17,12 @@ jobs:
     env:
       CLOUDFLARE_ACCOUNT_ID: c07a7e704db1808e1fff91bed2b1cd49
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      WRANGLER_SEND_METRICS: 'false'
+      WRANGLER_SEND_METRICS: "false"
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: '24.22.3'
+          node-version: "24.22.3"
           cache: npm
           cache-dependency-path: apps/delivery/package-lock.json
       - run: npm ci --ignore-scripts --no-audit --no-fund
