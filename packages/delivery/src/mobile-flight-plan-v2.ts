@@ -1,6 +1,13 @@
 import { requireCondition as ensure } from "./errors.ts";
 import { digest } from "./hash.ts";
 import { validateReference, validDigest, validId } from "./plan.ts";
+import type { RegistryFlightLegV2 } from "./registry-flight-v2.ts";
+import {
+  registryLegFields,
+  registryWriterKey,
+  validateRegistryDependencies,
+  validateRegistryLeg,
+} from "./registry-flight-v2.ts";
 import type { RunnerRequirements } from "./runner-fleet.ts";
 import { validateRunnerRequirements } from "./runner-fleet.ts";
 import type { ObjectRef } from "./types.ts";
@@ -144,7 +151,8 @@ export type FlightLegV2 =
   | FlightStoreLegV2
   | FlightNpmPackLegV2
   | FlightNpmTestLegV2
-  | FlightNpmPublishLegV2;
+  | FlightNpmPublishLegV2
+  | RegistryFlightLegV2;
 
 export type MobileFlightPlanInputV2 = {
   schemaVersion: 2;
@@ -156,6 +164,9 @@ export type MobileFlightPlanInputV2 = {
 };
 
 export type MobileFlightPlanV2 = MobileFlightPlanInputV2 & { revision: string };
+/** Generic release naming; retain the older mobile name for existing callers. */
+export type RunwayFlightPlanInputV2 = MobileFlightPlanInputV2;
+export type RunwayFlightPlanV2 = MobileFlightPlanV2;
 
 function keysOnly(value: object, names: string[]): void {
   const allowed = new Set(names);
@@ -418,6 +429,10 @@ function acceptedFields(leg: FlightLegV2): string[] {
         "provenance",
         "sourceVisibility",
       ];
+    case "registry-pack":
+    case "registry-test":
+    case "registry-publish":
+      return [...base, ...registryLegFields(leg.kind)];
     case "store":
       return [
         ...base,
@@ -473,6 +488,7 @@ export async function publishMobileFlightPlanV2(
   const outputs = new Map<string, FlightLegV2>();
   const storeTargets = new Set<string>();
   const npmTargets = new Set<string>();
+  const registryTargets = new Set<string>();
   for (const leg of input.legs) {
     ensure(leg && typeof leg === "object", "invalid_v2_leg", "Invalid leg.", 400);
     ensure(
@@ -485,6 +501,9 @@ export async function publishMobileFlightPlanV2(
         "npm-pack",
         "npm-test",
         "npm-publish",
+        "registry-pack",
+        "registry-test",
+        "registry-publish",
       ].includes(leg.kind),
       "invalid_v2_leg",
       "Unsupported v2 mobile leg kind.",
@@ -616,6 +635,19 @@ export async function publishMobileFlightPlanV2(
       );
       keysOnly(leg.output, ["key", "format"]);
       requireOutputKey(leg.output.key, outputs, leg);
+    } else if (leg.kind === "registry-pack" || leg.kind === "registry-test" ||
+      leg.kind === "registry-publish") {
+      validateRegistryLeg(leg, input.workspaceId, outputs);
+      if (leg.kind === "registry-publish") {
+        const writer = registryWriterKey(leg);
+        ensure(
+          !registryTargets.has(writer),
+          "duplicate_registry_writer",
+          "One registry version/tag may have only one writer per flight.",
+          400,
+        );
+        registryTargets.add(writer);
+      }
     } else if (leg.kind === "npm-pack") {
       validateRunnerRequirements(leg.compute);
       keysOnly(leg.compute, [
@@ -814,13 +846,17 @@ export async function publishMobileFlightPlanV2(
       for (const key of leg.evidenceKeys) {
         const producer = outputs.get(key);
         ensure(
-          producer?.kind === "maestro" || producer?.kind === "npm-test",
+          producer?.kind === "maestro" || producer?.kind === "npm-test" ||
+            producer?.kind === "registry-test",
           "invalid_v2_verify_evidence",
           "Verify must consume trusted test evidence, not a build result or arbitrary key.",
           400,
         );
         requireDependency(producer, leg, byId);
       }
+    } else if (leg.kind === "registry-pack" || leg.kind === "registry-test" ||
+      leg.kind === "registry-publish") {
+      validateRegistryDependencies(leg, outputs, byId, requireDependency);
     } else if (leg.kind === "npm-test") {
       const producer = outputs.get(leg.inputArtifactKey);
       ensure(
@@ -910,6 +946,9 @@ export async function publishMobileFlightPlanV2(
   normalized.name = normalized.name.trim();
   return { ...normalized, revision: await digest(normalized) };
 }
+
+/** Generic public alias preserves existing mobile v2 input and revision encoding. */
+export const publishRunwayFlightPlanV2 = publishMobileFlightPlanV2;
 
 /** Display-only dependency waves, not actual admission/scheduling or a readiness verdict. */
 export function mobileFlightPlanWavesV2(plan: MobileFlightPlanV2): string[][] {
