@@ -137,7 +137,16 @@ function buildPlan(input: Case): MobileFlightPlanInputV2 {
     maxConcurrentLegs: 4,
     legs: [
       {
-        configurationDigest: h("1"), recipeDigest: h("2"), outputs: artifacts,
+        ...base("pack"),
+        kind: "registry-pack",
+        compute: compute("build"),
+        family,
+        packageName,
+        packageVersion,
+        sourceTreeDigest: h("f"),
+        configurationDigest: h("1"),
+        recipeDigest: h("2"),
+        outputs: artifacts,
       },
       {
         ...base("test", ["pack"]), kind: "registry-test", compute: compute("test"), family,
