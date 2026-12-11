@@ -24,8 +24,20 @@ export type DeliveryEnv = Omit<Cloudflare.Env, "NATHAN" | "DELIVERY" | "SESSIONS
   GATEKEEPER?: Fetcher;
   VERIFY?: Fetcher;
   OPEN_APPROVAL?: Fetcher;
+  /** Dedicated named private Runway bridge; the legacy generic receipt route is not used. */
+  OPEN_APPROVAL_CLEARANCE?: Fetcher;
+  OPEN_APPROVAL_RUNWAY_BRIDGE_TOKEN?: string;
+  OPEN_APPROVAL_REVIEW_BASE_URL?: string;
+  /** Exact workspace/plan revision/leg to pinned OpenApproval policy registrations. */
+  RUNWAY_CLEARANCE_POLICIES?: string;
   EXECUTOR?: Fetcher;
   EVENTS?: Fetcher;
+  /** Trusted, workspace-scoped provider registrations. Credentials stay in separate secrets. */
+  RUNWAY_BUILD_PROVIDERS?: string;
+  /** Reference-only, system-scoped Cloudflare destinations; no secret values or credentials. */
+  RUNWAY_ENVIRONMENTS?: string;
+  /** Reference-only intake policies; provider credentials and transient handles are prohibited. */
+  RUNWAY_SECRET_POLICIES?: string;
   SESSION_ENCRYPTION_KEY?: string;
   VERIFY_NATHAN_TOKEN?: string;
   VERIFY_GATEKEEPER_TOKEN?: string;

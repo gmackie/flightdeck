@@ -13,6 +13,7 @@ import { Schema } from "effect";
 import { authorize } from "./auth.ts";
 import type { AuthContext, DeliveryEnv } from "./bindings.ts";
 import { boundedJson } from "./oauth-bridge.ts";
+import { claimApprovalExecution, openApprovalPorts } from "./openapproval.ts";
 import * as Contract from "./schemas.ts";
 
 const decode = <S extends Schema.ConstraintDecoder<unknown>>(
@@ -161,6 +162,7 @@ export function deliveryPorts(
     });
   return {
     storage: store,
+    openApproval: openApprovalPorts(env, store),
     now: Date.now,
     authorize: async (actor, action, resource) => {
       ensure(
@@ -281,8 +283,21 @@ export async function dispatchOperation(
   env: DeliveryEnv,
   operation: OperationIntent,
   execute: boolean,
+  admit?: () => void,
 ): Promise<OperationReceipt | null> {
   assertAdapter(env, operation.subject);
+  let approvalClaim: Awaited<ReturnType<typeof claimApprovalExecution>> | undefined;
+  if (execute) {
+    ensure(
+      admit,
+      "operation_not_dispatchable",
+      "A current local operation admission check is required before external execution.",
+    );
+    admit();
+    approvalClaim = await claimApprovalExecution(env, operation);
+    // An awaited authority call may race a hold, cancellation or grant expiry.
+    admit();
+  }
   const path = `/v1/workspaces/${encodeURIComponent(operation.workspaceId)}/operations/${encodeURIComponent(operation.id)}`;
   const result = await executorRequest(
     env,
@@ -295,6 +310,7 @@ export async function dispatchOperation(
           workspaceId: operation.workspaceId,
           subjectDigest: operation.subjectDigest,
           subject: operation.subject,
+          approvalClaim,
         }
       : undefined,
   );

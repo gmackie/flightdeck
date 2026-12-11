@@ -1,0 +1,13 @@
+[
+  {
+    "workspaceId": "synthetic-acme",
+    "planId": "synthetic-payments-release",
+    "planRevision": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "legId": "staging",
+    "policy": {
+      "id": "synthetic-staging-clearance",
+      "revision": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    }
+  }
+]

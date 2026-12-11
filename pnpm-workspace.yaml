@@ -1,5 +1,6 @@
 packages:
   - "apps/*"
+  - "!apps/runway-alchemy"
   - "packages/*"
   - "examples/*"
 allowBuilds:

@@ -130,6 +130,7 @@ export const Clearance = S.Struct({
   expiresAt: S.Int,
   verdictId: S.NullOr(Id),
   approvalIds: array(Id),
+  openApproval: S.optionalKey(S.Unknown),
   actor: Principal,
   consumedAt: S.NullOr(S.Int),
   authorizationId: S.NullOr(Id),
@@ -191,6 +192,17 @@ export const Command = S.Struct({
   subjectDigest: S.optionalKey(Digest),
   verdictId: S.optionalKey(Id),
   approvalIds: S.optionalKey(array(Id)),
+  approvalRequestId: S.optionalKey(Id),
+});
+export const ClearanceRequestInput = S.Struct({
+  legId: Id,
+  subjectDigest: Digest,
+  expectedVersion: S.Int,
+  verdictId: S.optionalKey(Id),
+});
+export const ClearanceReadInput = S.Struct({
+  ...ClearanceRequestInput.fields,
+  requestId: Id,
 });
 export const RecordInput = S.Struct({ legId: Id, receiptId: Id, expectedVersion: S.Int });
 export const Workspace = { workspaceId: Id };
@@ -198,6 +210,50 @@ export const Flight = { ...Workspace, runId: Id };
 export const Plans = array(Plan);
 export const Runs = array(Run);
 export const Events = array(Event);
+export const ExecutionRequest = S.Struct({
+  providerId: Id,
+  projectId: Id,
+  buildId: Id,
+  attemptId: Id,
+  configurationDigest: Digest,
+  source: S.Struct({
+    authority: S.Literals(["source", "github", "gitlab", "artifacts", "origin"]),
+    repositoryId: Id,
+    revision: S.String.check(S.isPattern(/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/)),
+    treeDigest: Digest,
+  }),
+  profile: S.Literals(["worker", "bazel", "native"]),
+  platform: Id,
+  cpu: S.Int,
+  memoryMiB: S.Int,
+  diskMiB: S.Int,
+  timeoutSeconds: S.Int,
+  targets: array(S.String),
+});
+export const ExecutionCatalog = S.Struct({
+  workspaceId: Id,
+  providers: array(S.Unknown),
+  configuration: S.Literals(["configured", "unconfigured"]),
+  dispatchEnabled: S.Literal(false),
+  reason: S.String,
+});
+export const ExecutionProposal = S.Struct({
+  workspaceId: Id,
+  plan: S.Unknown,
+  dispatchEnabled: S.Literal(false),
+  operationCreated: S.Literal(false),
+});
+export const MigrationInput = S.Struct({ configuration: S.Unknown });
+export const ManifestInspectInput = S.Struct({ manifest: S.Unknown });
+export const ManifestLegInput = S.Struct({ sealed: S.Unknown, environmentId: Id, legId: Id });
+export const SecretIntakeInput = S.Struct({
+  systemId: Id,
+  environmentId: Id,
+  requirementId: Id,
+  consumerId: Id,
+  method: S.Literals(["cloudflare-mint", "protected-entry"]),
+  accessTtlSeconds: S.Int,
+});
 export const Status = S.Struct({
   workspaceId: Id,
   activeOperations: S.Int,
@@ -213,4 +269,37 @@ export function standard<T extends S.ConstraintDecoder<unknown>>(schema: T) {
   const validation = S.toStandardSchemaV1(schema, { parseOptions: { onExcessProperty: "error" } });
   const json = S.toStandardJSONSchemaV1(schema);
   return { "~standard": { ...validation["~standard"], ...json["~standard"] } };
+}
+
+/** Intake validation never reflects submitted values, property names or paths. */
+export function opaqueIntakeStandard<T extends S.ConstraintDecoder<unknown>>(schema: T) {
+  return opaqueStandard(
+    schema,
+    "Provide only the declared intake metadata. Credentials belong in the protected channel.",
+  );
+}
+
+/** Closed metadata requests never reflect unexpected caller keys or values. */
+export function opaqueStandard<T extends S.ConstraintDecoder<unknown>>(schema: T, message: string) {
+  const base = standard(schema)["~standard"];
+  const failure = () => ({
+    issues: [
+      {
+        message,
+      },
+    ],
+  });
+  return {
+    "~standard": {
+      ...base,
+      validate: async (value: unknown) => {
+        try {
+          const result = await base.validate(value);
+          return result.issues ? failure() : result;
+        } catch {
+          return failure();
+        }
+      },
+    },
+  };
 }

@@ -3,7 +3,7 @@ digraph architecture {
       node [shape=box, style="rounded,filled", fillcolor="#182a36", color="#3a5363", fontcolor="#eaf2f7", fontname="DejaVu Sans", fontsize=11, margin="0.17,0.12", penwidth=1.2];
       edge [color="#668296", fontcolor="#adc0ce", fontname="DejaVu Sans", fontsize=9, arrowsize=0.65, penwidth=1.2];
     
-label="09  /  ADLC to an observed release\nPeople identifies teams; Atlas catalogs systems; Flightdeck owns delivery; Verify supplies evidence";
+label="09  /  ADLC to an observed release\nPeople identifies teams; Atlas catalogs systems; Runway owns delivery; Verify supplies evidence";
 
   intent [label="ADLC intent + acceptance contract
 Requirement revision / authorized scope"];
@@ -13,10 +13,10 @@ Canonical identity / membership",fillcolor="#292c47",color="#aaa2db"];
   atlas [label="Atlas catalog
 System blueprint + accountable owners
 Dependencies + SystemSpec reference",fillcolor="#292c47",color="#aaa2db"];
-  flightdeck [label="Flightdeck delivery authority
+  runway [label="Runway delivery authority
 SystemSpec compiler + native plans
 State / reconciliation / environments",fillcolor="#193c34",color="#68bd9e"];
-  artifacts [label="Flightdeck release artifacts
+  artifacts [label="Runway release artifacts
 ArtifactDO + immutable R2 objects
 Digests / provenance / policy / schemas"];
   safe [label="Safe dataset baseline
@@ -30,22 +30,22 @@ RunDO · AttemptDO · Evidence index
 Contract + fault + journey + load checks",fillcolor="#292c47",color="#aaa2db"];
   gate [label="Bound evidence verdict
 Manifest / data / tests / policy / freshness"];
-  rollout [label="Flightdeck observed rollout
+  rollout [label="Runway observed rollout
 ReleaseDO + OperationDO
 Cohort affinity / compatibility / metrics"];
-  recovery [label="Flightdeck state-aware recovery
+  recovery [label="Runway state-aware recovery
 Hold / revert traffic / reconcile effects
 Compensation + new evidence",fillcolor="#352c21",color="#bfa16e"];
   {rank=same; intent; people;}
-  intent -> atlas -> flightdeck;
+  intent -> atlas -> runway;
   people -> atlas [label="owner identity references"];
-  flightdeck -> artifacts [label="build + register"];
+  runway -> artifacts [label="build + register"];
   artifacts -> preview [label="pinned composition"];
-  flightdeck -> preview [label="plan + reconcile"];
+  runway -> preview [label="plan + reconcile"];
   safe -> preview;
   preview -> verify; intent -> verify [style=dashed];
   verify -> gate -> rollout;
-  gate -> flightdeck [label="evidence for admission",constraint=false];
+  gate -> runway [label="evidence for admission",constraint=false];
   rollout -> recovery [label="guardrail breach / unknown"];
   rollout -> atlas [label="observed system + drift",style=dashed,constraint=false];
   recovery -> verify [label="recovery verification",style=dashed,constraint=false];

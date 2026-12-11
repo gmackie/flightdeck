@@ -42,7 +42,7 @@ figure('01-platform', '01  /  The full platform', 'A customer-owned Cloudflare a
     events -> views [label="project + retain"];
     durable -> core [label="receipts"];
   }
-  ecosystem [label="People · Atlas\nDirectory · catalog + ownership\nVerify · Flightdeck\nEvidence · delivery authority",fillcolor="#292c47",color="#aaa2db"];
+  ecosystem [label="People · Atlas\nDirectory · catalog + ownership\nVerify · Runway\nEvidence · delivery authority",fillcolor="#292c47",color="#aaa2db"];
   providers [label="External integrations\nCalendar · email · e-sign · HRIS",fillcolor="#352c21",color="#bfa16e"];
   candidate -> auth; staff -> auth; room -> auth;
   auth -> edgeapi; edgeapi -> core;
@@ -51,7 +51,7 @@ figure('01-platform', '01  /  The full platform', 'A customer-owned Cloudflare a
   ecosystem -> core [label="versioned contracts",style=dashed,constraint=false];
   views -> ecosystem [label="system metadata only",style=dashed];
   {rank=same; ecosystem; providers;}
-''', ['Hire owns recruiting; People owns the employee directory and groups; Atlas owns catalog context; Verify owns verification evidence; Flightdeck owns the full delivery lifecycle.', 'Candidate identities remain recruiting records, separate from the People employee directory. Candidate and staff authorization policies differ; calendar grants are separate from sign-in.', 'Customer-owned data, credentials, state and runtime remain inside the installation boundary. Delivery backends shown here are proposed; the sites are working UI prototypes.'], 'Trust boundaries and product responsibilities')
+''', ['Hire owns recruiting; People owns the employee directory and groups; Atlas owns catalog context; Verify owns verification evidence; Runway owns the full delivery lifecycle.', 'Candidate identities remain recruiting records, separate from the People employee directory. Candidate and staff authorization policies differ; calendar grants are separate from sign-in.', 'Customer-owned data, credentials, state and runtime remain inside the installation boundary. Delivery backends shown here are proposed; the sites are working UI prototypes.'], 'Trust boundaries and product responsibilities')
 
 figure('02-workers', '02  /  Workers and their state', 'Logical service ownership · bundle boundaries can evolve independently', '''
   edgeapi [label="apps-edge\nCandidate + staff BFF\nSchema / authorization / request scope",fillcolor="#193c34",color="#68bd9e"];
@@ -222,43 +222,43 @@ figure('08-events', '08  /  Realtime, MCP and observability', 'One committed eve
   staff -> clients [style=dashed,label="operation follow-up",constraint=false];
 ''', ['Broadcast after commit, resume by cursor and reauthorize on reconnect. A disconnected UI never cancels durable work.', 'Candidate and staff payloads are separate schemas. Authorization is enforced before the payload is serialized.', 'Managed Workers OTLP exports logs and traces. Rollout metrics need a separately qualified source with freshness and completeness checks.'], 'Realtime events and trustworthy operational signals')
 
-figure('09-delivery', '09  /  ADLC to an observed release', 'People identifies teams; Atlas catalogs systems; Flightdeck owns delivery; Verify supplies evidence', '''
+figure('09-delivery', '09  /  ADLC to an observed release', 'People identifies teams; Atlas catalogs systems; Runway owns delivery; Verify supplies evidence', '''
   intent [label="ADLC intent + acceptance contract\nRequirement revision / authorized scope"];
   people [label="People\nEmployee directory + groups\nCanonical identity / membership",fillcolor="#292c47",color="#aaa2db"];
   atlas [label="Atlas catalog\nSystem blueprint + accountable owners\nDependencies + SystemSpec reference",fillcolor="#292c47",color="#aaa2db"];
-  flightdeck [label="Flightdeck delivery authority\nSystemSpec compiler + native plans\nState / reconciliation / environments",fillcolor="#193c34",color="#68bd9e"];
-  artifacts [label="Flightdeck release artifacts\nArtifactDO + immutable R2 objects\nDigests / provenance / policy / schemas"];
+  runway [label="Runway delivery authority\nSystemSpec compiler + native plans\nState / reconciliation / environments",fillcolor="#193c34",color="#68bd9e"];
+  artifacts [label="Runway release artifacts\nArtifactDO + immutable R2 objects\nDigests / provenance / policy / schemas"];
   safe [label="Safe dataset baseline\nSynthetic identities + preserved shape\nPolicy / schema / transformation digest"];
   preview [label="Full-system preview\nNamed Workers · isolated DO / D1 / R2\nDedicated queues + provider sandboxes"];
   verify [label="Verify\nRunDO · AttemptDO · Evidence index\nContract + fault + journey + load checks",fillcolor="#292c47",color="#aaa2db"];
   gate [label="Bound evidence verdict\nManifest / data / tests / policy / freshness"];
-  rollout [label="Flightdeck observed rollout\nReleaseDO + OperationDO\nCohort affinity / compatibility / metrics"];
-  recovery [label="Flightdeck state-aware recovery\nHold / revert traffic / reconcile effects\nCompensation + new evidence",fillcolor="#352c21",color="#bfa16e"];
+  rollout [label="Runway observed rollout\nReleaseDO + OperationDO\nCohort affinity / compatibility / metrics"];
+  recovery [label="Runway state-aware recovery\nHold / revert traffic / reconcile effects\nCompensation + new evidence",fillcolor="#352c21",color="#bfa16e"];
   {rank=same; intent; people;}
-  intent -> atlas -> flightdeck;
+  intent -> atlas -> runway;
   people -> atlas [label="owner identity references"];
-  flightdeck -> artifacts [label="build + register"];
+  runway -> artifacts [label="build + register"];
   artifacts -> preview [label="pinned composition"];
-  flightdeck -> preview [label="plan + reconcile"];
+  runway -> preview [label="plan + reconcile"];
   safe -> preview;
   preview -> verify; intent -> verify [style=dashed];
   verify -> gate -> rollout;
-  gate -> flightdeck [label="evidence for admission",constraint=false];
+  gate -> runway [label="evidence for admission",constraint=false];
   rollout -> recovery [label="guardrail breach / unknown"];
   rollout -> atlas [label="observed system + drift",style=dashed,constraint=false];
   recovery -> verify [label="recovery verification",style=dashed,constraint=false];
-''', ['Flightdeck owns release artifacts, compilation, plans, apply/reconciliation, state, drift, rollouts and recovery. Atlas supplies catalog context; Verify supplies evidence, not deployment authority.', 'Evidence binds actual composition, artifact digests, dataset generation and policy. Material changes invalidate eligibility; a UI link or green chart is not an admission receipt.', 'A coherent cohort follows one release across Workers and async messages. Traffic rollback does not automatically reverse durable data or external effects.', 'People, Atlas, Verify and Flightdeck can themselves be cataloged, previewed and released as systems. Bootstrap recovery remains independently accessible. These are planned backend contracts.'], 'System previews, release gates and recovery')
+''', ['Runway owns release artifacts, compilation, plans, apply/reconciliation, state, drift, rollouts and recovery. Atlas supplies catalog context; Verify supplies evidence, not deployment authority.', 'Evidence binds actual composition, artifact digests, dataset generation and policy. Material changes invalidate eligibility; a UI link or green chart is not an admission receipt.', 'A coherent cohort follows one release across Workers and async messages. Traffic rollback does not automatically reverse durable data or external effects.', 'People, Atlas, Verify and Runway can themselves be cataloged, previewed and released as systems. Bootstrap recovery remains independently accessible. These are planned backend contracts.'], 'System previews, release gates and recovery')
 
-figure('10-adapters', '10  /  Native delivery and migration bridges', 'Planned full replacement: Flightdeck compiler, planner, state and reconciliation', '''
+figure('10-adapters', '10  /  Native delivery and migration bridges', 'Planned full replacement: Runway compiler, planner, state and reconciliation', '''
   spec [label="Typed SystemSpec\nComponents + desired resources\nEffect Schema / versioned inputs",fillcolor="#213951",color="#739bd1"];
-  compiler [label="Flightdeck compiler\nDesired-state IR + dependency graph\nReplaces the cdk8s frontend role"];
+  compiler [label="Runway compiler\nDesired-state IR + dependency graph\nReplaces the cdk8s frontend role"];
   rust [label="Optional Rust compute kernels\nCanonical hashes / graph validation\nStreaming data + artifact transforms"];
   artifacts [label="ArtifactDO + R2\nImmutable release objects + provenance\nCompiler / inputs / schema digests"];
   plan [label="PlanDO\nRefresh + diff + policy\nExact approval / expected state versions",fillcolor="#193c34",color="#68bd9e"];
   state [label="StateDomainDO\nNative state / lineage / ownership\nLocks / fencing / drift / handover",fillcolor="#193c34",color="#68bd9e"];
   orchestrator [label="Effect services + Workflows\nScoped runtime / typed failures\nDurable checkpoints + provider budgets"];
   operation [label="OperationDO\nIntent / steps / receipts / unknown\nReconcile before retry or takeover",fillcolor="#193c34",color="#68bd9e"];
-  native [label="Flightdeck native reconcilers\nCloudflare / Kubernetes / AWS / Vercel\nQualified resource + field semantics"];
+  native [label="Runway native reconcilers\nCloudflare / Kubernetes / AWS / Vercel\nQualified resource + field semantics"];
   bridges [label="Migration + interoperability bridges\nTerraform / OpenTofu / cdk8s / CDK\nAlchemy / Helm / Pulumi / Wrangler\nLegacy owner until explicit transfer",fillcolor="#352c21",color="#bfa16e"];
   go [label="Go executor + observers\nPrivate APIs / SDKs / pinned CLI jobs\nCredential broker / durable recovery spool"];
   api [label="Provider APIs + declared controllers\nResources / readiness / traffic / effects\nOne declared writer per resource or field"];
@@ -280,7 +280,7 @@ figure('10-adapters', '10  /  Native delivery and migration bridges', 'Planned f
   go -> api [label="scoped mutation + observe"];
   api -> operation [label="known / unknown receipts",style=dashed,constraint=false];
   operation -> state [label="commit or quarantine",style=dashed,constraint=false];
-''', ['Flightdeck is the intended replacement for Atlantis coordination, Terraform-style planning/state/reconciliation, and the cdk8s compiler frontend. Qualified native domains require no legacy engine.', 'Existing tools are migration or interoperability bridges. Preserve their locks and state until resources are observed, imported and explicitly transferred; never run competing writers.', 'Approval binds exact artifacts, inputs, dependency receipts, observed-state versions and policy. Unknown provider outcomes quarantine the state domain until reconciliation; lease expiry alone is insufficient.', 'Effect supplies typed services and retries; Workflows and DO journals supply durability. Go handles native/private execution; Rust kernels provide bounded computation, not a second state authority.', 'This diagram specifies a planned backend. The working site is an interactive local prototype, not a deployed compiler or universal provider engine.'], 'Native delivery authority and explicit migration boundaries')
+''', ['Runway is the intended replacement for Atlantis coordination, Terraform-style planning/state/reconciliation, and the cdk8s compiler frontend. Qualified native domains require no legacy engine.', 'Existing tools are migration or interoperability bridges. Preserve their locks and state until resources are observed, imported and explicitly transferred; never run competing writers.', 'Approval binds exact artifacts, inputs, dependency receipts, observed-state versions and policy. Unknown provider outcomes quarantine the state domain until reconciliation; lease expiry alone is insufficient.', 'Effect supplies typed services and retries; Workflows and DO journals supply durability. Go handles native/private execution; Rust kernels provide bounded computation, not a second state authority.', 'This diagram specifies a planned backend. The working site is an interactive local prototype, not a deployed compiler or universal provider engine.'], 'Native delivery authority and explicit migration boundaries')
 
 figure('11-flight-plan', '11  /  Flight plans and their executions', 'Immutable definitions · versioned attempts · one authority for each decision', '''
   spec [label="SystemSpec + source revisions\nComponents / topology / dependencies\nPinned builds and environment inputs",fillcolor="#213951",color="#739bd1"];
@@ -303,7 +303,7 @@ figure('11-flight-plan', '11  /  Flight plans and their executions', 'Immutable 
   operation -> adapter [label="intent before mutation / observed receipt",dir=both];
   operation -> run [label="attempt outcome",style=dashed,constraint=false];
   event -> run [label="UI / MCP commands\nre-authorized",style=dashed,constraint=false];
-''', ['A plan revision is immutable; a run pins it; each retry has a new attempt. Historical failures remain visible and cannot silently supply successful downstream inputs.', 'Clearance is attached to the destination leg and names its predecessors. FlightRunDO owns consumption and the next leg intent in one local transaction; cross-object resource acquisition remains a durable protocol.', 'Verify and Dataflare supply evidence. Flightdeck owns delivery decisions and resource authority. D1 and the realtime UI are projections, not approval authorities.', 'Effect supplies typed application services. Workflows and DO storage supply durability. These backend components are proposed; the browser prototype uses synthetic local data.'], 'Flight plan, run, leg attempt and delivery authority')
+''', ['A plan revision is immutable; a run pins it; each retry has a new attempt. Historical failures remain visible and cannot silently supply successful downstream inputs.', 'Clearance is attached to the destination leg and names its predecessors. FlightRunDO owns consumption and the next leg intent in one local transaction; cross-object resource acquisition remains a durable protocol.', 'Verify and Dataflare supply evidence. Runway owns delivery decisions and resource authority. D1 and the realtime UI are projections, not approval authorities.', 'Effect supplies typed application services. Workflows and DO storage supply durability. These backend components are proposed; the browser prototype uses synthetic local data.'], 'Flight plan, run, leg attempt and delivery authority')
 
 figure('12-clearance', '12  /  Clearance is a bound decision', 'Evidence passes first · authorization is fresh · a receipt starts only one attempt', '''
   inputs [label="Frozen transition binding\nPlan / run / predecessor attempts\nArtifacts / target / config / data\nState epochs / policy / evidence",fillcolor="#213951",color="#739bd1"];
@@ -368,26 +368,26 @@ if not proposal_path.exists():
     # An extracted download retains the exact published proposal beside its figures.
     proposal_path.write_text((ROOT / 'architecture' / 'hiring-platform-proposal.md').read_text())
 proposal = proposal_path.read_text()
-root_proposal = re.sub(r'(\]\()\./(?=\d{2}-|flightdeck-flight-plans\.md)', r'\1./architecture/', proposal)
-flight_source = ROOT / 'docs' / 'flightdeck-flight-plans.md'
+root_proposal = re.sub(r'(\]\()\./(?=\d{2}-|runway-flight-plans\.md)', r'\1./architecture/', proposal)
+flight_source = ROOT / 'docs' / 'runway-flight-plans.md'
 if not flight_source.exists():
-    flight_source = ROOT / 'architecture' / 'flightdeck-flight-plans.md'
+    flight_source = ROOT / 'architecture' / 'runway-flight-plans.md'
 flight_proposal = re.sub(r'(\]\()\.\./dist/architecture/', r'\1./', flight_source.read_text())
-(OUT / 'flightdeck-flight-plans.md').write_text(flight_proposal)
+(OUT / 'runway-flight-plans.md').write_text(flight_proposal)
 root_flight_proposal = re.sub(r'(\]\()\./(?=\d{2}-)', r'\1./architecture/', flight_proposal)
-readme = '''Hiring platform and Flightdeck delivery architecture · December 6, 2026
+readme = '''Hiring platform and Runway delivery architecture · December 6, 2026
 
 Open hiring_platform_full_architecture_2026-12-06.md for the complete proposal.
 Its image links point to architecture/. The exact published Markdown is also
 included at architecture/hiring-platform-proposal.md with sibling image links.
 
-Open flightdeck-flight-plans.md for flight plans, legs, clearance and recovery.
+Open runway-flight-plans.md for flight plans, legs, clearance and recovery.
 architecture/ contains all thirteen SVG, PNG and Graphviz DOT figures and manifest.json.
 source/render-architecture.py regenerates the figures and this archive with Python
 and Graphviz. From an extracted bundle, run python source/render-architecture.py;
 the regenerated publication assets are written to dist/architecture/.
 
-Flightdeck's compiler, planner, native state/reconciliation and provider mutation
+Runway's compiler, planner, native state/reconciliation and provider mutation
 services are proposed backend work. The sites are interactive local UI prototypes.
 Existing engines are explicit migration/interoperability bridges until transfer.
 '''
@@ -400,9 +400,9 @@ def archive_entry(archive, name, data):
 
 with zipfile.ZipFile(OUT / 'hiring-platform-diagrams.zip', 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
     archive_entry(archive, 'hiring_platform_full_architecture_2026-12-06.md', root_proposal.encode())
-    archive_entry(archive, 'flightdeck-flight-plans.md', root_flight_proposal.encode())
+    archive_entry(archive, 'runway-flight-plans.md', root_flight_proposal.encode())
     for path in sorted(OUT.iterdir()):
-        if path.suffix in {'.dot', '.png', '.svg'} or path.name in {'manifest.json', 'hiring-platform-proposal.md', 'flightdeck-flight-plans.md'}:
+        if path.suffix in {'.dot', '.png', '.svg'} or path.name in {'manifest.json', 'hiring-platform-proposal.md', 'runway-flight-plans.md'}:
             archive_entry(archive, 'architecture/' + path.name, path.read_bytes())
     archive_entry(archive, 'source/render-architecture.py', Path(__file__).read_bytes())
     archive_entry(archive, 'README.txt', readme.encode())

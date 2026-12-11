@@ -1,4 +1,4 @@
-# Flightdeck: deprecating Atlantis, Terraform and OpenTofu with verifiable guarantees
+# Runway: deprecating Atlantis, Terraform and OpenTofu with verifiable guarantees
 
 **Status:** proposed architecture and qualification requirements; no production retirement is authorized by this document.
 
@@ -8,18 +8,18 @@
 
 **Companions:** [replacement gap analysis](2026-12-06-flightdeck-replacement-gap-analysis.md), [machine-readable qualification ledger](flightdeck-deprecation-qualification.json), [prototype control contract](../prototypes/flightdeck/docs/control-store-contract.md).
 
-**Direction update:** the [OpenTofu replacement decision](2026-12-06-flightdeck-opentofu-replacement.md) makes a Flightdeck-owned, initially OpenTofu-derived Go engine the primary deliverable. Legacy CLI runners are optional migration/reference tools. The two retirement tracks below describe distinct proof obligations, not a mandatory bridge-first build sequence.
+**Direction update:** the [OpenTofu replacement decision](2026-12-06-flightdeck-opentofu-replacement.md) makes a Runway-owned, initially OpenTofu-derived Go engine the primary deliverable. Legacy CLI runners are optional migration/reference tools. The two retirement tracks below describe distinct proof obligations, not a mandatory bridge-first build sequence.
 
 ## 1. Decision and boundaries
 
-Build a Flightdeck-owned resource engine and authoritative delivery controller. Flightdeck will own planning, provider coordination, state, apply/observation and recovery, initially reusing a provenance-preserving OpenTofu semantic core. Retire the incumbent engine for each resource family only after lifecycle, state, migration and failure-recovery qualification. Native development and new-target qualification do not require first deploying a wrapper around an upstream CLI.
+Build a Runway-owned resource engine and authoritative delivery controller. Runway will own planning, provider coordination, state, apply/observation and recovery, initially reusing a provenance-preserving OpenTofu semantic core. Retire the incumbent engine for each resource family only after lifecycle, state, migration and failure-recovery qualification. Native development and new-target qualification do not require first deploying a wrapper around an upstream CLI.
 
 These are separate accomplishments:
 
-| Retirement claim | What Flightdeck must replace | What may remain |
+| Retirement claim | What Runway must replace | What may remain |
 | --- | --- | --- |
 | Atlantis retired for a target | SCM selection, workflow scheduling, review reservations, exact plan handoff, approval and policy enforcement, runner access, operational evidence | Existing Terraform/OpenTofu binary, providers, HCL, modules, backend and backend lock |
-| Terraform/OpenTofu product and CLI replaced | Flightdeck ships and maintains its own qualified engine and interfaces | Audited derived code and separately qualified provider plugins; upstream executables are optional migration/reference tools |
+| Terraform/OpenTofu product and CLI replaced | Runway ships and maintains its own qualified engine and interfaces | Audited derived code and separately qualified provider plugins; upstream executables are optional migration/reference tools |
 | Native lifecycle management qualified | Planning, resource graph, identity, persistent state, provider behavior, refresh, import, replacement, deletion, recovery | Supported provider processes or native API adapters, each under an explicit capability profile |
 | Existing HCL runs unchanged | Language evaluation, modules, instance addressing, provider aliases, validations and supported language features, in addition to lifecycle semantics | An intentionally supported HCL frontend |
 | Full-system delivery qualified | Preview isolation and data safety, actual integration tests, rollout observations, traffic changes and recovery | Specialized deployment controllers behind declared ownership boundaries |
@@ -57,7 +57,7 @@ PR #69's `delivery`, `check` and `pack-smoke` checks passed at the audited head.
 
 The migration wizard must capture the installed Atlantis and engine versions, effective central configuration, repository overrides, VCS protections, hooks, providers, backends and permissions. Current documentation is a research baseline; older installations and custom workflows can behave differently.
 
-| Existing behavior | Consequence for Flightdeck |
+| Existing behavior | Consequence for Runway |
 | --- | --- |
 | Atlantis reserves a repository directory/workspace for a PR. Terraform backend locking is a separate control. Current Atlantis also fails closed if its global apply-lock check cannot reach its backend. [A1] | Preserve review reservation, state locking and emergency stop as separate authorities. |
 | Atlantis hashes built-in saved plans and rejects a modified artifact. All-custom `run` planning does not receive that protection; older unhashed plans retain legacy behavior. [A2] | Mandatory executable-artifact integrity must cover every qualified adapter, with explicit exceptions for unqualified workflows. |
@@ -144,7 +144,7 @@ flowchart TD
   end
   BROKER[Credential and capability broker]
   RUNNER[Isolated Go engine job]
-  ENGINE[Flightdeck-owned resource engine]
+  ENGINE[Runway-owned resource engine]
   PROVIDER[Qualified provider host and adapters]
   CLOUD[Provider APIs and external controllers]
   BLOB[R2 plans, artifacts and checkpoints]
@@ -185,12 +185,12 @@ Choose a state cell as the unit that owns a conditional state revision and write
 | `target-authority` | SQLite DO | Canonical ownership, state revision, write-set reservation, operation journal and conditional commits |
 | `artifact-service` | Worker plus R2 | Immutable-addressed plans/manifests/state/log segments, byte verification, confidentiality and retention |
 | `credential-broker` | Worker plus provider-specific identity integrations | Capability issuance and revocation policy; no user/agent access to broad provider credentials |
-| `flightdeck-executor` | Go in an isolated container/VM or customer runner | Flightdeck engine/provider process isolation, job identity, network controls, durable effect/readback protocol and streamed logs; optional legacy jobs are explicitly labeled |
+| `flightdeck-executor` | Go in an isolated container/VM or customer runner | Runway engine/provider process isolation, job identity, network controls, durable effect/readback protocol and streamed logs; optional legacy jobs are explicitly labeled |
 | `qualification-worker` | Go test runner plus Effect evidence service | Real-account scenarios, crash/fault injection and signed/versioned qualification results |
-| `resource-engine` | Flightdeck-owned Go core derived from pinned OpenTofu; Rust only at separately justified boundaries | Preserved typed evaluation, resource graph, provider consistency and state migration behind a new machine interface |
+| `resource-engine` | Runway-owned Go core derived from pinned OpenTofu; Rust only at separately justified boundaries | Preserved typed evaluation, resource graph, provider consistency and state migration behind a new machine interface |
 | `projection-and-events` | Workers, Queues, D1 and realtime DOs | Rebuildable fleet views, authorized subscriptions, replay and lag reporting |
 
-The first systems-language investment is the Flightdeck-owned Go engine and its isolated provider host. Reuse the stable semantic implementation while porting backend freshness, locking and persistence obligations into the new facade. A direct core call alone does not inherit the surrounding CLI/backend safeguards. Rust remains a candidate for a measured planner/codec boundary after qualification. All engine implementations use versioned commands and receipts, not an independent route to overwrite authoritative tables.
+The first systems-language investment is the Runway-owned Go engine and its isolated provider host. Reuse the stable semantic implementation while porting backend freshness, locking and persistence obligations into the new facade. A direct core call alone does not inherit the surrounding CLI/backend safeguards. Rust remains a candidate for a measured planner/codec boundary after qualification. All engine implementations use versioned commands and receipts, not an independent route to overwrite authoritative tables.
 
 A customer install should offer a declared runner location: a qualified Cloudflare execution product where its isolation/network/persistence capabilities fit, or a customer VM/Kubernetes runner. Cloudflare-native control does not require pretending every existing deployment tool runs inside a Worker. Outbound runner polling can avoid opening inbound access, but it still requires authenticated jobs, bounded leases and replay protection.
 
@@ -200,7 +200,7 @@ For a native state commit, establish a durable upload/reference pin, upload encr
 
 R2 supports retention rules that prevent overwrites/deletion while active, but administrative control over those rules remains a separate trust boundary. Content-addressed names and bucket locks do not independently prove tamper-proof audit against a compromised account administrator. Use independent custody or an external digest witness when that threat is in scope. Do not serve sensitive plans/state through a public cached domain. [C2][C3]
 
-For an **optional legacy migration profile**, the existing backend remains authoritative. Flightdeck stores corresponding plans, receipts and checkpoint references without introducing a second state writer. A runner must securely capture emergency state if persistence fails, and enter recovery before another operation proceeds. Terraform documents this local recovery-file behavior. Native profiles need the equivalent recovery obligation through their qualified state-manager contract; legacy-runner implementation is not their prerequisite. [T9]
+For an **optional legacy migration profile**, the existing backend remains authoritative. Runway stores corresponding plans, receipts and checkpoint references without introducing a second state writer. A runner must securely capture emergency state if persistence fails, and enter recovery before another operation proceeds. Terraform documents this local recovery-file behavior. Native profiles need the equivalent recovery obligation through their qualified state-manager contract; legacy-runner implementation is not their prerequisite. [T9]
 
 D1 holds inventory, search, dashboards and qualification projections. Those views can lag and must show their watermark. Mutation admission reads the authority, not a green tile in a projection. Queues are at-least-once, so projectors and subscribers deduplicate by event ID and aggregate sequence. [C4]
 
@@ -243,7 +243,7 @@ The assisted wizard first inventories the account, existing controllers, require
 
 Install the control plane with an explicit initial owner and default-deny access, bind Nathan/Gatekeeper/OpenApproval or the customer's qualified equivalents, provision restricted artifact storage, enroll a runner, and run a disposable qualification flight. Production targets remain pending until their permissions and applicable gates are established. The current hosted prototype's owner-only policy is preserved.
 
-The installer and control-plane updater need their own signed/versioned release and migration path. Keep a separately authenticated recovery authority so a broken Flightdeck release cannot be the only mechanism permitted to repair Flightdeck. Scope that authority narrowly and audit its use. Rehearse upgrade interruption, key rotation and restoration before enabling unattended control-plane updates.
+The installer and control-plane updater need their own signed/versioned release and migration path. Keep a separately authenticated recovery authority so a broken Runway release cannot be the only mechanism permitted to repair Runway. Scope that authority narrowly and audit its use. Rehearse upgrade interruption, key rotation and restoration before enabling unattended control-plane updates.
 
 ## 6. Security and validation work required
 
@@ -300,7 +300,7 @@ flowchart TD
 | Typed values | Distinguish null, typed unknowns and known non-null values; defaulted/computed describe schema or provenance and can overlap those states. Sensitivity is separate metadata. Resolve generated IDs consistently and require provider-compatible final resource state to contain no unknown values. [T7] |
 | Provider planning | Preserve defaults, plan modifiers, replacement paths and diagnostics. Reject a provider changing a known approved value during apply; record any effects already incurred. [T8] |
 | Resource graph | Include provider configuration, reads, dependencies, replacement creation and destruction order. Bound concurrency and provider/account rate budgets separately. [T10] |
-| Lifecycle | Keep old and new physical instances through interrupted replacement. Support declared ignored fields and external ownership. Persistent Flightdeck deletion protection is a separate policy, stronger than configuration-local `prevent_destroy`. [T11] |
+| Lifecycle | Keep old and new physical instances through interrupted replacement. Support declared ignored fields and external ownership. Persistent Runway deletion protection is a separate policy, stronger than configuration-local `prevent_destroy`. [T11] |
 | Complete state | Preserve logical/physical identity, lineage/revision, provider package address and configuration/alias, resource identity data and its schema version, resource schema version, private bytes, dependencies, tainted and deposed instances. A visible inventory is not a backup; adoption cannot silently rebind an identity to another provider account. [T12][T13][T19] |
 | Schema evolution | Qualify supported upgrade paths, including skipped versions; stop before destructive work on unsupported state. [T14] |
 | Adoption and refactoring | No-op import, rename/move, detach without destruction and cross-cell transfer are planned administrative operations. Interrupt a transfer and recover with one owner. [T15][T16] |
@@ -320,11 +320,11 @@ Native adoption does not require converting every HCL feature first. Start with 
 
 These are proposed adapter contracts. They require individual qualification and are not current support claims.
 
-| Path | Flightdeck should own | Authority that remains explicit |
+| Path | Runway should own | Authority that remains explicit |
 | --- | --- | --- |
 | Terraform/OpenTofu bridge | Exact engine/config/plan execution, policy, runner, evidence and target admission | Existing engine resource semantics and backend lock/state |
 | Native Cloudflare/Wrangler | Exact versions, binding topology, target ownership, observation and rollout policy | Qualified Cloudflare API behavior; Wrangler execution is pinned where used |
-| Alchemy | Pinned synthesis/execution recipe and declared state/ownership mode | Either Alchemy's lifecycle state or Flightdeck's native lifecycle, chosen per scope |
+| Alchemy | Pinned synthesis/execution recipe and declared state/ownership mode | Either Alchemy's lifecycle state or Runway's native lifecycle, chosen per scope |
 | AWS CDK | Pinned synthesis, template digest, stack change review and delivery gates | CloudFormation stack ownership when using that path |
 | cdk8s | Pinned synthesis and manifest digest; selected Kubernetes apply path | cdk8s is the authoring/synthesis path, not proof of reconciliation ownership |
 | Kubernetes native | Approved manifests, field/namespace ownership, rollout observations and recovery | API field ownership and the selected controller's reconciliation contract |
@@ -333,7 +333,7 @@ These are proposed adapter contracts. They require individual qualification and 
 | Argo CD-managed | Desired revision and handoff plus external sync/health evidence | Argo remains the mutator until a separately qualified transfer |
 | Vercel | Deployment artifact/source identity, environment, promotion and readiness | Provider deployment and alias/traffic APIs |
 
-Do not stack Terraform, Helm, Argo and a native Flightdeck reconciler as independent writers of the same objects. A Flightdeck flight may orchestrate several owners, but each scope has one declared mutator and a testable handoff. Removing one controller does not remove the resource; deletion and detachment need different commands.
+Do not stack Terraform, Helm, Argo and a native Runway reconciler as independent writers of the same objects. A Runway flight may orchestrate several owners, but each scope has one declared mutator and a testable handoff. Removing one controller does not remove the resource; deletion and detachment need different commands.
 
 Synthesis and reconciliation need different evidence. cdk8s emits Kubernetes manifests; CDK synthesis produces a cloud assembly including CloudFormation templates; local Helm rendering does not perform the cluster's server-side validity checks. Successful synthesis therefore qualifies an artifact-producing step, while apply/readiness/recovery need the selected controller's separate evidence. [D1][D2][D3]
 
@@ -415,9 +415,9 @@ Return bounded summaries and resource links for diffs, log segments and receipts
 
 The official current specification resolves to **2026-07-28**. It uses self-contained stateless requests and per-request capabilities, with optional discovery. Implement a pinned conformance profile rather than assuming SDK version implies tested protocol support. [M1]
 
-The current Tasks extension uses `tasks/get`, `tasks/update` and `tasks/cancel`; results and input requests are returned with task state, and notifications can flow through `subscriptions/listen`. It does not define `tasks/list` or `tasks/result`. Flightdeck's domain operation listing is a separate scoped tool. Negotiate the extension per request and provide ordinary operation-handle responses for clients without it. [M2][M3]
+The current Tasks extension uses `tasks/get`, `tasks/update` and `tasks/cancel`; results and input requests are returned with task state, and notifications can flow through `subscriptions/listen`. It does not define `tasks/list` or `tasks/result`. Runway's domain operation listing is a separate scoped tool. Negotiate the extension per request and provide ordinary operation-handle responses for clients without it. [M2][M3]
 
-An MCP task tracks a tool request. A Flightdeck operation tracks durable infrastructure work. Their retention and cancellation are not interchangeable. A task can complete with a tool-level error, so `task.status == completed` cannot drive a green deployment indicator. Audit and recovery survive task expiry and client disconnection. [M2]
+An MCP task tracks a tool request. A Runway operation tracks durable infrastructure work. Their retention and cancellation are not interchangeable. A task can complete with a tool-level error, so `task.status == completed` cannot drive a green deployment indicator. Audit and recovery survive task expiry and client disconnection. [M2]
 
 PR #69 uses SDK 2.4.0, configures `legacy: "stateless"`, and tests protocol **2025-11-25**. Its delivery server has not demonstrated the current Tasks/subscription profile. Main's separate lifecycle MCP documents the newer profile, but it is a different service. Support an intentionally isolated legacy adapter if required; do not mix old experimental task method names into the new contract. [I9][I2]
 
@@ -474,7 +474,7 @@ flowchart TD
   FIX[Resolve unsupported semantics]
   DRAIN[Freeze and reconcile old writer]
   HANDOFF[Transfer target authority]
-  BRIDGE[Flightdeck with existing engine]
+  BRIDGE[Runway with existing engine]
   QUAL[Qualify selected destination profile]
   NATIVE[Native single-writer adoption]
   EXIT[Scoped retirement certificate]
@@ -498,9 +498,9 @@ This diagram describes an incumbent migration. New empty targets qualify the nat
 2. **Shadow under isolation.** Compare project selection, plans, dependencies and policies using constrained planning. Planning can execute code and may interact with backend locks; it is not presumed side-effect-free. Keep the old controller as the sole mutation authority.
 3. **Qualify the selected destination profile.** Prove exact native plan execution, current permissions, state/readback and recovery. Include every enabled administrative path. Where an optional legacy profile is selected, qualify that path explicitly; it does not establish native engine completion. New empty targets establish native ownership directly without an incumbent drain/transfer.
 4. **Freeze and drain.** Block new old-controller mutations from comments, API clients, schedules and hooks. Wait for running operations and reconcile ambiguous ones. Preserve current state, emergency state, plans and evidence. Never force-unlock a potentially active writer merely to continue the wizard.
-5. **Complete the selected handoff before activation.** Revoke/remove the incumbent's target capability and reconcile propagation/in-flight effects. For a native destination, complete the two-sided detachment/adoption subprocedure in step 8 while both writers remain paused. Verify destination and remaining-source plans, invalidate incumbent saved plans, then commit the ownership handoff. Enable mutation only for a freshly reviewed Flightdeck plan under the new generation, with a no-op adoption baseline or explicitly approved differences.
+5. **Complete the selected handoff before activation.** Revoke/remove the incumbent's target capability and reconcile propagation/in-flight effects. For a native destination, complete the two-sided detachment/adoption subprocedure in step 8 while both writers remain paused. Verify destination and remaining-source plans, invalidate incumbent saved plans, then commit the ownership handoff. Enable mutation only for a freshly reviewed Runway plan under the new generation, with a no-op adoption baseline or explicitly approved differences.
 6. **Canary the selected engine/controller.** Execute a bounded change and observe provider state, receipts, health/evidence and recovery. Retire each incumbent layer for that target only after its applicable gates pass.
-7. **Reverse a controller transfer only when compatible.** Stop Flightdeck admission, drain/reconcile effects and remove its writer capability before any ownership transfer back. Resume from latest valid state and observations only when the destination engine/state profile accepts them. Reverting to an incumbent engine requires a qualified reverse conversion; otherwise use the documented forward-repair path. Restoring an old state snapshot is not infrastructure rollback.
+7. **Reverse a controller transfer only when compatible.** Stop Runway admission, drain/reconcile effects and remove its writer capability before any ownership transfer back. Resume from latest valid state and observations only when the destination engine/state profile accepts them. Reverting to an incumbent engine requires a qualified reverse conversion; otherwise use the documented forward-repair path. Restoring an old state snapshot is not infrastructure rollback.
 8. **Native-adoption subprocedure used in step 5.** Prepare a two-sided transfer manifest mapping source addresses/identities to destination addresses: source configuration/ownership detachment without destruction and destination identity/state adoption. Keep the target reserved and both writers paused until the transfer journal proves both sides consistent, the destination no-op baseline passes, and the remaining legacy plan and outputs are verified. Removing old state while leaving active old configuration can recreate a resource; importing the destination while the old owner still controls it creates dual ownership. Interrupt and recover each handoff checkpoint. Keep remaining resources on their explicit incumbent/bridge owner and handle cross-boundary dependencies. A reverse engine transfer is supported only when current state can be faithfully converted back; otherwise publish forward repair as the available recovery path.
 9. **Retire the instance/engine only when inventory closes.** Remove or reassign residual credentials, webhooks and schedules. Account for every state location and preserve unexplained/orphaned state in restricted quarantine until its resources, owner and retention disposition are established. Delete state only through a separately authorized operation with recovery evidence. Rehearse recovery after the old service is gone.
 
@@ -508,7 +508,7 @@ A restored control plane starts in quarantine. An old DO snapshot, state serial 
 
 ## 13. Full-system previews and rollout qualification
 
-The initial reference system should include Candidate Hub's frontend/API, scheduling Worker, a DO-backed behavior, isolated data and controlled outbound integrations. Atlas catalogs the system and topology; Verify runs real behavioral and contract checks; Dataflare provides rollout observations. Flightdeck creates the environment and binding graph, supplies data recipes, executes the tests, manages traffic and tears the environment down.
+The initial reference system should include Candidate Hub's frontend/API, scheduling Worker, a DO-backed behavior, isolated data and controlled outbound integrations. Atlas catalogs the system and topology; Verify runs real behavioral and contract checks; Dataflare provides rollout observations. Runway creates the environment and binding graph, supplies data recipes, executes the tests, manages traffic and tears the environment down.
 
 A useful preview qualification proves two Workers call the intended branch of each other; data access cannot fall through into production; sensitive records and object contents become a reproducible prod-shaped dataset; external side effects are redirected or explicitly allowed; background work/DO state has a declared reset or replay contract; and expiry cleanup cannot delete shared production resources. Data classification, sanitization lineage, schema compatibility and test coverage belong in the environment manifest.
 
@@ -521,7 +521,7 @@ Full-system emulation also needs negative tests: misbound service, stale schema,
 | Slice | Deliverable | Exit evidence |
 | --- | --- | --- |
 | 0. Source baseline and contracts | Pinned derived-core source/dependencies/licenses, independent reference engine, qualification manifest and trusted policy subjects | Reproducible inputs, explicit provenance and no unsupported behavior silently classified as supported |
-| 1. Native planning and authority | Flightdeck Go facade over stable core, ported guard ledger, canonical ownership and governed policy | Supported planning equivalence plus independent value/graph invariants; alias and authority tests |
+| 1. Native planning and authority | Runway Go facade over stable core, ported guard ledger, canonical ownership and governed policy | Supported planning equivalence plus independent value/graph invariants; alias and authority tests |
 | 2. Native apply and state | Isolated providers, qualified state manager, verified R2 checkpoints, credential broker, partial-state and effect recovery | One native resource graph completes exact apply/readback and survives lost response, crash and persistence failure |
 | 3. UI/MCP vertical slice | Real change review, clearance, execution/recovery, capability profiles and realtime replay | Both surfaces act on the same records and reject identical invalid mutations |
 | 4. Native target adoption | No-op import, two-sided incumbent detachment/adoption, state compatibility and rollback/repair boundary | Applicable A and E gates pass for a declared resource family and each retired incumbent layer |
@@ -529,7 +529,7 @@ Full-system emulation also needs negative tests: misbound service, stale schema,
 | 5. Full-system preview and rollout | Candidate Hub branch, sanitized data, Verify scenarios, Dataflare metric gates and safe cleanup | Reproducible preview and health-driven promotion/recovery under injected faults |
 | 6. Ecosystem expansion | Qualified Kubernetes/cdk8s/Helm, Alchemy, CDK and Vercel paths | Per-operation manifests and ownership-transfer evidence, not a count of adapters |
 
-Do not assign a delivery date before slices 0–2 resolve extraction, credential and resource-state assumptions. Estimate subsequent work from observed compatibility gaps and a named team. The immediate engine milestone is a reproducible Flightdeck-owned planning binary with independent comparison evidence, followed by a native apply that preserves partial effects and recovers correctly. Authority hardening proceeds in parallel. Existing-engine adapters are optional migration/test infrastructure, not the product destination or mandatory first release.
+Do not assign a delivery date before slices 0–2 resolve extraction, credential and resource-state assumptions. Estimate subsequent work from observed compatibility gaps and a named team. The immediate engine milestone is a reproducible Runway-owned planning binary with independent comparison evidence, followed by a native apply that preserves partial effects and recovers correctly. Authority hardening proceeds in parallel. Existing-engine adapters are optional migration/test infrastructure, not the product destination or mandatory first release.
 
 Proposed operational objectives must be made measurable before rollout: admission availability and latency, event lag/freshness, per-tenant fairness, maximum retained operation size, recovery time/data loss tolerance, and credential revocation behavior. Set numeric targets during capacity and provider qualification, not by implying the prototype has measured them. Overload should hold new mutations with a clear reason while preserving recovery and observation capacity.
 

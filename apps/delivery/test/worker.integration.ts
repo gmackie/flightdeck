@@ -3,14 +3,17 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { pathToFileURL } from "node:url";
 import type {
   ClearanceSubject,
   CommandResult,
   FlightEvent,
   FlightPlan,
   FlightRun,
+  PlanInput,
+  RunwayClearanceRecord,
 } from "@flightdeckhq/delivery";
-import { digest } from "@flightdeckhq/delivery";
+import { digest, publishPlan } from "@flightdeckhq/delivery";
 import { convertV4MiniflareOptions, Miniflare } from "miniflare";
 
 const origin = "https://flightdeck.example";
@@ -22,6 +25,39 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
   let subjectDigest: string;
   let operation: { operationId: string } | undefined;
   const now = Date.now();
+  const companionWorker = process.env.RUNWAY_OPENAPPROVAL_WORKER;
+  const runtimePath = process.env.RUNWAY_WORKER_TEST_RUNTIME;
+  const workerRuntime = runtimePath
+    ? await import(pathToFileURL(runtimePath).href)
+    : { Miniflare, convertV4MiniflareOptions };
+  const bridgeToken = "test-only-runway-openapproval-bridge-token-00000000";
+  const authorityToken = "test-only-runway-authority-token-000000000000";
+  let approval: RunwayClearanceRecord | undefined;
+  const planInput: PlanInput = {
+    workspaceId: "acme",
+    id: "plan-1",
+    name: "Delivery integration",
+    maxConcurrentLegs: 1,
+    legs: [
+      {
+        id: "deploy",
+        name: "Deploy",
+        kind: "deploy",
+        dependsOn: [],
+        environmentId: "staging",
+        adapter: { id: "tested-executor", revision: "v1" },
+        requiredChecks: ["unit"],
+        clearance: {
+          mode: "auto",
+          requiredApprovals: 0,
+          policyRevision: h("e"),
+          maxAgeSeconds: 300,
+        },
+        maxAttempts: 2,
+      },
+    ],
+  };
+  const expectedPlan = await publishPlan(planInput);
   const bindings = {
     FLIGHTDECK_ORIGIN: origin,
     NATHAN_ORIGIN: "https://id.example",
@@ -32,12 +68,25 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
     GATEKEEPER_ORIGIN: "https://policy.example",
     GATEKEEPER_RESOURCE: "https://policy.example",
     GATEKEEPER_SCOPES: "authzen:evaluate",
-    FLIGHTDECK_GATEKEEPER_RESOURCES: JSON.stringify({ acme: { delivery: "registered-delivery" } }),
+    FLIGHTDECK_GATEKEEPER_RESOURCES: JSON.stringify({
+      acme: { delivery: "registered-delivery" },
+      "another-workspace": { delivery: "denied-delivery" },
+    }),
     EXECUTOR_ADAPTERS: JSON.stringify([
       { id: "tested-executor", revision: "v1", kinds: ["deploy"] },
     ]),
     VERIFY_ORIGIN: "https://verify.example",
     OPEN_APPROVAL_ORIGIN: "",
+    OPEN_APPROVAL_RUNWAY_BRIDGE_TOKEN: bridgeToken,
+    RUNWAY_CLEARANCE_POLICIES: JSON.stringify([
+      {
+        workspaceId: "acme",
+        planId: expectedPlan.id,
+        planRevision: expectedPlan.revision,
+        legId: "deploy",
+        policy: { id: "test-runway-policy", revision: h("8"), digest: h("9") },
+      },
+    ]),
     VERIFY_NATHAN_TOKEN: "verify-app",
     VERIFY_GATEKEEPER_TOKEN: "verify-pdp",
     SESSION_ENCRYPTION_KEY: Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString(
@@ -113,12 +162,95 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
               ],
             });
           },
+          // Default CI uses an explicit synthetic authority bridge. The opt-in companion path
+          // below runs the actual OpenApproval Worker against an isolated trusted-authority fixture.
+          OPEN_APPROVAL_CLEARANCE: companionWorker
+            ? { name: "openapproval-test", entrypoint: "RunwayClearanceBridge" }
+            : async (request: Request) => {
+                assert.equal(request.headers.get("authorization"), `Bearer ${bridgeToken}`);
+                const path = new URL(request.url).pathname;
+                const body = (await request.json()) as {
+                  requester: { issuer: string; subject: string };
+                  initiator: { issuer: string; subject: string };
+                  verification: { verdictId: string | null; verdictDigest: string };
+                  operationId?: string;
+                  permitId?: string;
+                  result?: "succeeded" | "failed" | "unknown";
+                  receiptId?: string;
+                };
+                if (path.endsWith("/submit") && !approval)
+                  approval = {
+                    schema: "openapproval.runway-clearance/v1",
+                    id: `rwc_${"a".repeat(64)}`,
+                    revision: 1,
+                    workspaceId: "acme",
+                    subjectDigest,
+                    action: "flightdeck.leg.dispatch",
+                    policy: { id: "test-runway-policy", revision: h("8"), digest: h("9") },
+                    mode: "auto",
+                    state: "approved",
+                    requester: body.requester,
+                    initiator: body.initiator,
+                    verification: body.verification,
+                    evidenceDigest: body.verification.verdictDigest,
+                    authorityEpoch: "test-authority-1",
+                    requiredApprovals: 0,
+                    approvals: [],
+                    reasonCodes: ["test-policy-permitted"],
+                    createdAt: now,
+                    updatedAt: now,
+                    issuedAt: now,
+                    expiresAt: now + 120000,
+                    observedAt: Date.now(),
+                    decisionId: "test-decision-1",
+                    claim: null,
+                  };
+                assert(approval);
+                if (path.endsWith("/claim-execution") && !approval.claim)
+                  approval.claim = {
+                    operationId: body.operationId!,
+                    permitId: "test-permit-1",
+                    claimedAt: Date.now(),
+                    expiresAt: Date.now() + 10000,
+                    state: "claimed",
+                    result: null,
+                    receiptId: null,
+                  };
+                if (path.endsWith("/record-result")) {
+                  assert(approval.claim);
+                  assert.equal(body.permitId, approval.claim.permitId);
+                  approval.claim = {
+                    ...approval.claim,
+                    state: body.result === "unknown" ? "uncertain" : "settled",
+                    result: body.result!,
+                    receiptId: body.receiptId!,
+                  };
+                }
+                return Response.json({
+                  ok: true,
+                  data: { request: { ...approval, observedAt: Date.now() } },
+                });
+              },
           EXECUTOR: async (request: Request) => {
             if (new URL(request.url).pathname.endsWith("/environments/staging"))
               return Response.json({ id: "staging", epoch: 7 });
             if (request.method === "POST") {
               posts++;
-              operation = (await request.json()) as { operationId: string };
+              const admitted = (await request.json()) as {
+                operationId: string;
+                approvalClaim: {
+                  requestId: string;
+                  operationId: string;
+                  state: string;
+                  result: null;
+                  receiptId: null;
+                };
+              };
+              assert.equal(admitted.approvalClaim.operationId, admitted.operationId);
+              assert.equal(admitted.approvalClaim.state, "claimed");
+              assert.equal(admitted.approvalClaim.result, null);
+              assert.equal(admitted.approvalClaim.receiptId, null);
+              operation = admitted;
               return Response.json({ operationId: operation.operationId, status: "running" });
             }
             assert(operation);
@@ -154,9 +286,43 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
         compatibilityDate: "2026-11-24",
         script: `import { WorkerEntrypoint } from 'cloudflare:workers'; export class NathanVerifier extends WorkerEntrypoint { async mcpGrant({token,resource}) { if(token !== 'app-token' || this.ctx.props.applicationId !== 'flightdeck') return {active:false}; return {active:true,sub:'operator',clientId:'client',grantId:'grant',resource,scope:'flightdeck:read flightdeck:write',scopes:['flightdeck:read','flightdeck:write'],exp:Math.floor(Date.now()/1000)+3600,principalKind:'agent'}; } } export default {fetch(){return new Response('unused',{status:404})}};`,
       },
+      ...(companionWorker
+        ? [
+            {
+              name: "openapproval-test",
+              modules: true,
+              compatibilityDate: "2026-11-25",
+              script: await readFile(companionWorker, "utf8"),
+              bindings: {
+                RUNWAY_NATHAN_ISSUER: "https://id.example/api/auth",
+                RUNWAY_WORKSPACE_IDS: '["acme"]',
+                RUNWAY_BRIDGE_SECRET: bridgeToken,
+                RUNWAY_AUTHORITY_SECRET: authorityToken,
+                RUNWAY_AUTHORITY_ORIGIN: "https://approval-authority.internal",
+              },
+              serviceBindings: { RUNWAY_AUTHORITY: "approval-authority-test" },
+              durableObjects: {
+                RUNWAY_CLEARANCES: { className: "RunwayClearanceRequest", useSQLite: true },
+                APPROVAL_REQUESTS: { className: "NathanHeldChangeRequest", useSQLite: true },
+              },
+            },
+            {
+              name: "approval-authority-test",
+              modules: true,
+              compatibilityDate: "2026-11-25",
+              bindings: { AUTHORITY_SECRET: authorityToken },
+              // Synthetic authorization/identity/evidence service only; this is not a production adapter.
+              script: `export default {async fetch(request,env){
+            if(request.headers.get('authorization')!=='Bearer '+env.AUTHORITY_SECRET)return new Response('Denied',{status:401});
+            const q=await request.json(), now=Date.now();
+            return Response.json({schema:'openapproval.runway-authority/v1', requestId:q.requestId,workspaceId:q.input.workspaceId,subjectDigest:q.input.subjectDigest,actor:q.actor,operation:q.operation,allowed:true,observedAt:now,expiresAt:now+10000,policy:{...q.input.policy,digest:'sha256:'+'9'.repeat(64)},mode:'auto',policyOutcome:'permit',verification:q.input.verification,evidenceDigest:q.input.verification.verdictDigest,authorityEpoch:'test-authority-1',requiredApprovals:0,requestExpiresAt:now+120000,reasonCodes:['test-policy-permitted'],validApprovalIds:[],reviewer:null});
+          }}`,
+            },
+          ]
+        : []),
     ],
   };
-  let mf = new Miniflare(convertV4MiniflareOptions(options));
+  let mf = new workerRuntime.Miniflare(workerRuntime.convertV4MiniflareOptions(options));
   const request = async <T = unknown>(
     path: string,
     body?: unknown,
@@ -194,6 +360,23 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
     assert.equal(reference.status, 200);
     assert.match(await reference.text(), /Design reference · Simulated data/);
     assert.equal((await mf.dispatchFetch(origin + "/api/me")).status, 401);
+    const fleetPath = "/api/v1/workspaces/acme/execution/fleets/hetzner-ci/adoption";
+    assert.equal((await mf.dispatchFetch(origin + fleetPath)).status, 401);
+    const authHeaders = {
+      authorization: "Bearer app-token",
+      "x-gatekeeper-authorization": "Bearer policy-token",
+    };
+    const unavailableFleet = await mf.dispatchFetch(origin + fleetPath, { headers: authHeaders });
+    assert.equal(unavailableFleet.status, 409);
+    assert.equal(
+      ((await unavailableFleet.json()) as { error: { code: string } }).error.code,
+      "build_provider_unavailable",
+    );
+    const deniedFleet = await mf.dispatchFetch(
+      origin + fleetPath.replace("/acme/", "/another-workspace/"),
+      { headers: authHeaders },
+    );
+    assert.equal(deniedFleet.status, 403);
     assert.equal(
       (
         await mf.dispatchFetch(origin + "/api/me", {
@@ -205,30 +388,8 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
       ).status,
       401,
     );
-    const plan = await request<FlightPlan>("/api/v1/workspaces/acme/plans", {
-      workspaceId: "acme",
-      id: "plan-1",
-      name: "Delivery integration",
-      maxConcurrentLegs: 1,
-      legs: [
-        {
-          id: "deploy",
-          name: "Deploy",
-          kind: "deploy",
-          dependsOn: [],
-          environmentId: "staging",
-          adapter: { id: "tested-executor", revision: "v1" },
-          requiredChecks: ["unit"],
-          clearance: {
-            mode: "auto",
-            requiredApprovals: 0,
-            policyRevision: h("e"),
-            maxAgeSeconds: 300,
-          },
-          maxAttempts: 2,
-        },
-      ],
-    });
+    const plan = await request<FlightPlan>("/api/v1/workspaces/acme/plans", planInput);
+    assert.equal(plan.revision, expectedPlan.revision);
     const artifact = {
       digest: h("a"),
       buildRecipeDigest: h("b"),
@@ -272,7 +433,19 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
     );
     subject = binding.subject;
     subjectDigest = binding.subjectDigest;
-    const proof = { legId: "deploy", subjectDigest, verdictId: "verdict-1", approvalIds: [] };
+    const approvalView = await request<{ request: RunwayClearanceRecord }>(
+      "/api/v1/workspaces/acme/flights/flight-1/clearance-requests",
+      { legId: "deploy", subjectDigest, expectedVersion: 1, verdictId: "verdict-1" },
+      "clearance-submit-one",
+    );
+    assert.equal(approvalView.request.state, "approved");
+    assert.equal(approvalView.request.mode, "auto");
+    const proof = {
+      legId: "deploy",
+      subjectDigest,
+      verdictId: "verdict-1",
+      approvalRequestId: approvalView.request.id,
+    };
     await request(
       "/api/v1/workspaces/acme/flights/flight-1/commands",
       { type: "grant", expectedVersion: 1, ...proof },
@@ -310,10 +483,14 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
       3,
     );
     await mf.dispose();
-    mf = new Miniflare(convertV4MiniflareOptions(options));
+    mf = new workerRuntime.Miniflare(workerRuntime.convertV4MiniflareOptions(options));
     const persisted = await request<FlightRun>("/api/v1/workspaces/acme/flights/flight-1");
     assert.equal(persisted.status, "succeeded");
     assert.equal(persisted.legs[0].current.clearance.status, "consumed");
+    assert.equal(
+      persisted.legs[0].current.clearance.openApproval?.requestId,
+      approvalView.request.id,
+    );
     assert.deepEqual(
       await request("/api/v1/workspaces/acme/flights/flight-1/commands", dispatch, "dispatch-one"),
       first,

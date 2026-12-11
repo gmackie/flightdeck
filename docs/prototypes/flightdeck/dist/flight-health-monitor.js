@@ -73,5 +73,5 @@
     }
   }
   if(typeof module!=='undefined'&&module.exports)module.exports=FlightdeckHealthMonitor;
-  root.FlightdeckHealthMonitor=FlightdeckHealthMonitor;
+  root.RunwayHealthMonitor = root.FlightdeckHealthMonitor =FlightdeckHealthMonitor;
 })(typeof globalThis!=='undefined'?globalThis:this);

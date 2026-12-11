@@ -1,4 +1,4 @@
-name: flightdeck-prototype
+name: runway-prototype
 on:
   pull_request:
     paths:
@@ -12,7 +12,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: flightdeck-prototype-${{ github.ref }}
+  group: runway-prototype-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   prototype:

@@ -111,10 +111,16 @@ async function refresh(quiet = false) {
   rememberProofs();
   state.loading = true;
   try {
-    const [plans, runs, status] = await Promise.all([
+    const [plans, runs, status, providers] = await Promise.all([
       api(`${base()}/plans`),
       api(`${base()}/flights`),
       api(`${base()}/status`),
+      api(`${base()}/execution/providers`).catch(() => ({
+        providers: [],
+        configuration: "unavailable",
+        dispatchEnabled: false,
+        reason: "Build providers could not be loaded. Refresh to check their configuration.",
+      })),
     ]);
     const prior = selectedRun();
     state.plans = plans;
@@ -127,6 +133,7 @@ async function refresh(quiet = false) {
     if (prior && selectedRun()?.version !== prior.version) state.binding = null;
     render();
     renderIntegrations(status);
+    renderExecutionProviders(providers);
     $("#updated").textContent =
       `Updated ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
     $("#connection").textContent =
@@ -245,6 +252,16 @@ function renderLeg(run, leg, spec) {
         )
       : "";
   return `<section class="leg-panel"><div class="leg-panel-header"><h3>${escape(spec.name)}</h3>${badge(clearance?.status ?? "no clearance")}</div><p>${escape(spec.adapter.id)} @ ${escape(spec.adapter.revision)} · ${spec.clearance.maxAgeSeconds}s proof freshness</p><div class="clearance-rule">${spec.clearance.mode === "manual" ? `${spec.clearance.requiredApprovals} distinct reviewer${spec.clearance.requiredApprovals === 1 ? "" : "s"} required` : "No manual approval requirement"} · ${spec.requiredChecks.length ? `Verify checks: ${escape(spec.requiredChecks.join(", "))}` : "No verification checks configured for this leg"}</div>${clearance ? `<p>Clearance expires ${escape(date(clearance.expiresAt))}${clearance.expiresAt <= Date.now() && clearance.status === "granted" ? " · Expired; revoke and evaluate again." : ""}</p>` : ""}${binding ? `<div class="binding-digest">${escape(binding.subjectDigest)}</div><details><summary>Bound input tuple</summary><pre>${escape(JSON.stringify(binding.subject, null, 2))}</pre><button class="quiet" id="copy-binding" type="button">Copy subject and digest</button></details>` : "<p>Resolve this leg’s binding after its dependencies have observed successful receipts.</p>"}${waiting ? `<div class="form-grid">${spec.requiredChecks.length ? `<label>Verify verdict ID<input id="verdict-id" placeholder="Immutable verdict reference" value="${escape(draft.verdictId)}" autocomplete="off"></label>` : ""}${spec.clearance.mode === "manual" ? `<label>OpenApproval receipt IDs<input id="approval-ids" placeholder="Comma-separated receipt IDs" value="${escape(draft.approvalIds)}" autocomplete="off"></label>` : ""}</div>` : ""}<div class="button-row">${actions}</div>${receipt ? `<div class="receipt"><h3>Observed execution receipt</h3><p>${badge(receipt.status)} · Effects: ${escape(receipt.effects)}</p><p>${escape(receipt.details)}</p><p class="code">${escape(receipt.externalReference)}</p><p class="hint">Observed ${escape(date(receipt.observedAt))} · ${escape(receipt.id)}</p><details><summary>Immutable receipt</summary><pre>${escape(JSON.stringify(receipt, null, 2))}</pre></details></div>` : current.status === "running" ? "<p>Execution is in progress. The bridge will reconcile the same operation identity until it has an authoritative outcome.</p>" : ""}${["unknown", "running"].includes(current.status) ? `<form id="receipt-form"><label>Reconcile a trusted executor receipt<input name="receiptId" placeholder="Immutable executor receipt ID" required></label><button class="secondary" ${state.canWrite ? "" : "disabled"}>Resolve and record receipt</button></form>` : ""}${current.status === "failed" && receipt?.effects !== "none" ? '<p class="hint">This attempt has external effects. Automatic retry and target reuse stay blocked; the executor needs an explicit recovery procedure.</p>' : ""}${leg.history.length || current.clearanceHistory.length ? `<details><summary>Prior attempts and clearances</summary><pre>${escape(JSON.stringify({ attempts: leg.history, clearances: current.clearanceHistory }, null, 2))}</pre></details>` : ""}</section>`;
+}
+function renderExecutionProviders(catalog) {
+  const node = $("#execution-status");
+  node.hidden = false;
+  const providers = catalog.providers || [];
+  const summary =
+    catalog.configuration === "unavailable"
+      ? "Configuration unavailable"
+      : `${providers.length} registered · ${catalog.dispatchEnabled ? "Dispatch enabled" : "Planning only"}`;
+  node.innerHTML = `<strong>Build providers</strong><span>${summary}</span>${providers.map((provider) => `<div class="integration"><span>${escape(provider.id)}</span><span>${escape(provider.kind)}</span></div>${provider.fleet ? `<p>${escape(provider.fleet.hosting)} · ${escape(provider.fleet.nodeNetwork)} · ${escape(provider.fleet.lane)}<br>Scheduler: ${escape(provider.fleet.scheduler)} · ${escape(provider.fleet.admission)}<br>Registered profile; live inventory unconnected.</p><a href="${escape(base())}/execution/fleets/${encodeURIComponent(provider.id)}/adoption">Inspect fleet adoption plan</a>` : ""}`).join("")}<p>${escape(catalog.reason)}</p><a href="/prototype/execution.html">Explore Cloudflare Builds, private fleet and migration</a> · <a href="/prototype/execution.html#fleet">Hetzner fleet</a>`;
 }
 function renderIntegrations(status) {
   $("#integration-status").hidden = false;

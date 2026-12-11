@@ -158,7 +158,7 @@
       t.leaseEpoch++;t.plan.status='applying';
       t.operation={id:'operation-'+(++this.sequence),planId:t.plan.id,status:'running',startedAt:this.time,epoch:t.leaseEpoch,leaseExpiresAt:this.time+12,completed:0,total:t.plan.changes.length,nextStepAt:this.time+3,checkpoint:{stateSerial:t.stateSerial,resources:clone(t.resources),artifactId:t.observedArtifactId},journal:[]};
       t.phase='applying';t.metrics=null;
-      this.emit(t,'apply.accepted','Native apply started','Flightdeck owns the operation journal and state. Completion waits for observed resource outcomes.');this.save();return {ok:true};
+      this.emit(t,'apply.accepted','Native apply started','Runway owns the operation journal and state. Completion waits for observed resource outcomes.');this.save();return {ok:true};
     }
     interrupt(id,{pendingResponse=true}={}){
       const t=this.targets[id];if(t?.operation?.status!=='running')return fail('No native operation is running.');

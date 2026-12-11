@@ -1,8 +1,32 @@
 # Runway
 
-Runway (formerly Flightdeck for deployments) is a Cloudflare-native deployment and release platform built around Flight Plans, Flight Legs, and Clearance, with its own resource engine for planning, state, provider coordination and recovery. The [interactive design reference](docs/prototypes/flightdeck/README.md) includes a charcoal cockpit for flights and decisions, full-system preview diagnostics, resource change plans and recovery, build/deployment monitors, and detailed implementation proposals.
+Runway (formerly Flightdeck for deployments) is a Cloudflare-native deployment and release platform built around Flight Manifests, Flight Plans, Flight Legs, and Clearance, with explicit planning, state, provider coordination and recovery. The [interactive design reference](docs/prototypes/flightdeck/README.md) includes a charcoal cockpit for flights and decisions, full-system preview diagnostics, resource change plans and recovery, build/deployment monitors, and detailed implementation proposals.
 
 The [delivery control plane](apps/delivery/README.md) coordinates versioned plans, clearance, and execution through authenticated REST and MCP. The design reference uses simulated data. The existing Flightdeck analytics applications and SDKs follow their separate Dataflare migration.
+
+## Flight manifests, Alchemy and native secret references
+
+A [flight manifest](docs/plans/2026-12-10-runway-flight-manifests.md) seals every package artifact and its owning Worker deployment unit. Environment legs promote the same bundle digests with separately pinned account, configuration, resource and secret mappings. The [core contract](packages/delivery/src/flight-manifest.ts), authenticated REST/MCP previews and [isolated Alchemy adapter reference](apps/runway-alchemy/README.md) implement this foundation; the [responsive manifest inspector](https://runway.comfygait128.chatgpt.site/manifest.html) makes the model reviewable with explicit sample data.
+
+Alchemy is the selected resource executor for this Cloudflare-first path. The existing Go/OpenTofu capability remains a separate profile, with no silent fallback or implicit production adoption. Native secret bindings use destination-local references; the [secret-management plan](docs/plans/2026-12-10-runway-cloudflare-secrets.md) separates mutable store slots from artifact identity, rotation and clearance. Provider planning/dispatch, artifact publication and secret rotation still require the documented qualification evidence.
+
+## Secure intake for people and agents
+
+The [Runway Secrets workspace](https://runway.comfygait128.chatgpt.site/secrets.html) demonstrates provider-side mint-and-store and protected human entry with environment/consumer scope, receipt-only agent responses and explicit recovery. It cannot accept real credentials. The [secure-intake plan](docs/plans/2026-12-10-runway-secret-intake.md) defines custody, use grants, native bindings and qualification; the [protected credential intake contract](docs/plans/2026-12-10-runway-protected-credential-intake.md) defines a client-independent flow. People supply values through a qualified isolated surface; agents request trusted mint/store operations or an authorized reference transfer and receive safe references and status.
+
+The delivery API provides `runway_secret_intake_preview` under a separate secrets-inspection policy. A port-driven [custody engine](packages/delivery/src/secret-custody.ts) implements transient private capture, mint/store sequencing, durable-journal/fencing contracts, opaque outcomes and exact-token compensation. Concrete custody storage, provider and protected-capture adapters remain required before live intake; reference transfer is a planned capability. OpenApproval governs provisioning, use, binding and deployment as separate actions. Stored credentials, provider checks, consumer checks and environment bindings are separate states; possession of a reference never grants use. Scripts that receive a plaintext credential can read it, including agent-generated scripts.
+
+## OpenApproval clearance gates
+
+The [clearance integration plan](docs/plans/2026-12-10-runway-openapproval-clearance.md) makes OpenApproval the authority record for both automated policy decisions and independent human quorum. Runway now implements authenticated request/read REST and MCP operations, stable pending retries, exact-subject admission, a private execution claim before executor dispatch, and an atomic result outbox. Verify and Gatekeeper remain independent requirements. Every new application grant/dispatch requires a deployment-owned [policy registration](docs/examples/runway-clearance-policies.json), including automatic legs; the former generic manual-receipt path is not a fallback.
+
+The [OpenApproval companion draft PR 3](https://github.com/gmackie/open-approval/pull/3), pinned at `790dabaaabfe86d518a3869d49db61540ce7e87d`, adds the dedicated private bridge above PR 2. The real cross-repository workerd/SQLite test passes using the companion's pinned Miniflare runtime; [validation instructions](apps/delivery/README.md#local-validation) explain how to reproduce it. Production authority and verified-human review adapters remain absent. Current Runway request/status inspection requires fresh Verify evidence; historical inspection is future work. The [clearance workspace](https://runway.comfygait128.chatgpt.site/clearances.html) is explicitly synthetic with live operations disabled, and this increment activates no deployment or credential operation.
+
+## Managed builds, private fleet and ForgeGraph replacement
+
+Runway now has [build-provider adapters and planning](apps/delivery/src/build-providers.ts), [a read-only ForgeGraph import and ownership-transfer planner](apps/delivery/src/migration.ts), and matching authorized REST/MCP planning routes. The [replacement plan](docs/plans/2026-12-10-runway-forgegraph-replacement.md) defines target-by-target migration. The [Hetzner fleet plan](docs/plans/2026-12-10-runway-hetzner-fleet.md) retains existing Tailscale nodes, prioritizes an outbound agent bridge, and separates pool scheduling from deployment ownership. The [provider research](docs/plans/2026-12-10-runway-build-providers.md) covers Cloudflare Builds and optional private connectivity through Workers VPC and cloudflared. These adapters are not wired to live provider dispatch; execution and production cutover require the documented qualification gates.
+
+The owner-private Runway workspace is [runway.comfygait128.chatgpt.site](https://runway.comfygait128.chatgpt.site), including an [execution-provider and migration planner](https://runway.comfygait128.chatgpt.site/execution.html). The repository remains `gmackie/flightdeck` while it also contains the separately migrated analytics applications and SDKs. Runway is the deployment product name; registered legacy identities remain compatibility contracts.
 
 ## Native engine implementation
 
@@ -24,7 +48,7 @@ Design and implementation plans live in [`docs/plans/`](docs/plans/). RFCs live 
 
 ## License
 
-Existing independent packages and build tooling are MIT; see [`LICENSE`](LICENSE). The native engine's covered source and Flightdeck Go facade are MPL-2.0, with retained upstream and dependency notices. See the explicit [engine licensing and source-distribution map](engine/LICENSES.md).
+Existing independent packages and build tooling are MIT; see [`LICENSE`](LICENSE). The native engine's covered source and Runway Go facade are MPL-2.0, with retained upstream and dependency notices. See the explicit [engine licensing and source-distribution map](engine/LICENSES.md).
 
 Draft lifecycle + MCP integration provenance, checks and release gates: [integration matrix](docs/operations/lifecycle-mcp-integration.md).
 
@@ -40,7 +64,7 @@ The [replacement gap analysis](docs/plans/2026-12-06-flightdeck-replacement-gap-
 
 The [deprecation assurance plan](docs/plans/2026-12-06-flightdeck-deprecation-assurance-plan.md) turns the Atlantis/Terraform gaps into separate controller and resource-engine retirement tracks. It defines trusted policy, physical ownership, exact plan execution, partial-state recovery, customer installation, and shared UI/MCP behavior, with four system/state diagrams. Its [qualification ledger](docs/plans/flightdeck-deprecation-qualification.json) contains 28 proposed gates and explicit future evidence cases; all remain unqualified. The proposal does not activate production execution or merge the draft backend.
 
-The current [OpenTofu replacement decision](docs/plans/2026-12-06-flightdeck-opentofu-replacement.md) makes a Flightdeck-owned Go engine, initially derived from a pinned OpenTofu core, the direct implementation target. It supersedes bridge-first sequencing in earlier design material. Its [native implementation](engine/README.md) now supplies the first real evaluation, state, recovery and operator-interface capability profile. Original upstream executables remain optional migration and independent comparison tools; native capability rejection never silently falls back to another engine.
+The current [OpenTofu replacement decision](docs/plans/2026-12-06-flightdeck-opentofu-replacement.md) makes a Runway-owned Go engine, initially derived from a pinned OpenTofu core, the direct implementation target. It supersedes bridge-first sequencing in earlier design material. Its [native implementation](engine/README.md) now supplies the first real evaluation, state, recovery and operator-interface capability profile. Original upstream executables remain optional migration and independent comparison tools; native capability rejection never silently falls back to another engine.
 
 Run the reference checks from the repository root:
 
@@ -48,4 +72,4 @@ Run the reference checks from the repository root:
 node docs/prototypes/flightdeck/scripts/test.mjs
 ```
 
-The existing hosted Flightdeck Site remains owner-only. Repository access does not confer Site access, and this static export includes no hosting credentials or access-policy implementation.
+The existing hosted Runway Site remains owner-only. Repository access does not confer Site access, and this static export includes no hosting credentials or access-policy implementation.

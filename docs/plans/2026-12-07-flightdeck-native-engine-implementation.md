@@ -1,4 +1,4 @@
-# Flightdeck native engine: implementation architecture
+# Runway native engine: implementation architecture
 
 **Implementation date:** December 7, 2026. **Repository:** `gmackie/flightdeck`. **Change:** [PR #77](https://github.com/gmackie/flightdeck/pull/77). **Qualification:** development implementation; all production retirement gates remain unqualified.
 
@@ -6,7 +6,7 @@ This document connects the [OpenTofu replacement decision](2026-12-06-flightdeck
 
 ## 1. The delivered boundary
 
-The native engine compiles an isolated, pinned OpenTofu stable core together with Flightdeck-owned entry points. It evaluates actual HCL, produces native saved plans, runs the native dependency graph, and persists complete state. There is no command-execution adapter hiding an upstream CLI behind a renamed binary. The separately built upstream executable belongs only to conformance.
+The native engine compiles an isolated, pinned OpenTofu stable core together with Runway-owned entry points. It evaluates actual HCL, produces native saved plans, runs the native dependency graph, and persists complete state. There is no command-execution adapter hiding an upstream CLI behind a renamed binary. The separately built upstream executable belongs only to conformance.
 
 The first executable profile permits the builtin `terraform_data` provider. That is deliberately useful for validating the engine's semantics without claiming that cloud credentials, provider RPC fencing, partial remote effects, or account recovery have been qualified. A real resource lifecycle here means actual native evaluation and stateful create/update/replace/destroy behavior. It does not mean an external service has been provisioned.
 
@@ -39,13 +39,13 @@ The concrete source boundary is `engine/kernel/flightdeck/core` for the evaluato
 
 `engine/UPSTREAM.json` pins OpenTofu v1.13.11 at commit `6658f545663281227105d6de888dacedc2010bd2`, tree `0d20cfa51bb740a0ef42b5958141011f5702bfb6`, Go 1.27.4, and the upstream module, dependency files, and license. These are verified inputs, not a floating tag resolution performed on each build.
 
-The repository keeps Flightdeck's additions as an add-only source overlay. The build assembles the complete original source tree with that overlay inside the original Go module. This preserves the core's coherent semantic dependency graph and its `internal` visibility without committing thousands of unchanged files into Flightdeck or pretending that a few copied functions constitute the engine.
+The repository keeps Runway's additions as an add-only source overlay. The build assembles the complete original source tree with that overlay inside the original Go module. This preserves the core's coherent semantic dependency graph and its `internal` visibility without committing thousands of unchanged files into Runway or pretending that a few copied functions constitute the engine.
 
 The assembler checks every archived blob against the pinned tree, rejects unsafe extraction paths and source-overlay substitutions, disables Git replacement-object interpretation, refuses dirty source checkouts, and pins the Go toolchain. It retains the unmodified `go.mod` and `go.sum`, verifies the downloaded module cache, and records the resolved build information. Source identity is injected into the native executable, and startup also fingerprints the executable bytes. A saved plan from a different source manifest or executable digest cannot receive clearance or execute against the local authority. These comparisons are local integrity checks, not remote attestation against a malicious host owner.
 
-The distribution contains the native binary, its exact assembled source, a source manifest, linked dependency notices, and checksums. New facade source has explicit MPL-2.0 headers; original covered source retains its notices. Existing independent Flightdeck packages remain under their existing licenses. [The licensing map](../../engine/LICENSES.md) describes this distinction and the corresponding-source requirement. Merely renaming or agent-editing reused code does not change its origin.
+The distribution contains the native binary, its exact assembled source, a source manifest, linked dependency notices, and checksums. New facade source has explicit MPL-2.0 headers; original covered source retains its notices. Existing independent Runway packages remain under their existing licenses. [The licensing map](../../engine/LICENSES.md) describes this distinction and the corresponding-source requirement. Merely renaming or agent-editing reused code does not change its origin.
 
-The immutable upstream reference has a separate build directory and manifest. It never receives the Flightdeck overlay and is never selected by native capability fallback. Source changes, implementation changes, reference changes, and expected conformance results can therefore be reviewed independently.
+The immutable upstream reference has a separate build directory and manifest. It never receives the Runway overlay and is never selected by native capability fallback. Source changes, implementation changes, reference changes, and expected conformance results can therefore be reviewed independently.
 
 ## 3. Configuration and semantic contract
 
@@ -111,7 +111,7 @@ The console is built into the native binary. Its action queue prioritizes blocke
 
 The design uses charcoal surfaces, deep sky blue focus/activity, compact typography, restrained status colors, and animation tied to real pending operations. It adapts to phone/tablet widths and has reduced-motion behavior. Completed flights remain historical; a recovered interrupted flight says that a new plan is required. Closing a request dialog does not claim to cancel an operation already submitted.
 
-There is no fabricated cloud latency or green service-health meter. This implementation has native operation events and semantic checks; Dataflare rollout-health evidence is a separate integration. The wider Flightdeck design reference still illustrates the full-system deployment cockpit. The engine console makes its live capability subset explicit.
+There is no fabricated cloud latency or green service-health meter. This implementation has native operation events and semantic checks; Dataflare rollout-health evidence is a separate integration. The wider Runway design reference still illustrates the full-system deployment cockpit. The engine console makes its live capability subset explicit.
 
 HTTP requires a bearer capability for every API request, exact loopback Host validation, and same-origin browser requests. No authenticated state is embedded in the static shell. A token supplied in a fragment is scrubbed from the address bar and retained only for that session. Protected diagnostic detail requires an explicit local CLI disclosure; it is absent from HTTP/MCP and normal plan/event responses.
 
@@ -126,7 +126,7 @@ The local controller establishes contracts that can be moved behind the Cloudfla
 ```mermaid
 flowchart TD
   subgraph Entry["Customer account entry points"]
-    Web["Flightdeck web and mobile"]
+    Web["Runway web and mobile"]
     Agents["Remote MCP clients"]
     Source["SCM and Verify events"]
   end
@@ -169,7 +169,7 @@ The customer wizard must collect these bindings and trusted policy inputs, verif
 
 ## 8. Multiple systems, previews and rollout health
 
-Flightdeck's eventual hierarchy is organization → project/system → environment → flight plan → flight → leg. A native resource plan is a leg's sealed execution artifact, not the entire release pipeline. Build artifacts, application deployment adapters, data-branch operations, health observation, publication, and recovery legs can coexist while preserving their different semantics.
+Runway's eventual hierarchy is organization → project/system → environment → flight plan → flight → leg. A native resource plan is a leg's sealed execution artifact, not the entire release pipeline. Build artifacts, application deployment adapters, data-branch operations, health observation, publication, and recovery legs can coexist while preserving their different semantics.
 
 The adapter boundary must support Alchemy, Wrangler, Vercel, CDK, Kubernetes, Helm, cdk8s-generated resources, and native resource execution without giving every adapter the privileges of the broadest one. cdk8s describes Kubernetes manifests; replacing its operational role requires a manifest/field-ownership contract and reconciliation behavior, not a cosmetic command substitution. A provider registry should distinguish synthesis, validation, planning, execution, readback, traffic switching, data branching, and recovery capabilities explicitly.
 
@@ -185,7 +185,7 @@ The local native implementation supplies the exact execution-artifact/state/clea
 
 ```mermaid
 flowchart TD
-  Pin["Reviewed source and toolchain pins"] --> Native["Flightdeck native build"]
+  Pin["Reviewed source and toolchain pins"] --> Native["Runway native build"]
   Pin --> Reference["Unmodified reference build"]
   Cases["Independent scenario contracts"] --> Harness["Lifecycle and refusal harness"]
   Native --> Harness
@@ -217,4 +217,4 @@ In parallel, the Cloudflare controller needs canonical physical ownership, trust
 - [Pinned OpenTofu source](https://github.com/opentofu/opentofu/tree/6658f545663281227105d6de888dacedc2010bd2), including the stable `internal/tofu` context, `internal/plans/planfile`, and `internal/states/statefile` APIs.
 - [OpenTofu v1.13.11 release](https://github.com/opentofu/opentofu/releases/tag/v1.13.11).
 - [MCP versioning and compatibility](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning), [discovery](https://modelcontextprotocol.io/specification/2026-07-28/server/discover), [tools](https://modelcontextprotocol.io/specification/2026-07-28/server/tools), and [stdio](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio).
-- [Flightdeck assurance plan and cited infrastructure sources](2026-12-06-flightdeck-deprecation-assurance-plan.md), [replacement gap analysis](2026-12-06-flightdeck-replacement-gap-analysis.md), and [qualification ledger](flightdeck-deprecation-qualification.json).
+- [Runway assurance plan and cited infrastructure sources](2026-12-06-flightdeck-deprecation-assurance-plan.md), [replacement gap analysis](2026-12-06-flightdeck-replacement-gap-analysis.md), and [qualification ledger](flightdeck-deprecation-qualification.json).

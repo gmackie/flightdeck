@@ -31,7 +31,7 @@ Build output lives in ignored `engine/.build/`:
 | Output                                | Purpose                                                              |
 | ------------------------------------- | -------------------------------------------------------------------- |
 | `bin/runway-engine`                   | Native engine, HTTP console, and MCP entry point                     |
-| `source-manifest.json`                | Exact upstream and Flightdeck source identities                      |
+| `source-manifest.json`                | Exact upstream and Runway source identities                          |
 | `flightdeck-engine-source.tar.gz`     | Corresponding assembled source, including retained upstream licenses |
 | `third-party-notices.tar.gz`          | Linked dependency license and notice files                           |
 | `build-info.txt`, `build-report.json` | Toolchain and native build identity                                  |

@@ -8,9 +8,9 @@
   const previews = new BranchlinePreviewStore({catalog,storage:browserStorage,builds});
   const delivery = new BranchlineDeliveryStore({catalog,storage:browserStorage});
   const flightPlans = new FlightPlanStore({catalog,storage:browserStorage});
-  const integrations=FlightdeckIntegrations({storage:browserStorage});
-  const healthMonitor=new FlightdeckHealthMonitor({flightPlans});
-  const control=new FlightdeckControlStore({storage:browserStorage,catalog,flightPlans});
+  const integrations=RunwayIntegrations({storage:browserStorage});
+  const healthMonitor=new RunwayHealthMonitor({flightPlans});
+  const control=new RunwayControlStore({storage:browserStorage,catalog,flightPlans});
   const app = document.getElementById('release-app');
   const modalRoot = document.getElementById('modal-root');
   const icons = {errors:'activity',latency:'clock',checkout:'circleCheck',queue:'queue'};
@@ -160,7 +160,7 @@
   window.addEventListener('hashchange',()=>{readRoute();closeModal();render();});window.addEventListener('popstate',()=>{readRoute();closeModal();render();});
   const deliveryUI=BranchlineDeliveryUI({ui,catalog,store,previews,delivery,esc,icon,fmt,clock,tag,status,button,kv,render,refresh,route,openModal,closeModal,renderModal,toast,setHTML});
   const workspace=BranchlineWorkspaceUI({ui,catalog,store,previews,builds,delivery,flightPlans,esc,icon,fmt,clock,tag,status,button,kv,render,refresh,route,openModal,closeModal,renderModal,toast,setHTML});
-  const providerSnapshot=()=>BranchlineProvider.snapshot({catalog,builds,previews,releases:store,scope:workspace.scope()});
+  const providerSnapshot=()=>RunwayProvider.snapshot({catalog,builds,previews,releases:store,scope:workspace.scope()});
   function useBuildManifest(manifest,kind){
     const result=kind==='preview'
       ? previews.createFromManifest(manifest,{builds,ttlHours:8})
@@ -179,14 +179,14 @@
   const buildUI=BranchlineBuildUI({ui,catalog,builds,integrations,esc,icon,fmt,tag,status,button,kv,render,refresh,route,openModal,closeModal,renderModal,toast,setHTML,providerSnapshot,onPreview:manifest=>useBuildManifest(manifest,'preview'),onRelease:manifest=>useBuildManifest(manifest,'release')});
   const flightUI=FlightPlanUI({ui,catalog,store,previews,delivery,builds,flightPlans,integrations,esc,icon,fmt,clock,tag,status,button,kv,render,refresh,route,openModal,closeModal,renderModal,toast,setHTML});
   const operationsContext={ui,catalog,store,previews,delivery,builds,flightPlans,control,integrations,healthMonitor,esc,icon,fmt,clock,tag,status,button,kv,render,refresh,route,openModal,closeModal,renderModal,toast,setHTML};
-  const operationsUI=FlightdeckOperations(operationsContext);
-  const dashboardUI=FlightdeckDashboard(operationsContext);
-  const diagnosticsUI=FlightdeckDiagnostics(operationsContext);
-  const controlUI=FlightdeckControlUI(operationsContext);
-  const previewObservatory=FlightdeckPreviewObservatory(operationsContext);
-  const cockpitUI=FlightdeckCockpit({...operationsContext,dashboard:dashboardUI});
+  const operationsUI=RunwayOperations(operationsContext);
+  const dashboardUI=RunwayDashboard(operationsContext);
+  const diagnosticsUI=RunwayDiagnostics(operationsContext);
+  const controlUI=RunwayControlUI(operationsContext);
+  const previewObservatory=RunwayPreviewObservatory(operationsContext);
+  const cockpitUI=RunwayCockpit({...operationsContext,dashboard:dashboardUI});
   healthMonitor.tick();readRoute();render();route(false);setInterval(()=>{if(!ui.paused&&!document.hidden){builds.tick(ui.speed);store.tick(ui.speed);previews.tick(ui.speed);delivery.tick(ui.speed);flightPlans.tick(ui.speed);control.tick(ui.speed);refresh();}},1000);
   window.addEventListener('pagehide',()=>{delivery.save();flightPlans.save();control.save();});
-  window.FlightdeckApp={control,controlUI,previewObservatory,cockpitUI,integrations,healthMonitor,operationsUI,dashboardUI,diagnosticsUI,store,catalog,previews,builds,buildUI,delivery,deliveryUI,flightPlans,flightUI,workspace,ui,refresh,providerSnapshot};
-  window.BranchlineReleaseApp=window.FlightdeckApp;
+  window.FlightdeckApp=window.RunwayApp={control,controlUI,previewObservatory,cockpitUI,integrations,healthMonitor,operationsUI,dashboardUI,diagnosticsUI,store,catalog,previews,builds,buildUI,delivery,deliveryUI,flightPlans,flightUI,workspace,ui,refresh,providerSnapshot};
+  window.BranchlineReleaseApp=window.RunwayApp;
 })();

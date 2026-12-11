@@ -1,0 +1,344 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:runway:distribution-flight-plan:v1",
+  "title": "Runway proposed distribution flight plan v1 (planning only)",
+  "description": "Versioned prospective distribution contract. No authorization or remote publication is implied by schema validation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "workspaceId",
+    "systemId",
+    "flightPlanId",
+    "manifest",
+    "legs"
+  ],
+  "properties": {
+    "schema": {
+      "const": "runway.distribution-flight-plan/v1"
+    },
+    "workspaceId": {
+      "$ref": "#/$defs/identifier"
+    },
+    "systemId": {
+      "$ref": "#/$defs/identifier"
+    },
+    "flightPlanId": {
+      "$ref": "#/$defs/identifier"
+    },
+    "manifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "digest"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "digest": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    },
+    "legs": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "items": {
+        "$ref": "#/$defs/leg"
+      }
+    }
+  },
+  "$defs": {
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._/@+-]*$"
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "digest",
+        "mediaType",
+        "version"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/packageName"
+        },
+        "digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "mediaType": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      }
+    },
+    "precondition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "version-absent",
+            "same-digest-or-absent",
+            "tag-absent-or-same",
+            "build-absent-or-matching",
+            "build-processed",
+            "beta-review-accepted",
+            "app-version-ready",
+            "pending-developer-release",
+            "provider-state"
+          ]
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      }
+    },
+    "leg": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "operation",
+        "targetKind",
+        "targetId",
+        "targetRevision",
+        "channel",
+        "artifact",
+        "dependsOn",
+        "metadataDigest",
+        "policyProfileId",
+        "desiredOutcome",
+        "precondition"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "kind": {
+          "const": "distribution"
+        },
+        "operation": {
+          "type": "string",
+          "enum": [
+            "apple.upload",
+            "apple.testflight.assign-internal",
+            "apple.testflight.submit-beta-review",
+            "apple.testflight.assign-external",
+            "apple.appstore.submit-review",
+            "apple.appstore.release",
+            "npm.stage",
+            "npm.publish",
+            "npm.dist-tag",
+            "npm.deprecate",
+            "upm.publish",
+            "oci.push",
+            "oci.tag",
+            "upm-git.publish-ref",
+            "npm.stage.await-maintainer-approval"
+          ]
+        },
+        "targetKind": {
+          "enum": [
+            "app-store-connect",
+            "npm-registry",
+            "upm-scoped-registry",
+            "oci-registry",
+            "upm-git"
+          ]
+        },
+        "targetId": {
+          "$ref": "#/$defs/identifier"
+        },
+        "targetRevision": {
+          "$ref": "#/$defs/digest"
+        },
+        "channel": {
+          "$ref": "#/$defs/identifier"
+        },
+        "artifact": {
+          "$ref": "#/$defs/artifact"
+        },
+        "dependsOn": {
+          "type": "array",
+          "maxItems": 40,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/identifier"
+          }
+        },
+        "metadataDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "policyProfileId": {
+          "$ref": "#/$defs/identifier"
+        },
+        "desiredOutcome": {
+          "enum": [
+            "uploaded",
+            "available_to_group",
+            "beta_review_accepted",
+            "app_review_accepted",
+            "publicly_available",
+            "registry_version_readable",
+            "registry_digest_readable",
+            "registry_tag_points_to_digest",
+            "registry_stage_accepted",
+            "registry_metadata_updated",
+            "git_reference_readable"
+          ]
+        },
+        "precondition": {
+          "$ref": "#/$defs/precondition"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "targetKind": {
+                "const": "app-store-connect"
+              }
+            },
+            "required": [
+              "targetKind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "operation": {
+                "enum": [
+                  "apple.upload",
+                  "apple.testflight.assign-internal",
+                  "apple.testflight.submit-beta-review",
+                  "apple.testflight.assign-external",
+                  "apple.appstore.submit-review",
+                  "apple.appstore.release"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "targetKind": {
+                "const": "npm-registry"
+              }
+            },
+            "required": [
+              "targetKind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "operation": {
+                "enum": [
+                  "npm.stage",
+                  "npm.publish",
+                  "npm.dist-tag",
+                  "npm.deprecate",
+                  "npm.stage.await-maintainer-approval"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "targetKind": {
+                "const": "upm-scoped-registry"
+              }
+            },
+            "required": [
+              "targetKind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "operation": {
+                "enum": [
+                  "upm.publish"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "targetKind": {
+                "const": "oci-registry"
+              }
+            },
+            "required": [
+              "targetKind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "operation": {
+                "enum": [
+                  "oci.push",
+                  "oci.tag"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "targetKind": {
+                "const": "upm-git"
+              }
+            },
+            "required": [
+              "targetKind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "operation": {
+                "enum": [
+                  "upm-git.publish-ref"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "packageName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^(?:@[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*|[A-Za-z0-9][A-Za-z0-9._/+\\-]*)$"
+    }
+  }
+}

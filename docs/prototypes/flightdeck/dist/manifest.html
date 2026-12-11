@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#141516" data-light="#edf0ef" data-dark="#141516">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Inspect Runway flight manifests, immutable artifact bundles, environment legs, Alchemy deployment inputs and Cloudflare-native secret references. Interactive local demo.">
+  <title>Flight manifest · Runway</title>
+  <link rel="icon" type="image/svg+xml" href="runway.svg">
+  <script src="appearance.js"></script>
+  <link rel="stylesheet" href="appearance.css">
+  <link rel="stylesheet" href="manifest.css">
+  <script type="module" src="manifest.mjs"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to flight manifest</a>
+  <div id="manifest-app"><main class="boot"><h1>Flight manifest</h1><p>Opening Runway…</p></main></div>
+  <div id="manifest-toast" class="toast" role="status" aria-live="polite"></div>
+  <noscript><main class="boot"><h1>Flight manifest</h1><p>Enable JavaScript to inspect artifact bundles, environment legs and secret requirements.</p><a href="index.html">Flight operations</a></main></noscript>
+</body>
+</html>

@@ -1,0 +1,175 @@
+{
+  "schema": "runway.distribution-flight-plan/v1",
+  "workspaceId": "sample-workspace",
+  "systemId": "levelforge",
+  "flightPlanId": "levelforge-artifact-release",
+  "manifest": {
+    "id": "sample-levelforge-manifest",
+    "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+  },
+  "legs": [
+    {
+      "id": "upm-private",
+      "kind": "distribution",
+      "operation": "upm.publish",
+      "targetKind": "upm-scoped-registry",
+      "targetId": "levelforge-internal",
+      "targetRevision": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+      "channel": "internal",
+      "artifact": {
+        "id": "com.levelforge.core",
+        "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+        "mediaType": "application/gzip",
+        "version": "1.4.0"
+      },
+      "dependsOn": [],
+      "metadataDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "policyProfileId": "internal-package",
+      "desiredOutcome": "registry_version_readable",
+      "precondition": {
+        "kind": "version-absent"
+      }
+    },
+    {
+      "id": "upm-public",
+      "kind": "distribution",
+      "operation": "upm.publish",
+      "targetKind": "upm-scoped-registry",
+      "targetId": "levelforge-public",
+      "targetRevision": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+      "channel": "public",
+      "artifact": {
+        "id": "com.levelforge.core",
+        "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+        "mediaType": "application/gzip",
+        "version": "1.4.0"
+      },
+      "dependsOn": [
+        "upm-private"
+      ],
+      "metadataDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "policyProfileId": "public-package",
+      "desiredOutcome": "registry_version_readable",
+      "precondition": {
+        "kind": "version-absent"
+      }
+    },
+    {
+      "id": "npm-stage",
+      "kind": "distribution",
+      "operation": "npm.stage",
+      "targetKind": "npm-registry",
+      "targetId": "npmjs-levelforge",
+      "targetRevision": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+      "channel": "stage",
+      "artifact": {
+        "id": "@levelforge/tools",
+        "digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "mediaType": "application/gzip",
+        "version": "0.6.0"
+      },
+      "dependsOn": [],
+      "metadataDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "policyProfileId": "npm-stage-only",
+      "desiredOutcome": "registry_stage_accepted",
+      "precondition": {
+        "kind": "version-absent"
+      }
+    },
+    {
+      "id": "npm-live",
+      "kind": "distribution",
+      "operation": "npm.stage.await-maintainer-approval",
+      "targetKind": "npm-registry",
+      "targetId": "npmjs-levelforge",
+      "targetRevision": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+      "channel": "public",
+      "artifact": {
+        "id": "@levelforge/tools",
+        "digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "mediaType": "application/gzip",
+        "version": "0.6.0"
+      },
+      "dependsOn": [
+        "npm-stage"
+      ],
+      "metadataDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "policyProfileId": "public-package",
+      "desiredOutcome": "registry_version_readable",
+      "precondition": {
+        "kind": "provider-state",
+        "value": "staged"
+      }
+    },
+    {
+      "id": "oci-private",
+      "kind": "distribution",
+      "operation": "oci.push",
+      "targetKind": "oci-registry",
+      "targetId": "internal-oci",
+      "targetRevision": "sha256:7777777777777777777777777777777777777777777777777777777777777777",
+      "channel": "private",
+      "artifact": {
+        "id": "levelforge/builder",
+        "digest": "sha256:8888888888888888888888888888888888888888888888888888888888888888",
+        "mediaType": "application/vnd.oci.image.index.v1+json",
+        "version": "2.1.0"
+      },
+      "dependsOn": [],
+      "metadataDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "policyProfileId": "internal-image",
+      "desiredOutcome": "registry_digest_readable",
+      "precondition": {
+        "kind": "same-digest-or-absent"
+      }
+    },
+    {
+      "id": "oci-public",
+      "kind": "distribution",
+      "operation": "oci.push",
+      "targetKind": "oci-registry",
+      "targetId": "public-oci",
+      "targetRevision": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+      "channel": "public",
+      "artifact": {
+        "id": "levelforge/builder",
+        "digest": "sha256:8888888888888888888888888888888888888888888888888888888888888888",
+        "mediaType": "application/vnd.oci.image.index.v1+json",
+        "version": "2.1.0"
+      },
+      "dependsOn": [
+        "oci-private"
+      ],
+      "metadataDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "policyProfileId": "public-image",
+      "desiredOutcome": "registry_digest_readable",
+      "precondition": {
+        "kind": "same-digest-or-absent"
+      }
+    },
+    {
+      "id": "oci-release-tag",
+      "kind": "distribution",
+      "operation": "oci.tag",
+      "targetKind": "oci-registry",
+      "targetId": "public-oci",
+      "targetRevision": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+      "channel": "stable",
+      "artifact": {
+        "id": "levelforge/builder",
+        "digest": "sha256:8888888888888888888888888888888888888888888888888888888888888888",
+        "mediaType": "application/vnd.oci.image.index.v1+json",
+        "version": "2.1.0"
+      },
+      "dependsOn": [
+        "oci-public"
+      ],
+      "metadataDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "policyProfileId": "public-tag",
+      "desiredOutcome": "registry_tag_points_to_digest",
+      "precondition": {
+        "kind": "tag-absent-or-same"
+      }
+    }
+  ]
+}

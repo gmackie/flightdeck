@@ -1,6 +1,6 @@
 (function(root){
   'use strict';
-  root.FlightdeckDiagnostics=function(ctx){
+  root.RunwayDiagnostics = root.FlightdeckDiagnostics =function(ctx){
     const {ui,flightPlans,esc,icon,render,route,toast,setHTML}=ctx;
     const cap=s=>String(s||'waiting').replace(/[_-]/g,' ').replace(/^./,c=>c.toUpperCase());
     const names={succeeded:'Succeeded',running:'In progress',waiting:'Queued',awaiting_clearance:'Awaiting clearance',needs_approval:'Review required',approved:'Cleared',failed:'Failed',unknown:'Outcome unknown',reconciling:'Reconciling',rolling_back:'Recovering',rolled_back:'Recovery observed',inconclusive:'Inconclusive',stale:'Stale',pass:'Passed',fail:'Failed',checking:'Collecting',unavailable:'Not started',not_required:'Not required',held:'Held',cancelled:'Cancelled',recovered:'Recovered'};
