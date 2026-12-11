@@ -149,28 +149,46 @@ function buildPlan(input: Case): MobileFlightPlanInputV2 {
         outputs: artifacts,
       },
       {
-        ...base("test", ["pack"]), kind: "registry-test", compute: compute("test"), family,
-        packageName, packageVersion, artifactKeys: artifacts.map((x) => x.key),
-        suiteDigest: h("3"), evidenceKey: "complete-test",
+        ...base("test", ["pack"]),
+        kind: "registry-test",
+        compute: compute("test"),
+        family,
+        packageName,
+        packageVersion,
+        artifactKeys: artifacts.map((x) => x.key),
+        suiteDigest: h("3"),
+        evidenceKey: "complete-test",
       },
       {
-        ...base("verify", ["test"]), kind: "verify",
+        ...base("verify", ["test"]),
+        kind: "verify",
         requiredChecks: ["unit", "installed-artifacts", "supply-chain"],
-        evidenceKeys: ["complete-test"], verdictKey: "verified",
+        evidenceKeys: ["complete-test"],
+        verdictKey: "verified",
       },
       {
-        ...base("publish", ["pack", "verify"]), kind: "registry-publish",
+        ...base("publish", ["pack", "verify"]),
+        kind: "registry-publish",
         destination: {
-          family, provider, connectionRef: ref("registry-connection", "verified-registry"),
-          repository: "team-release", packageName, packageVersion, visibility: "public",
+          family,
+          provider,
+          connectionRef: ref("registry-connection", "verified-registry"),
+          repository: "team-release",
+          packageName,
+          packageVersion,
+          visibility: "public",
           ...(tag ? { tag, tagPrecondition: { mode: "absent" as const } } : {}),
         },
-        authentication: authentication ? structuredClone(authentication) : {
-          mode: "broker" as const, credentialRef: ref("registry-credential", "registry-broker"),
-          grantTtlSeconds: 120,
-        },
+        authentication: authentication
+          ? structuredClone(authentication)
+          : {
+              mode: "broker" as const,
+              credentialRef: ref("registry-credential", "registry-broker"),
+              grantTtlSeconds: 120,
+            },
         artifactKeys: artifacts.map((x) => x.key),
-        verifiedBy: "verify", environmentId: "registry-prod",
+        verifiedBy: "verify",
+        environmentId: "registry-prod",
         requiredChecks: ["unit", "installed-artifacts", "supply-chain"],
       },
     ],
@@ -178,7 +196,9 @@ function buildPlan(input: Case): MobileFlightPlanInputV2 {
 }
 const publish = (plan: MobileFlightPlanInputV2) => publishRunwayFlightPlanV2(plan);
 function leg<K extends MobileFlightPlanInputV2["legs"][number]["kind"]>(
-  plan: MobileFlightPlanInputV2, id: string, kind: K,
+  plan: MobileFlightPlanInputV2,
+  id: string,
+  kind: K,
 ): Extract<MobileFlightPlanInputV2["legs"][number], { kind: K }> {
   const found = plan.legs.find((entry) => entry.id === id);
   assert.ok(found && found.kind === kind);
@@ -188,9 +208,11 @@ test("all nine registry families validate as first-class pack/test/Verify/publis
   for (const row of cases) {
     const input = buildPlan(row);
     const value = await publish(input);
-    assert.deepEqual(mobileFlightPlanWavesV2(value), [
-      ["pack"], ["test"], ["verify"], ["publish"],
-    ], row.family);
+    assert.deepEqual(
+      mobileFlightPlanWavesV2(value),
+      [["pack"], ["test"], ["verify"], ["publish"]],
+      row.family,
+    );
     assert.equal(value.revision, (await publish(input)).revision);
   }
 });
@@ -246,21 +268,26 @@ test("mutable tags require exact prior-state preconditions and one writer", asyn
   await assert.rejects(publish(noPrecondition), { code: "invalid_registry_tag" });
   const previous = buildPlan(cases[0]!);
   leg(previous, "publish", "registry-publish").destination.tagPrecondition = {
-    mode: "digest", expectedDigest: h("4"),
+    mode: "digest",
+    expectedDigest: h("4"),
   };
   assert.match((await publish(previous)).revision, /^sha256:/);
   const duplicate = buildPlan(cases[0]!);
   duplicate.legs.push({
     ...structuredClone(leg(duplicate, "publish", "registry-publish")),
-    id: "publish-2", name: "Duplicate",
+    id: "publish-2",
+    name: "Duplicate",
   });
   await assert.rejects(publish(duplicate), { code: "duplicate_registry_writer" });
 });
 test("OIDC and cloud federation are checked against provider support", async () => {
   const cargo = buildPlan(cases[3]!);
   leg(cargo, "publish", "registry-publish").authentication = {
-    mode: "oidc", issuer: "github-actions",
-    workflowRef: "org/repo/release.yml", workflowDigest: h("1"), runner: "hosted",
+    mode: "oidc",
+    issuer: "github-actions",
+    workflowRef: "org/repo/release.yml",
+    workflowDigest: h("1"),
+    runner: "hosted",
   };
   await assert.rejects(publish(cargo), { code: "unsupported_registry_oidc" });
   const pypi = buildPlan(cases[2]!);
@@ -270,7 +297,8 @@ test("OIDC and cloud federation are checked against provider support", async () 
   await assert.rejects(publish(pypi), { code: "unsupported_registry_oidc" });
   const mismatch = buildPlan(cases[0]!);
   leg(mismatch, "publish", "registry-publish").authentication = {
-    mode: "federated", issuer: "aws",
+    mode: "federated",
+    issuer: "aws",
     identityRef: ref("registry-identity", "wrong-cloud"),
   };
   await assert.rejects(publish(mismatch), { code: "unsupported_registry_federation" });
