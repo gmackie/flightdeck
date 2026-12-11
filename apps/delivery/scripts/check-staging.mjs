@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash, randomBytes } from "node:crypto";
 import { setTimeout } from "node:timers/promises";
 
 const base = "https://runway-delivery-staging.gmac.workers.dev";
@@ -9,6 +10,58 @@ assert.ok(
   "Specify true or false for staging sign-in readiness",
 );
 const ready = expected === "true";
+
+async function checkAuthorization(url) {
+  assert.equal(url.origin + url.pathname, issuer + "/authorize");
+  const authorization = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(8000) });
+  assert.equal(authorization.status, 302, "Nathan must accept the anonymous authorization request");
+  const location = authorization.headers.get("location");
+  assert.ok(location, "Nathan must redirect to sign-in");
+  const next = new URL(location, issuer);
+  if (next.origin + next.pathname === base + "/auth/callback") {
+    const error = next.searchParams.get("error");
+    const reason = ["invalid_target", "invalid_scope", "invalid_request", "access_denied"].includes(
+      error,
+    )
+      ? error
+      : "unexpected callback";
+    assert.fail(`Nathan rejected ${url.searchParams.get("resource")}: ${reason}`);
+  }
+  assert.ok(
+    next.origin === url.origin && next.pathname === "/sign-in" && !next.searchParams.has("error"),
+    "Nathan must prompt for sign-in",
+  );
+}
+
+if (process.argv.includes("--check-registrations")) {
+  const { APP_CLIENT_ID, PDP_CLIENT_ID, PDP_AUDIENCE } = process.env;
+  assert.ok(
+    APP_CLIENT_ID && PDP_AUDIENCE,
+    "Set APP_CLIENT_ID and PDP_AUDIENCE to the staging registrations",
+  );
+  assert.notEqual(PDP_AUDIENCE, base + "/mcp", "Runway and Gatekeeper require distinct audiences");
+  for (const [client, resource, scope] of [
+    [APP_CLIENT_ID, base + "/mcp", "flightdeck:read flightdeck:write"],
+    [PDP_CLIENT_ID || APP_CLIENT_ID, PDP_AUDIENCE, "authzen:evaluate"],
+  ]) {
+    const url = new URL(issuer + "/authorize");
+    url.search = new URLSearchParams({
+      client_id: client,
+      resource,
+      scope,
+      response_type: "code",
+      redirect_uri: base + "/auth/callback",
+      state: randomBytes(32).toString("base64url"),
+      code_challenge_method: "S256",
+      code_challenge: createHash("sha256")
+        .update(randomBytes(32).toString("base64url"))
+        .digest("base64url"),
+    }).toString();
+    await checkAuthorization(url);
+    console.log("Nathan accepted the staging authorization request for", resource);
+  }
+  process.exit(0);
+}
 
 async function check() {
   const get = (path, options = {}) =>
@@ -65,11 +118,15 @@ async function check() {
     assert.equal(url.searchParams.get("resource"), base + "/mcp");
     assert.equal(url.searchParams.get("redirect_uri"), base + "/auth/callback");
     assert.equal(url.searchParams.get("code_challenge_method"), "S256");
+    const scopes = [...new Set(url.searchParams.get("scope")?.match(/\S+/g))].sort();
+    assert.ok(scopes.includes("flightdeck:read") && scopes.includes("flightdeck:write"));
     const discovery = await get("/.well-known/oauth-protected-resource/mcp");
     assert.equal(discovery.status, 200);
     const metadata = await discovery.json();
     assert.equal(metadata.resource, base + "/mcp");
     assert.deepEqual(metadata.authorization_servers, [issuer]);
+    assert.deepEqual(metadata.scopes_supported?.sort(), scopes);
+    await checkAuthorization(url);
   } else {
     assert.equal(start.status, 503, "Unconfigured sign-in must remain closed");
   }

@@ -368,9 +368,19 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
   };
   try {
     const login = await mf.dispatchFetch(origin + "/login");
-    const metadata = await mf.dispatchFetch(origin + "/.well-known/oauth-protected-resource/mcp");
-    assert.equal(metadata.status, 200);
-    assert.equal(((await metadata.json()) as { resource: string }).resource, origin + "/mcp");
+    for (const path of [
+      "/.well-known/oauth-protected-resource",
+      "/.well-known/oauth-protected-resource/mcp",
+    ]) {
+      const metadata = await mf.dispatchFetch(origin + path);
+      assert.equal(metadata.status, 200);
+      assert.deepEqual(await metadata.json(), {
+        resource: origin + "/mcp",
+        authorization_servers: [bindings.NATHAN_ORIGIN + "/mcp-oauth"],
+        scopes_supported: ["flightdeck:read", "flightdeck:write"],
+        bearer_methods_supported: ["header"],
+      });
+    }
     assert.equal(login.status, 200);
     assert.match(await login.text(), /Sign in to Runway/);
     const appearance = await mf.dispatchFetch(origin + "/appearance.js");
@@ -662,7 +672,13 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
     );
     await fleet.heartbeat("acme", "mac-ci-fixture", 1, 2, fleetMetrics, "attested-ci-identity");
     await mf.dispose();
+    bindings.NATHAN_SCOPES = "flightdeck:read runway:secrets:read";
     mf = new workerRuntime.Miniflare(workerRuntime.convertV4MiniflareOptions(options));
+    const discovery = await mf.dispatchFetch(origin + "/.well-known/oauth-protected-resource/mcp");
+    assert.deepEqual(
+      ((await discovery.json()) as { scopes_supported: string[] }).scopes_supported,
+      ["flightdeck:read", "runway:secrets:read"],
+    );
     const persisted = await request<FlightRun>("/api/v1/workspaces/acme/flights/flight-1");
     assert.equal(persisted.status, "succeeded");
     assert.equal(persisted.legs[0].current.clearance.status, "consumed");
