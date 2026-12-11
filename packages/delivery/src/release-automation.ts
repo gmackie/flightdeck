@@ -1,6 +1,8 @@
 import { requireCondition as ensure } from "./errors.ts";
 import { digest } from "./hash.ts";
 import { validDigest, validId } from "./plan.ts";
+import type { RegistryDestinationV2, RegistryPublishingAuthV2 } from "./registry-flight-v2.ts";
+import { validateRegistryAuthentication, validateRegistryDestination } from "./registry-flight-v2.ts";
 
 /**
  * Trusted-port release automation over Verify and OpenApproval.
@@ -31,6 +33,11 @@ export type ReleaseTarget =
       packageId: string;
       track: "internal" | "closed" | "open" | "production";
       action: "upload" | "rollout";
+    }
+  | {
+      kind: "registry";
+      destination: RegistryDestinationV2;
+      authentication: RegistryPublishingAuthV2;
     }
   | {
       kind: "npm";
@@ -150,7 +157,10 @@ export type ReleaseObservation = {
     | "review-submitted"
     | "app-store-available"
     | "google-play-available"
-    | "npm-published";
+    | "npm-published"
+    | "registry-available";
+  /** Registry adapter must independently check remote artifact bundle content. */
+  publishedDigest?: string;
   providerReference: string;
   observedAt: number;
 };
@@ -242,7 +252,7 @@ function ensureSubject(subject: ReleaseSubject): void {
   );
   const target = subject.target;
   ensure(
-    target && ["testflight", "app-store", "google-play", "npm"].includes(target.kind),
+    target && ["testflight", "app-store", "google-play", "npm", "registry"].includes(target.kind),
     "invalid_release_target",
     "A supported, named release target is required.",
     400,
@@ -277,6 +287,9 @@ function ensureSubject(subject: ReleaseSubject): void {
       "Google Play release track and action are required.",
       400,
     );
+  } else if (target.kind === "registry") {
+    validateRegistryDestination(target.destination, subject.workspaceId);
+    validateRegistryAuthentication(target.authentication, target.destination, subject.workspaceId);
   } else {
     ensure(
       target.registry === "https://registry.npmjs.org" &&
@@ -376,6 +389,8 @@ function actionFor(target: ReleaseTarget): string {
       return "runway.release.google-play";
     case "npm":
       return "runway.release.npm.publish";
+    case "registry":
+      return "runway.release.registry." + target.destination.family;
   }
 }
 
@@ -473,11 +488,15 @@ function checkObservation(
           : "app-store-available"
         : subject.target.kind === "npm"
           ? "npm-published"
-          : "google-play-available";
+          : subject.target.kind === "registry"
+            ? "registry-available"
+            : "google-play-available";
   return (
     observation.operationId === subject.operationId &&
     observation.subjectDigest === subjectDigest &&
     observation.artifactDigest === subject.artifactDigest &&
+    (subject.target.kind !== "registry" ||
+      observation.publishedDigest === subject.artifactDigest) &&
     observation.destination === subject.target.kind &&
     observation.status === expected &&
     textId(observation.providerReference) &&
