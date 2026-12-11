@@ -110,6 +110,10 @@ UI: a single Flight with two visible side-by-side lanes (`iOS`, `Android`), dist
 
 The v2 proposed Flight Plan also supports **`npm-pack`** (resource-budgeted Node/npm tarball build), **`npm-test`** (install/test the exact tarball), and **`npm-publish`** (unique package/version writer, downstream Verify, pinned hosted OIDC publisher workflow and provenance policy). It refuses untrusted self-hosted trusted-publisher environments, unverified tarballs, duplicate version writers and unsupported provenance claims. See the [automated release RFC](2026-12-10-automated-store-and-npm-releases.md).
 
+## Registry publishing for other ecosystems
+
+The v2 Flight Plan now also supports registry-pack / registry-test / registry-publish over an immutable registry connection with a full artifact set. This covers OCI images, Helm charts, Python wheels and sdists, Cargo, Maven, NuGet, RubyGems, GitHub/GitLab private npm and Unity UPM. Each publish requires downstream Verify evidence from the exact bundled artifacts. The [multi-registry RFC](2026-12-10-runway-multi-registry-publishing.md) defines supported providers, credential strategies, safe OCI tag preconditions and real adapter readback requirements.
+
 ## Next implementation steps
 
 1. Integrate v2 typed plans into a versioned `Flight Manifest v2`, including a set of immutable artifact records and per-leg output references. Do not mutate the existing v1 `FlightInputs.artifact` or `OperationReceipt.artifact` semantics.
