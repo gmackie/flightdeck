@@ -18,3 +18,16 @@ The GitHub staging workflow is a convenience, not a secret source. If no GitHub 
 ## Staging verification
 
 Expect `GET /health` to return `{"service":"runway-delivery","status":"available","configured":false}` and `GET /auth/config` to return `signInReady:false`. A public health response proves only code availability. The use of Node 24, Effect 4 and SQLite Durable Objects is retained. Until Nathan and Gatekeeper are configured, protected read/write requests should return 401/503. Disable staging route if misconfigured rather than adding an authorization bypass.
+
+
+## Actual account-authorized deployment, December 10, 2026
+
+The GitHub Actions Wrangler deployment job [48688053250](https://github.com/gmackie/flightdeck/actions/runs/48688053250) passed all build and workerd tests but could not upload: `CLOUDFLARE_API_TOKEN` was unavailable. **No API token was disclosed or fabricated.**
+
+The connected, account-authorized Cloudflare API was used to upload the exact **minified, workerd-tested** module produced by [export job 48688603031](https://github.com/gmackie/flightdeck/actions/runs/48688603031), SHA-256 `52df4952cdb5cc602caa56234fe2d19eb113f75d9ebd370ef6ccf36dfc4cb81f` (873,980 bytes). The deployed Worker is `runway-delivery-staging`, version `bfb163f3-6e0f-4de6-bac0-c4c9974690e5`, with SQLite DO classes `DeliveryCoordinator` and `DeliverySessions` and a dedicated Workers.dev address `https://runway-delivery-staging.gmac.workers.dev` (previews disabled).
+
+Because the Cloudflare connector's direct asset upload API doesn't offer the per-session asset JWT header, seven source-identical UI assets were deployed as a distinct, **non-public** `runway-delivery-assets-staging` Worker and bound to the control plane as `ASSETS`. This is the deployed staging exception: the repository's normal Wrangler configuration uses built-in static assets, and future Wrangler deployments will restore the native assets binding. The separate legacy Flightdeck analytics Worker is unaffected.
+
+The deployment is **intentionally locked**: there is no `SESSION_ENCRYPTION_KEY`, registered Nathan application client/resource, qualified Gatekeeper mapping, Verify evidence authority, OpenApproval receiver or trusted executor. The healthy public endpoint proves availability, *not* authorization, build execution, CI evidence or a ready application. A no-secret HTTP smoke test [workflow](../../../.github/workflows/runway-staging-health.yml) checks health, login assets and negative API/MCP authorization. Preserve these gates while activating trusted providers.
+
+Temporary bundle-export workflow was removed after upload. CI deploy workflow remains available as the recommended future path once an account-scoped GitHub secret is configured.
