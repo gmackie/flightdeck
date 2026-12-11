@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Runway build, CI, CD and OpenBao implementation plan</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--foreground, #202630); font: 14px/1.52 var(--font-sans, system-ui, sans-serif); }
+    main { width: 100%; min-width: 0; }
+    h1, h2, h3, p, ol, ul, figure { margin: 0; }
+    h1 { margin: .3rem 0; font-size: clamp(1.5rem, 4vw, 2rem); line-height: 1.17; letter-spacing: -.035em; }
+    h2 { margin: 1.2rem 0 .42rem; font-size: 1.13rem; line-height: 1.35; }
+    h3 { margin: .85rem 0 .28rem; font-size: 1rem; }
+    p + p, p + ul, p + ol, li + li { margin-top: .38rem; }
+    p, li { overflow-wrap: anywhere; }
+    ol, ul { padding-left: 1.35rem; }
+    a { color: var(--accent-surface-foreground, #195397); text-underline-offset: .16em; }
+    code, pre { font-family: var(--font-mono, ui-monospace, monospace); font-size: .91em; }
+    code { overflow-wrap: anywhere; }
+    pre { white-space: pre-wrap; }
+    .meta, .note, .refs, caption { color: var(--muted-foreground, #515b69); }
+    .meta, .refs, .note { font-size: .87rem; }
+    .refs { margin-top: .45rem; }
+    .badge { display: inline-block; background: var(--accent-surface, #e5effe); color: var(--accent-surface-foreground, #194579); border-radius: var(--radius, .5rem); padding: .12rem .5rem; font-weight: 650; }
+    .lead { margin: .7rem 0; font-size: 1.06rem; max-width: 78ch; }
+    .flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .55rem; list-style: none; padding: 0; margin: .65rem 0 .25rem; }
+    .flow li { margin: 0; padding: .62rem; border-top: 3px solid var(--accent, #3367a3); background: var(--card, #f3f5f7); border-radius: 0 0 var(--radius, .5rem) var(--radius, .5rem); }
+    .flow strong, .flow span { display: block; }
+    .flow span { margin-top: .16rem; font-size: .84rem; }
+    details { margin: .45rem 0; border: 1px solid var(--border, #cdd3d9); border-radius: var(--radius, .5rem); }
+    summary { cursor: pointer; padding: .56rem .74rem; font-weight: 650; overflow-wrap: anywhere; }
+    summary h2 { display: inline; margin: 0; font-size: 1rem; }
+    .inner { padding: .1rem .8rem .8rem; }
+    .inner > :first-child { margin-top: .18rem; }
+    .phase .number { color: var(--accent-surface-foreground, #195397); font: 650 .88rem var(--font-mono, ui-monospace, monospace); padding-right: .4rem; }
+    .owner { display: block; margin: .1rem 0 .48rem; color: var(--muted-foreground, #515b69); }
+    .tools { display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; }
+    .tools h2 { flex: 1; }
+    button { font: inherit; font-size: .84rem; color: var(--foreground, #202630); background: var(--card, #f3f5f7); border: 1px solid var(--border, #aeb9c5); padding: .3rem .6rem; border-radius: var(--radius, .5rem); cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--ring, #24639b); outline-offset: 2px; }
+    table { width: 100%; border-collapse: collapse; font-size: .88rem; margin: .55rem 0; }
+    caption { text-align: left; margin-bottom: .35rem; }
+    th, td { padding: .42rem .4rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border, #cdd3d9); overflow-wrap: anywhere; }
+    th { color: var(--foreground, #202630); }
+    .tasks th:first-child { width: 30%; }
+    .tasks th:nth-child(2) { width: 25%; }
+    .tasks th:last-child { width: 9%; }
+    .inventory td:nth-child(2) { font-variant-numeric: tabular-nums; }
+    .inventory td:last-child { width: 48%; }
+    .share { font-variant-numeric: tabular-nums; }
+    .bar { display: block; background: var(--chart-1, #487ca7); width: var(--share); height: .35rem; margin-top: .1rem; }
+    .gate { margin: .65rem 0 0; padding: .48rem .65rem; border-left: 3px solid var(--accent, #3367a3); }
+    @media (prefers-reduced-motion: no-preference) {
+      .flow li { position: relative; }
+      .flow li::before { content: ""; position: absolute; top: -3px; left: 0; width: 100%; height: 3px; background: var(--chart-1, #487ca7); transform-origin: left; animation: trace .35s ease-out both; animation-delay: calc(var(--step, 0) * 80ms); }
+      @keyframes trace { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    }
+    @media (max-width: 540px) {
+      .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .tasks, .tasks tbody, .tasks tr, .tasks td { display: block; }
+      .tasks thead { position: absolute; height: 1px; width: 1px; overflow: hidden; clip-path: inset(50%); }
+      .tasks tr { padding: .52rem 0; border-bottom: 1px solid var(--border, #cdd3d9); }
+      .tasks td { padding: .12rem 0; border: 0; }
+      .tasks td:first-child { font-weight: 650; }
+      .tasks td:nth-child(2)::before { content: "Files · "; font-weight: 600; }
+      .tasks td:nth-child(3)::before { content: "Verify · "; font-weight: 600; }
+      .tasks td:nth-child(4)::before { content: "Status · "; }
+    }
+    @media print {
+      button { display: none; }
+      details { break-inside: auto; }
+      tr { break-inside: avoid; }
+      details::details-content { display: block; content-visibility: visible; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="meta"><span class="badge">Implementation proposal</span> · 11 December 2026 · Flightdeck / Runway · Codex</p>
+    <h1>Replace ForgeGraph delivery with Runway</h1>
+    <p class="lead">Make <strong>runway.gmac.io</strong> the place an operator can take a commit from required CI checks to a healthy production release, inspect the exact deployable bytes, and recover the previous release. Use Llavero’s upstream OpenBao for secret custody. Prove this on one Worker, then transfer each remaining repository, runner pool and physical target.</p>
+    <p class="meta">GitHub integration baseline <code>b7998a5</code> on <code>main</code> · <a href="https://tasks.gmac.io/gmacko/issue/FLIG-53">Production control plane</a> · <a href="https://tasks.gmac.io/gmacko/issue/FLIG-55">Fleet replacement</a></p>
+  </header>
+
+  <section aria-labelledby="today">
+    <h2 id="today">What is running today</h2>
+    <p>The public production hostname and its login path returned <strong>HTTP 522</strong> on 11 December. The Cloudflare account showed the two staging Workers and no exact Runway production custom-domain mapping. Staging served login with HTTP 200, reported <code>configured: false</code> at <code>/health</code> and <code>signInReady: false</code> at <code>/auth/config</code>. Production needs its own route, identity, backing services and release qualification. <a href="https://runway-delivery-staging.gmac.workers.dev/health">Staging health</a> · <a href="https://runway-delivery-staging.gmac.workers.dev/auth/config">Sign-in configuration</a></p>
+
+    <details id="baseline">
+      <summary>Merged code, open dependencies and fleet inventory</summary>
+      <div class="inner">
+        <ul>
+          <li><strong>Delivery control.</strong> The merged Worker exposes UI, REST and MCP over the SQLite Durable Object service. It pins a Flight Plan DAG, exact inputs, proofs, attempt and target epoch. It persists dispatch intent and reconciles the same operation after interruption. Its executor protocol requires an independent service to perform provider I/O. <a href="https://github.com/gmackie/flightdeck/blob/b7998a5c71b383e75a2db96b3bca6fff968aafcc/apps/delivery/docs/executor-contract.md">Executor contract</a></li>
+          <li><strong>Newly landed.</strong> #81 supplies provider clients, manifest and intake planning, an offline Alchemy adapter and OpenApproval claims. #83 supplies staging evidence and a Source byte-verification client. #82 adds the fleet coordinator, telemetry surfaces and proposed multiple-output mobile/release contracts. A v1 flight still accepts one artifact-producing build leg. A provider plan, a fleet reservation and a passing contract test each need physical execution evidence. <a href="https://github.com/gmackie/flightdeck/pull/81">#81</a> · <a href="https://github.com/gmackie/flightdeck/pull/83">#83</a> · <a href="https://github.com/gmackie/flightdeck/pull/82">#82</a></li>
+          <li><strong>Separate implementations.</strong> Open #76/#78 contain the remote Bazel BuildDO, Linux supervisor and private R2 registry work. Source #2, Verify #4 and OpenApproval #3 contain companion interfaces. Reconcile their revisions and prove their deployed machine identities before enabling dispatch. <a href="https://github.com/gmackie/flightdeck/pull/76">BuildDO</a> · <a href="https://github.com/gmackie/flightdeck/pull/78">Runner and registry</a> · <a href="https://github.com/gmackie/source/pull/2">Source</a> · <a href="https://github.com/gmackie/verify/pull/4">Verify</a> · <a href="https://github.com/gmackie/open-approval/pull/3">OpenApproval</a></li>
+          <li><strong>Custody.</strong> Llavero has exercised upstream OpenBao KV v2 and Transit in Workers. ForgeGraph has a stage-scoped rehearsal with generated data, compare-and-set writes and reverse replay. Qualify the hardware root, production recipient and runtime uptake for Runway’s pilot. <a href="https://tasks.gmac.io/gmacko/issue/LLAV-35">Llavero custody</a> · <a href="https://tasks.gmac.io/gmacko/issue/FORGE-495">Stage rehearsal</a></li>
+        </ul>
+        <table class="inventory">
+          <caption>11 December snapshot from <code>forge fleet --json</code> in the owning workspace. These are 144 app records. A repository can own several stages and targets.</caption>
+          <thead><tr><th scope="col">Recorded platform</th><th scope="col">Apps</th><th scope="col">Share of inventory</th></tr></thead>
+          <tbody>
+            <tr><td>Unspecified</td><td>104</td><td><span class="share">72.2%</span><span class="bar" style="--share:72.22%" aria-hidden="true"></span></td></tr>
+            <tr><td>Cloudflare Workers</td><td>28</td><td><span class="share">19.4%</span><span class="bar" style="--share:19.44%" aria-hidden="true"></span></td></tr>
+            <tr><td>Hetzner / systemd</td><td>7</td><td><span class="share">4.9%</span><span class="bar" style="--share:4.86%" aria-hidden="true"></span></td></tr>
+            <tr><td>Expo / EAS</td><td>2</td><td><span class="share">1.4%</span><span class="bar" style="--share:1.39%" aria-hidden="true"></span></td></tr>
+            <tr><td>Configuration repositories</td><td>2</td><td><span class="share">1.4%</span><span class="bar" style="--share:1.39%" aria-hidden="true"></span></td></tr>
+            <tr><td>Cloudflare Pages</td><td>1</td><td><span class="share">0.7%</span><span class="bar" style="--share:.69%" aria-hidden="true"></span></td></tr>
+          </tbody>
+        </table>
+        <p>Of the 104 unspecified records, 69 have a recorded deployment status. Resolve owners and physical targets from stage configs, provider versions, workflow history and live consumers. Include build-only repositories even when they have no production target.</p>
+      </div>
+    </details>
+  </section>
+
+  <section aria-labelledby="design">
+    <h2 id="design">One release, from commit to health</h2>
+    <ol class="flow" aria-label="Release sequence">
+      <li style="--step:0"><strong>1 · Pin the source</strong><span>Git event → exact commit, tree and trusted Flight Plan.</span></li>
+      <li style="--step:1"><strong>2 · Build and test</strong><span>BuildDO → isolated runner, job results and candidate bytes.</span></li>
+      <li style="--step:2"><strong>3 · Seal the artifact</strong><span>Private R2 / OCI → immutable manifest, provenance and Verify verdict.</span></li>
+      <li style="--step:3"><strong>4 · Release and observe</strong><span>Clearance → fenced deploy, provider readback, health and signed receipt.</span></li>
+    </ol>
+    <p class="note">Nathan authenticates people and workloads. Gatekeeper authorizes actions. OpenApproval records automatic policy decisions and required human approvals. Llavero delivers an OpenBao-backed secret only to the authorized recipient. Dataflare supplies observations. Kanbanger consumes verified delivery evidence.</p>
+    <details id="system">
+      <summary>Authority, persistence and compatibility contracts</summary>
+      <div class="inner">
+        <p><strong>Control plane.</strong> Keep one command service behind the console, REST, CLI and MCP. Reuse the workspace coordinator for Flight Plans and flights. A BuildDO owns a logical build and its distinct attempts. A fleet coordinator owns its leases. A separate coordinator keyed by provider account and physical target arbitrates deployments across workspaces and aliases. Use SQLite Durable Objects for authoritative transitions, a transactional outbox for at-least-once wakeups, and a rebuildable D1 index for history, search and pagination.</p>
+        <p><strong>CI and release identity.</strong> Record tenant, repository authority, event/delivery ID, PR head and tested tree or merge candidate, workflow/recipe/toolchain digests, run/job/attempt, provider operation, artifact digest, exact Verify policy and verdict, OpenApproval claim, environment/config revision, ownership epoch, provider deployment ID and probe interval. Carry these through logs, CLI, callbacks and signed receipts. Represent secret bindings with opaque versioned references. A stale check, replayed approval or superseded target epoch cannot satisfy a new release.</p>
+        <p><strong>External ownership.</strong> Keep GitHub/Forgejo or Source as the repository authority and Verify as the independent evidence authority. Preserve existing OAuth scopes, MCP aliases and original receipt signatures. The Flightdeck analytics Worker is a separate production workload with its own migration record. Mobile store approvals, package registry requirements and data migrations retain their authority boundaries. Self-hosting Runway and restoring it after a loss must both work when ForgeGraph delivery is offline.</p>
+        <p class="refs"><a href="https://github.com/gmackie/flightdeck/blob/b7998a5c71b383e75a2db96b3bca6fff968aafcc/docs/plans/2026-12-10-runway-forgegraph-replacement.md">Prior replacement design</a> · <a href="https://github.com/gmackie/flightdeck/blob/b7998a5c71b383e75a2db96b3bca6fff968aafcc/docs/plans/2026-12-10-runway-flight-manifests.md">Flight manifest contract</a></p>
+      </div>
+    </details>
+  </section>
+
+  <details id="interfaces"><summary>Interfaces to implement and the first end-to-end test</summary>
+    <div class="inner">
+      <p><strong>Existing commands.</strong> Keep the workspace API at <code>/api/v1/workspaces/:workspaceId</code>. Use <code>POST /plans</code> and <code>POST /flights</code> under that root. Preserve expected-version checks, idempotency keys and cursor replay. The migration, manifest and secret-intake preview endpoints remain side-effect free. Version the workflow file/schema and compile a trusted repository revision into the existing immutable Flight Plan. Keep proposed v2 typed outputs behind explicit version negotiation.</p>
+      <p><strong>New machine interfaces.</strong> Define a signed SCM-event receiver, runner enrollment/heartbeat/claim, artifact upload-session/finalize and authorized artifact-manifest/download operations. Expose operation lookup and immutable results through the executor protocol. Keep secret redemption on the private recipient channel. Return IDs and cursors from long-running commands so the UI, CLI and MCP can reconnect. Publish schemas, pagination limits, authorization scopes, replay behavior and compatibility fixtures for each interface.</p>
+      <p><strong>Durable records.</strong> Extend existing stores with source delivery IDs, check runs keyed to tested revisions, build attempts and runner leases, blob/manifests and retention pins, binding-version receipts, physical-target ownership, observed deployments and receipt deliveries. Uniqueness ties one provider event to one trigger, one attempt to one execution intent, and one target epoch to one writer. Commit state changes and outbox events together. Apply additive schema migrations first, backfill by cursor, replay and reconcile counts before switching reads.</p>
+      <p><strong>First end-to-end test.</strong> In an isolated Worker repo, submit a failing PR, then push a passing fix. Read the exact check on both SHAs, discard the builder workspace, fetch the stored manifest, deploy the digest to staging using one scoped test secret, and read a canary through the running app. Promote the same digest to an isolated production target. Induce an unhealthy release, restore the previous digest, and read the issue and audit trail after both outcomes. Keep the artifact, evidence and deployment IDs from this flight as the regression fixture.</p>
+      <p class="refs"><a href="https://github.com/gmackie/flightdeck/blob/b7998a5c71b383e75a2db96b3bca6fff968aafcc/apps/delivery/src/http-api.ts">Workspace HTTP API</a> · <a href="https://github.com/gmackie/flightdeck/blob/b7998a5c71b383e75a2db96b3bca6fff968aafcc/packages/delivery/src/types.ts">Flight and receipt types</a></p>
+    </div>
+  </details>
+
+  <section id="roadmap" aria-labelledby="roadmap-title">
+    <div class="tools"><h2 id="roadmap-title">Implementation sequence</h2><button type="button" id="toggle-phases" hidden aria-controls="roadmap" aria-expanded="false">Expand all phases</button></div>
+    <p class="note">Each phase lists an owner, a predecessor and an observable exit test. Paths under “Files” name existing integration points or explicitly proposed additions. “Planned” describes the remaining qualification work.</p>
+
+    <details class="phase" id="p0"><summary><h2><span class="number">0</span> Inventory, pilot and ownership</h2></summary>
+      <div class="inner"><p class="owner">Runway platform + ForgeGraph operations + application owners · Start here</p>
+        <table class="tasks"><thead><tr><th>Task</th><th>Files</th><th>Verification</th><th>Status</th></tr></thead><tbody>
+          <tr><td>Build a private migration ledger keyed by repo, stage, physical target and runner pool. Capture the current controller, trigger, required checks, deployment ID, artifact location, health probe, secret names/scopes and rollback owner.</td><td><code>apps/delivery/src/migration.ts</code>, app stage configs, host rules and live APIs</td><td>Reconcile all records with CI/deploy history, provider inventory and active consumers. Give every unmapped entry an owner. Preserve source IDs on historical imports.</td><td>Planned</td></tr>
+          <tr><td>Translate workflow dependencies, side effects, commands, labels, timeouts, caches, services, secrets and schedules into reviewed Flight Plans. Assign each item a supported mapping, a build-only disposition or an adapter gap.</td><td><code>.forgegraph.yaml</code>, <code>.forgejo/workflows/</code>, <code>.github/workflows/</code>, <code>packages/delivery/src/plan.ts</code></td><td>Run the importer twice with identical output. Unknown fields block transfer. Diff required check names and physical targets against the owners’ records.</td><td>Planned</td></tr>
+          <tr><td>Choose one owned, reversible, stateless Worker with a staging twin, a harmless secret-backed canary and an observable health check. Record normal latency, failures, artifact sizes, run time, queue delay and cost.</td><td>Existing target profile + proposed private pilot record</td><td>Owner identifies a last-known-good release, demonstrates recovery on staging and records baseline and promotion limits.</td><td>Planned</td></tr>
+        </tbody></table>
+        <p class="gate"><strong>Exit.</strong> Pilot identity, exact build/check recipe, baseline, data owner and reverse-handoff procedure are signed off. The inventory can keep growing while the pilot runs.</p>
+      </div>
+    </details>
+
+    <details class="phase" id="p1"><summary><h2><span class="number">1</span> Activate staging identity and bootstrap Runway</h2></summary>
+      <div class="inner"><p class="owner">Runway platform, Nathan, Gatekeeper, Verify and OpenApproval owners · Depends on a pilot workspace</p>
+        <table class="tasks"><thead><tr><th>Task</th><th>Files</th><th>Verification</th><th>Status</th></tr></thead><tbody>
+          <tr><td>Enrol distinct staging and production origins, PKCE clients, callbacks, audiences and service identities. Enable the dedicated PDP, workspace resource mappings and session encryption with a rotation procedure.</td><td><code>apps/delivery/{wrangler.jsonc,src/auth.ts,src/bindings.ts}</code>, Nathan and Gatekeeper registrations</td><td>Staging browser sign-in, logout and authorized REST/MCP work. Deny wrong tenant, expired grant and mismatched PDP principal. Test a key rotation and session recovery policy.</td><td>Planned</td></tr>
+          <tr><td>Register accepted Kanbanger specification revisions, Verify producers and policy digests, and OpenApproval auto/manual policies. Resolve current acceptance, trust and human quorum on every protected dispatch.</td><td><code>apps/delivery/src/{providers,openapproval}.ts</code>, Verify / Source / OpenApproval companion PRs</td><td>A real exact-input approval clears once. Superseded spec, revoked trust, unavailable dependency or repeated claim holds the flight with a reason.</td><td>Planned</td></tr>
+          <tr><td>Prepare separate production Worker, DO namespaces, state and storage. Reconcile the DNS/custom domain, TLS, OAuth origin and service bindings. Version the bootstrap manifest and independent recovery credentials.</td><td><code>apps/delivery/docs/staging-deployment.md</code>, proposed production environment config and recovery runbook</td><td>Rebuild a clean staging control plane from the bootstrap bundle. Test live readiness separately from liveness. Switch the production route after the phase 5 pilot release gate.</td><td>Planned</td></tr>
+        </tbody></table>
+        <p class="gate"><strong>Exit.</strong> A real authorized staging user can inspect and start an auditable flight. Bootstrap may use FLIG-53’s current ForgeGraph delivery route once. Record its removal and test a self-release and out-of-band recovery in phase 7.</p>
+      </div>
+    </details>
+
+    <details class="phase" id="p2"><summary><h2><span class="number">2</span> Qualify OpenBao custody and recipient delivery</h2></summary>
+      <div class="inner"><p class="owner">Llavero custodian + Runway executor + application credential owner · Starts alongside phase 1 after inventory</p>
+        <table class="tasks"><thead><tr><th>Task</th><th>Files</th><th>Verification</th><th>Status</th></tr></thead><tbody>
+          <tr><td>Use Llavero’s pinned upstream OpenBao core in tenant Workers. Configure KV v2 with CAS/version semantics, separate Transit keys and tenant ACLs. Enrol the private hardware-root authority, break-glass custodians, backups and audit sink.</td><td>Llavero <code>tools/openbao-worker/</code> and hardware qualification runbook</td><td>Stock CLI/SDK interoperate. Exercise eviction, seal/unseal, isolated restore, hardware loss and recovery, auth denial across tenants, and key rotation with prior receipts still verifiable.</td><td>Planned</td></tr>
+          <tr><td>Implement the protected intake and broker. Authenticate the attested workload, authorize tenant/app/stage/purpose, and bind an expiring redemption to recipient, operation, secret version, target, epoch and approval. Separate build, deploy, signing, runtime and administrative policies.</td><td><code>packages/delivery/src/{secret-intake,secret-custody}.ts</code>, <code>apps/delivery/src/secret-intake.ts</code>, new Llavero recipient adapter</td><td>Wrong stage, fork, audience, recipient, expired or repeated grant is denied. Redaction canaries stay out of logs, artifacts, errors, telemetry, chat, MCP and control-plane records. Simulate broker failure.</td><td>Planned</td></tr>
+          <tr><td>Migrate one legacy scope. Inventory references/overrides and tombstones, copy through a private service path, shadow-compare metadata and authorized behavior, then freeze, journal, reconcile and CAS-flip the writer. Reverse-replay every post-flip write before restoring the old writer.</td><td>Existing ForgeGraph stage adapter / FORGE-495; Llavero bindings; new Runway broker destination</td><td>CAS conflict, ambiguous write and rotation converge once. Demonstrate the new version in the intended workload, rotate/revoke at the upstream provider, and recover the old mapping under a new epoch.</td><td>Planned</td></tr>
+        </tbody></table>
+        <p class="gate"><strong>Exit.</strong> A real pilot secret travels from protected entry to OpenBao to an approved consumer with a metadata-only audit trail. An independent operator restores the tenant and verifies both current and retained versions.</p>
+        <p class="refs"><a href="https://tasks.gmac.io/gmacko/issue/LLAV-35">OpenBao scope and staging service objectives</a> · <a href="https://tasks.gmac.io/gmacko/issue/FORGE-495">Prior shadow rehearsal</a></p>
+      </div>
+    </details>
+
+    <details class="phase" id="p3"><summary><h2><span class="number">3</span> Run native builds and report required CI</h2></summary>
+      <div class="inner"><p class="owner">Runway CI + repository administrators + fleet operations · Uses phase 1 trust and phase 0 recipes. Build and artifact work can proceed together.</p>
+        <table class="tasks"><thead><tr><th>Task</th><th>Files</th><th>Verification</th><th>Status</th></tr></thead><tbody>
+          <tr><td>Add GitHub App and Forgejo webhook adapters with signature verification, replay deduplication and reconciliation for missed events. Support PR/head change, push/tag, merge-queue candidate, schedule and manual rerun according to the ledger.</td><td>New SCM ingress and check reporter under <code>apps/delivery/</code>; existing <code>src/source-acquisition.ts</code></td><td>A real PR creates one flight per intended event. Verify commit, tree and source bytes. A force-push invalidates the old result. A scheduled reconciliation recovers a missed delivery.</td><td>Planned</td></tr>
+          <tr><td>Integrate the #76/#78 BuildDO and supervisor behind the existing executor contract. Admit one attested Linux runner with a pinned image, bounded CPU/memory/disk/time, clean scratch, egress policy and distinct trust pools. Add managed Workers Builds only to profiles that produce a candidate without deploying.</td><td>Proposed integration of <code>build-runtime/</code>; <code>apps/delivery/src/{build-providers,execution,runner-fleet-do}.ts</code></td><td>Run a real clean checkout, build and failing/passing test. Kill a runner before and after provider acceptance. Reconcile by operation ID, quarantine uncertain slots, and demonstrate safe cancellation and cleanup.</td><td>Planned</td></tr>
+          <tr><td>Implement job DAG dependencies, matrices, protected environments, status aggregation, bounded retries, quotas, concurrency groups, timeouts, supersession and redacted, cursor-based logs. Scope toolchain/dependency caches by trust and identity. Publish stable provider check names pinned to the tested SHA.</td><td><code>packages/delivery/src/{plan,runtime,store}.ts</code>; new workflow compiler, queue and check reporter</td><td>Compare old and new check sets on the same revisions. Exercise failure, pending, skipped mandatory job, cancellation and merge queue. A fork cannot publish a trusted cache entry, access release credentials or approve its own result.</td><td>Planned</td></tr>
+        </tbody></table>
+        <p class="gate"><strong>Exit.</strong> A pushed revision runs on Runway compute with inspectable logs, independent Verify evidence and the correct PR check. A failing Runway check blocks a fixture PR on a protected test branch. Switch the pilot repository’s production branch rules in phase 7.</p>
+      </div>
+    </details>
+
+    <details class="phase" id="p4"><summary><h2><span class="number">4</span> Generate, store and attest deployment artifacts</h2></summary>
+      <div class="inner"><p class="owner">Runway build and artifact owners + Verify · Requires a qualified identity and a running attempt from phase 3</p>
+        <table class="tasks"><thead><tr><th>Task</th><th>Files</th><th>Verification</th><th>Status</th></tr></thead><tbody>
+          <tr><td>Package actual deployable outputs. Emit a prebuilt Worker module/asset index, an OCI manifest by digest, or a typed binary/archive with platform and dependencies. Bind source/tree, recipe, toolchain image, adapter revision, build attempt, size, SHA-256 and media type. Generate provenance, an SBOM and test reports as linked subjects.</td><td><code>packages/delivery/src/flight-manifest.ts</code>, <code>apps/runway-alchemy/src/artifacts.ts</code>, #78 registry</td><td>Run the pilot build twice in clean runners, compare hashes and document any nondeterminism. Rehash every artifact and file on ingestion and readback. Reject a missing layer, changed bundle or provenance for another attempt.</td><td>Planned</td></tr>
+          <tr><td>Introduce an upload session scoped to one build and output. Stream into tenant-private staging, enforce limits, quarantine incomplete objects, verify bytes server-side and atomically register the manifest only after all blobs exist. Use private R2 for bundles, evidence and log chunks, and a qualified OCI registry for image manifests and layers.</td><td>#78 <code>build-runtime/adapters/artifact/registry.mjs</code>; new metadata/catalog and R2/OCI adapters</td><td>Interrupted/multipart upload, duplicate finalize and concurrent writes expose exactly one valid release. Reject digest collisions with inconsistent metadata and cross-tenant access. Test expired grants and download/readback by digest.</td><td>Planned</td></tr>
+          <tr><td>Issue a trusted builder attestation, bind the Verify verdict, sign the release manifest, and expose provenance and download authorization through the console, CLI/API and MCP. Separate signer identity from arbitrary build steps. Pin release and rollback digests before promotion.</td><td>Registry, Verify producer and signing adapter; delivery read APIs</td><td>Delete the build workspace, then deploy and roll back using only stored bytes. A changed tag, revoked signing identity, unsigned import or missing mandatory evidence cannot pass admission.</td><td>Planned</td></tr>
+        </tbody></table>
+        <p class="gate"><strong>Exit.</strong> A separate executor retrieves the same manifest and bytes by digest after a restart. A restore from the independent copy reproduces the digest, signatures and provenance without access to the original CI job.</p>
+      </div>
+    </details>
+
+    <details class="phase" id="p5"><summary><h2><span class="number">5</span> Deploy the pilot and bring runway.gmac.io online</h2></summary>
+      <div class="inner"><p class="owner">Runway CD + pilot application owner + operations · Requires phases 1–4</p>
+        <table class="tasks"><thead><tr><th>Task</th><th>Files</th><th>Verification</th><th>Status</th></tr></thead><tbody>
+          <tr><td>Implement the trusted executor endpoints for environment, operation and receipt readback. Write intent before I/O, atomically consume a clearance, enforce the physical-target fence in the adapter and reconcile on restart. Wire the reviewed Alchemy or direct Workers API adapter to verified prebuilt bytes and allowed bindings. Use a newly allocated pilot target under sole Runway ownership, or complete the phase 7 writer handoff before the first write to an existing target.</td><td><code>apps/delivery/docs/executor-contract.md</code>, <code>apps/delivery/src/{objects,providers}.ts</code>, <code>apps/runway-alchemy/src/</code></td><td>Upload one Workers version and verify the provider ID, attachments and artifact digest. Drop a response after provider acceptance, race two workspaces naming one target and replay a callback. Only one writer can take effect.</td><td>Planned</td></tr>
+          <tr><td>Separate preview, staging, production promotion and observation. Apply environment-specific config, secret-version references and traffic policy. Re-evaluate the exact leg’s evidence and approval. Gate data/DO migrations on compatibility, backup and independent recovery.</td><td>Flight Plan, target registry, observation/rollback adapters, Dataflare probes</td><td>Promote the identical digest through two environments. A canary or smoke failure stops traffic advancement. A recovery leg restores the compatible prior artifact/config and verifies provider traffic and workload health.</td><td>Planned</td></tr>
+          <tr><td>Publish the production control-plane bundle on a distinct Worker and route it to <code>runway.gmac.io</code>. Record DNS/TLS, version, assets, OAuth origin/callback, namespace bindings and secret uptake. Exercise UI, API and MCP through that hostname.</td><td>Production environment config and FLIG-53 evidence; staging smoke workflow as a starting point</td><td>Unauthenticated root redirects to login, protected endpoints deny anonymous calls, authorized login and flight operations work, and independent health probes observe the intended version. Record the actual staging and production deployment IDs.</td><td>Planned</td></tr>
+        </tbody></table>
+        <p class="gate"><strong>Exit.</strong> A real PR produces a stored artifact, a staging release, an authorized production release and an independently observed healthy or failed outcome. An operator demonstrates rollback from the public Runway surface. Keep FLIG-53 open until production evidence is read back.</p>
+      </div>
+    </details>
+
+    <details class="phase" id="p6"><summary><h2><span class="number">6</span> Qualify the remaining workload classes</h2></summary>
+      <div class="inner"><p class="owner">Runway adapter owners + each workload owner · Pilot contract stable. Qualify these lanes independently.</p>
+        <table class="tasks"><thead><tr><th>Task</th><th>Files</th><th>Verification</th><th>Status</th></tr></thead><tbody>
+          <tr><td>Qualify static Pages assets and routing, multi-Worker services, DO classes/migrations, Workflows, containers and private service-binding health. Persist preview expiry, cleanup receipts and data isolation.</td><td><code>apps/runway-alchemy/</code>, manifest and environment profiles, Pages adapter</td><td>Upload the owning Worker’s compiled bundle; inspect each required binding/version, rerun health privately where required, expire a preview, and restore a prior compatible release.</td><td>Planned</td></tr>
+          <tr><td>Adopt Hetzner/systemd, Linux and any inventoried specialized pool via an outbound authenticated agent. Preserve existing network identity. Support pinned OCI or Nix closure/binary delivery, atomic activation, migration jobs, drain/reboot and previous-generation recovery.</td><td><code>apps/delivery/src/runner-fleet-do.ts</code>; proposed host agent and systemd adapter</td><td>Reserve a slot once across both schedulers, read back the active unit and digest, simulate host isolation, fence stale leases and recover without a duplicate deployment.</td><td>Planned</td></tr>
+          <tr><td>Extend the runtime to typed, multiple-output DAGs, preserving historical v1 flights. Qualify macOS/Android/Expo lanes, isolated signing, SimLock, store phases, npm/registry outputs and hosted publisher identities where the inventory needs them. Qualify config-only and build-only repos with their own completion receipts.</td><td><code>packages/delivery/src/{mobile-flight-plan-v2,registry-flight-v2,release-automation}.ts</code>; Preflight and registry adapters</td><td>Trace a tested binary/package to its signing identity and exact store/registry destination. Confirm upload, review, publication or build-only completion at the correct phase. Preserve mandatory independent store approval and provider readback.</td><td>Planned</td></tr>
+        </tbody></table>
+        <p class="gate"><strong>Exit.</strong> Every used target class has a named adapter, physical qualification and a recovery drill. Mark an unsupported use case as an open migration dependency and keep its existing owner active.</p>
+        <p class="refs"><a href="https://github.com/gmackie/flightdeck/blob/b7998a5c71b383e75a2db96b3bca6fff968aafcc/docs/plans/2026-12-10-runway-runner-compute-fleet.md">Compute fleet</a> · <a href="https://github.com/gmackie/flightdeck/blob/b7998a5c71b383e75a2db96b3bca6fff968aafcc/docs/plans/2026-12-10-preflight-to-runway-mobile-migration.md">Mobile adoption</a></p>
+      </div>
+    </details>
+
+    <details class="phase" id="p7"><summary><h2><span class="number">7</span> Transfer each writer and retire ForgeGraph delivery</h2></summary>
+      <div class="inner"><p class="owner">Runway + ForgeGraph + Kanbanger + target owner · Requires a qualified class and reversible pilot</p>
+        <table class="tasks"><thead><tr><th>Task</th><th>Files</th><th>Verification</th><th>Status</th></tr></thead><tbody>
+          <tr><td>Shadow the same revisions with legacy production as the sole writer. Compare required checks, resolved recipes, manifests and verdicts, queue latency, runtime, cost, deployment readback and health. Use isolated credentials and shadow namespaces. Explain every material difference. Backfill history and last-known-good bytes with original issuer, timestamps and provenance.</td><td><code>apps/delivery/src/migration.ts</code>, proposed import ledger and reconciliation jobs</td><td>Run healthy, failing, cancelled and retried changes. Reconcile source IDs/counts and checksums, catalog any unavailable historical bytes, and restore retained releases before promoting the cohort.</td><td>Planned</td></tr>
+          <tr><td>Switch repository required-check contexts and webhooks once the Runway reporter has proved parity. Transfer runner pools and target writers independently. Freeze admission, drain active work, resolve unknowns, snapshot live state, revoke the old writer, CAS the ownership epoch, then enable the new writer.</td><td>SCM rules, pool broker, physical-target registry, ForgeGraph adapter and per-target cutover record</td><td>Try the stale controller and replay its webhook after handoff. It cannot write or satisfy a gate. Observe the first Runway-owned release. Rehearse the full reverse transfer with a fresh epoch and verified current state.</td><td>Planned</td></tr>
+          <tr><td>Register a distinct Runway receipt issuer with Kanbanger. Validate the published key and target ownership epoch, repository/merged PR, digest, environment, all expected targets and signed health evidence. Update delivery clients, webhooks, agent skills and dashboards to use Runway.</td><td>Kanbanger <code>packages/api/src/delivery/{receipts,production}.ts</code>, Runway outbox, CLI/MCP consumers</td><td>Read back the issue. Merge, partial and staging events keep it open. Complete production evidence closes it once. A later failure or rollback reopens it. Old/stale issuers, replay and out-of-order events cannot manufacture success.</td><td>Planned</td></tr>
+          <tr><td>Archive and restore history. Drain legacy queues, retire triggers and secret mirrors, revoke obsolete service credentials, and remove CI/CD configuration per workload. Exercise a Runway self-release and an independent clean-room control-plane restore with ForgeGraph delivery disconnected.</td><td>Runway ops runbooks, ForgeGraph retirement ledger, app configs and integrations</td><td>Every active row has a Runway owner or accepted retirement evidence. Zero calls, leases, secret reads and deployment writes require ForgeGraph over the agreed observation window, including the longest scheduled job or a witnessed rehearsal.</td><td>Planned</td></tr>
+        </tbody></table>
+        <p class="gate"><strong>Exit.</strong> The on-call operator can build, check, promote, observe, roll back and restore Runway with ForgeGraph delivery offline. Retained history remains verifiable by its original issuer. Each migrated target has a signed completion record.</p>
+      </div>
+    </details>
+  </section>
+
+  <section aria-labelledby="qualification">
+    <h2 id="qualification">Qualification and operating decisions</h2>
+    <details id="custody"><summary>Secret storage, runtime binding and rotation</summary>
+      <div class="inner">
+        <p><strong>System of record.</strong> Use OpenBao KV v2 for versioned secret values. Use Transit for qualified cryptographic operations with separate keys and permissions for signing versus encryption. Llavero owns protected intake, tenant isolation, hardware seal, recovery and recipient grants. Runway stores opaque references, purpose, policy, binding revision and receipts. Create tenant/app/environment/purpose-scoped metadata and ACLs. Qualify any extra auth method or dynamic credential engine before offering that capability.</p>
+        <p><strong>Provider projection.</strong> Revise the 10 December Cloudflare secrets design for this program. OpenBao is authoritative for managed values. Cloudflare Worker secrets/Secrets Store bindings, systemd credentials and mobile signing stores are destination-specific projections. Use different deploy, build and runtime recipients. Deliver plaintext only at the authorized consumer boundary. Keep it out of artifact payloads, caches and build arguments. Prefer direct bindings, scoped federation, tmpfs/one-shot files or hardware signing handles as appropriate for the target.</p>
+        <p><strong>Rotation.</strong> Record the source version and the destination’s actual semantics. A mutable provider slot can change under an unchanged Worker manifest. Use a version-specific slot when supported, or write the slot, record its binding generation, probe the running consumer, and retain a rollback mapping for the overlap. A KV soft-delete, an expiring broker ticket, a Transit key rotation and revocation of the underlying provider credential each have distinct effects. Validate provider revocation and all known consumers before retiring the predecessor.</p>
+        <p><strong>Outages and recovery.</strong> On a sealed tenant, revoked grant or unknown write, hold new privileged work. Reconcile the original mutation by operation ID/CAS before rotating again. Applications can continue using the already delivered valid version within its own policy. Bootstrap the seal/trust root independently of the service it unlocks. Exercise loss of a root operator, restore from encrypted backup under separate custody, and prove audit continuity with generated canaries.</p>
+        <p class="refs"><a href="https://github.com/gmackie/flightdeck/blob/b7998a5c71b383e75a2db96b3bca6fff968aafcc/docs/plans/2026-12-10-runway-cloudflare-secrets.md">Cloudflare binding design</a> · <a href="https://tasks.gmac.io/gmacko/issue/LLAV-35">OpenBao operating requirements</a> · <a href="https://openbao.org/docs/secrets/transit/">Transit</a></p>
+      </div>
+    </details>
+
+    <details id="storage"><summary>Artifact retention, recovery and operating cost</summary>
+      <div class="inner">
+        <p><strong>Storage contract.</strong> Use a tenant-private namespace and immutable blob/manifest keys. Accept uploads into a temporary prefix, validate with a trusted finalizer, and expose downloads through an authorized, expiring capability. Stream large objects. Keep an auditable manifest-to-blob index, OCI media types and referrers, package/firmware signatures, verification records, last-known-good references and release pins. Select the existing OCI registry only after verifying immutability, replication, readback and an administration path independent of ForgeGraph.</p>
+        <p><strong>Retention classes.</strong> Active releases, rollback pins, in-flight attempts, investigation holds, provenance and required evidence are protected roots. Give PR candidates, logs, test attachments, caches and orphan uploads separate expiries and quotas. Test a two-pass mark, grace period and sweep under concurrent promotion. Keep a separate recovery copy of release bytes and catalog/audit checkpoints. Rebuild projections from receipts, then verify hashes, signatures, availability of all OCI layers, and an actual deployment after restore.</p>
+        <p><strong>Measurements.</strong> Establish p50/p95 queue delay and build duration by pool, slot utilization, failure and retry rates, upload and fetch latency/bytes, storage growth and egress, provider deployment error rate, health lag, stale leases, pending outbox age, OpenBao denials and secret rotation age. Alert the owning on-call and link the exact run/attempt and recovery action. Use tenant quotas, bounded concurrency and per-class retention to control compute and storage costs. Set budgets from phase 0 observations.</p>
+      </div>
+    </details>
+
+    <details id="recovery"><summary>Failure handling and rollout evidence</summary>
+      <div class="inner">
+        <table><thead><tr><th>Failure to rehearse</th><th>Required behavior and evidence</th></tr></thead><tbody>
+          <tr><td>Host crash, duplicate trigger or ambiguous provider timeout</td><td>Record the intent, keep the target fence, reconcile the original operation and record its authoritative receipt. Retry with fresh clearance only when the prior attempt has known safe effects.</td></tr>
+          <tr><td>Stale verdict, forged check, expired approval or partial target set</td><td>Fail the affected gate closed. Demonstrate that current SHA, signer, required check set, artifact and target membership are all validated, including an unavailable verifier.</td></tr>
+          <tr><td>Corrupted artifact, registry loss or unsafe garbage collection</td><td>Refuse promotion, restore from the independent store, rehash and verify, then release the previous pinned digest. Capture restoration time and any history gap.</td></tr>
+          <tr><td>Secret compromise, rotation or loss of seal authority</td><td>Revoke the recipient and provider credential as applicable, retain metadata-only audit, deliver a replacement to the scoped workload, then verify real uptake. Exercise the approved hardware recovery ceremony.</td></tr>
+          <tr><td>Bad release, irreversible schema step or split ownership</td><td>Halt promotion and traffic ramp. Application rollback uses a new recovery leg and a compatible prior digest. A data rollback requires its own restore or forward fix. Controller rollback drains, revokes and transfers the writer back at a new epoch.</td></tr>
+          <tr><td>Control plane or identity provider unavailable</td><td>Hold new cleared actions; running targets retain their observed versions. Restore the signed bootstrap bundle, state, trust and target epochs. Reconcile provider state and outbox before admitting new work.</td></tr>
+        </tbody></table>
+        <p><strong>Proposed wave gate.</strong> For each cohort, retain two consecutive healthy promotions of known digests, one failed release and observed rollback, one lost-acknowledgement drill, one credential rotation and a reverse-ownership rehearsal. Observe at least one complete normal release cycle and all scheduled paths. Agree duration, baseline error budget and capacity margin with the target owner before switching. An unresolved identity, artifact, health or ownership discrepancy holds that cohort.</p>
+        <p><strong>Completion record.</strong> Persist repo/PR, source head and merged SHA, exact check runs, signed artifact manifest, approval/claim ID, environment and physical target, fencing epoch, provider version and deployment ID, health criteria and timestamps, rollback release, and auditable receipt IDs. Sign, replay and read back the record at both Runway and Kanbanger. For build-only work record acceptance and publication/install verification.</p>
+      </div>
+    </details>
+
+    <details id="decisions"><summary>Owners, first work packages and decisions to settle</summary>
+      <div class="inner">
+        <ol>
+          <li><strong>Runway platform and the pilot owner</strong> select the pilot and target SLOs, name the on-call and produce the inventory join first. In parallel, the identity owners qualify staging, Llavero verifies hardware recovery and the runner owner reserves a single isolated Linux slot. <a href="https://tasks.gmac.io/gmacko/issue/FLIG-53">Control plane</a> · <a href="https://tasks.gmac.io/gmacko/issue/LLAV-35">Custody</a></li>
+          <li><strong>Build and artifact owners</strong> reconcile #76/#78 with the merged provider API, choose a private R2 location and existing OCI registry based on an independent restore, and set residency, quotas, retention and cost limits. Deliver one real source-to-artifact flight before scaling runner capacity. <a href="https://tasks.gmac.io/gmacko/issue/FLIG-55">Runway fleet delivery</a></li>
+          <li><strong>Application and security owners</strong> choose accepted trust issuers, exact production approval policies, runner admission rules, and immutable-versus-mutable binding strategies per provider. Start from the published Llavero staging requirements, including full restore within 60 minutes and zero acknowledged changes lost. Size Runway production RPO/RTO against repair drills and expected release traffic. <a href="https://tasks.gmac.io/gmacko/issue/LLAV-35">Staging policy and qualification</a></li>
+          <li><strong>ForgeGraph and Kanbanger owners</strong> implement export, per-target writer handoff and independent Runway receipt verification. Decide the read-only archive and rollback window before the first production authority change. Preserve original receipt keys and provider identities through their retention period. <a href="https://tasks.gmac.io/gmacko/issue/FORGE-520">Legacy writer handoff</a> · <a href="https://tasks.gmac.io/gmacko/issue/KANBAN-121">Receipt migration</a></li>
+        </ol>
+        <p class="gate"><strong>Scheduling decision.</strong> Staff the pilot with a Runway platform owner, a runner/storage owner and a custody/operations owner, with application and identity owners available for qualification. Estimate the fleet waves from measured pilot duration, active target count, platform gaps and available runner capacity after phase 0. The inventory snapshot alone cannot determine a credible retirement date.</p>
+      </div>
+    </details>
+  </section>
+  <p class="refs">Delivery tracking · <a href="https://tasks.gmac.io/gmacko/issue/FLIG-54">Plan and merged foundations</a> · <a href="https://tasks.gmac.io/gmacko/issue/FLIG-55">Production migration program</a></p>
+</main>
+<script>
+  const phases = Array.from(document.querySelectorAll("details.phase"));
+  const toggle = document.getElementById("toggle-phases");
+  function syncToggle() {
+    const expanded = phases.every((phase) => phase.open);
+    toggle.textContent = expanded ? "Collapse all phases" : "Expand all phases";
+    toggle.setAttribute("aria-expanded", String(expanded));
+  }
+  toggle.hidden = false;
+  toggle.addEventListener("click", () => {
+    const open = !phases.every((phase) => phase.open);
+    phases.forEach((phase) => { phase.open = open; });
+    syncToggle();
+  });
+  phases.forEach((phase) => phase.addEventListener("toggle", syncToggle));
+  function openTarget() {
+    const target = document.getElementById(location.hash.slice(1));
+    if (target instanceof HTMLDetailsElement) target.open = true;
+  }
+  window.addEventListener("hashchange", openTarget);
+  openTarget();
+  let beforePrint;
+  window.addEventListener("beforeprint", () => {
+    const disclosures = Array.from(document.querySelectorAll("details"));
+    beforePrint = disclosures.map((item) => item.open);
+    disclosures.forEach((item) => { item.open = true; });
+  });
+  window.addEventListener("afterprint", () => {
+    if (beforePrint) document.querySelectorAll("details").forEach((item, i) => { item.open = beforePrint[i]; });
+    beforePrint = undefined;
+  });
+</script>
+</body>
+</html>
