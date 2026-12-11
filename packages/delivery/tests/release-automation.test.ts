@@ -50,6 +50,7 @@ function expectedStatus(target: ReleaseTarget): ReleaseObservation["status"] {
   if (target.kind === "testflight") return "testers-available";
   if (target.kind === "npm") return "npm-published";
   if (target.kind === "google-play") return "google-play-available";
+  if (target.kind === "registry") return "registry-available";
   if (target.action === "submit-review") return "review-submitted";
   return "app-store-available";
 }
@@ -104,6 +105,7 @@ async function fixture(req: ReleaseGateRequest): Promise<Fixture> {
     destination: req.subject.target.kind,
     status: expectedStatus(req.subject.target),
     providerReference: "provider-build-1",
+    ...(req.subject.target.kind === "registry" ? { publishedDigest: req.subject.artifactDigest } : {}),
     observedAt: now,
   };
   const log: string[] = [];
@@ -339,4 +341,70 @@ test("the OpenApproval intent is content-bound to destination, artifact, epoch a
     publisher: "github-actions",
   };
   assert.notEqual((await releaseIntent(changedTarget)).subjectDigest, original.subjectDigest);
+});
+
+function registryRelease(): ReleaseTarget {
+  return {
+    kind: "registry",
+    destination: {
+      family: "oci",
+      provider: "ghcr",
+      connectionRef: {
+        workspaceId: "acme",
+        authority: "runway",
+        kind: "registry-connection",
+        id: "ghcr-production",
+        revision: h("a"),
+      },
+      repository: "gmackie/services",
+      packageName: "api",
+      packageVersion: "1.2.3",
+      visibility: "private",
+      tag: "v1.2.3",
+      tagPrecondition: { mode: "absent" },
+    },
+    authentication: {
+      mode: "federated",
+      issuer: "github-actions",
+      identityRef: {
+        workspaceId: "acme",
+        authority: "runway",
+        kind: "registry-identity",
+        id: "ghcr-releaser",
+        revision: h("b"),
+      },
+    },
+  };
+}
+test("OCI registry publishing requires Verify, OpenApproval and observed exact remote bytes", async () => {
+  const req = request(registryRelease());
+  const f = await fixture(req);
+  const decision = await runAutomatedRelease(req, f.ports);
+  assert.equal(decision.status, "observed");
+  assert.deepEqual(f.log, ["verify", "ensure", "claim", "verify", "execute", "readback", "observe"]);
+  assert.equal((await releaseIntent(req)).intent.action, "runway.release.registry.oci");
+  const mismatch = await fixture(req);
+  mismatch.observation.publishedDigest = h("1");
+  assert.equal((await runAutomatedRelease(req, mismatch.ports)).status, "reconcile");
+  assert.ok(mismatch.log.includes("uncertain"));
+  assert.ok(!mismatch.log.includes("observe"));
+});
+test("registry publish rejects unreviewed connection and changed target before approval", async () => {
+  const req = request(registryRelease());
+  if (req.subject.target.kind !== "registry") throw new Error("unexpected target");
+  req.subject.target.destination.connectionRef.authority = "external";
+  const f = await fixture(request(registryRelease()));
+  await assert.rejects(runAutomatedRelease(req, f.ports), { code: "invalid_registry_reference" });
+  assert.deepEqual(f.log, []);
+});
+test("registry release policy digest changes with private connection and tag preconditions", async () => {
+  const req = request(registryRelease());
+  const original = await releaseIntent(req);
+  const tagged = structuredClone(req);
+  if (tagged.subject.target.kind !== "registry") throw new Error("unexpected target");
+  tagged.subject.target.destination.tagPrecondition = {
+    mode: "digest",
+    expectedDigest: h("2"),
+  };
+  assert.notEqual((await releaseIntent(tagged)).subjectDigest, original.subjectDigest);
 });
