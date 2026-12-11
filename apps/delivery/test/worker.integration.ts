@@ -24,6 +24,14 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
   let subject: ClearanceSubject;
   let subjectDigest: string;
   let operation: { operationId: string } | undefined;
+  const specification = {
+    id: "spec-1",
+    projectId: "runway-project",
+    revision: 1,
+    status: "approved",
+    counts: { approved: 2, proposed: 0 },
+  };
+  let specificationReads = 0;
   const now = Date.now();
   const companionWorker = process.env.RUNWAY_OPENAPPROVAL_WORKER;
   const runtimePath = process.env.RUNWAY_WORKER_TEST_RUNTIME;
@@ -65,6 +73,9 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
     NATHAN_RESOURCE: origin + "/mcp",
     NATHAN_CLIENT_ID: "registered-client",
     NATHAN_SCOPES: "flightdeck:read flightdeck:write",
+    KANBANGER_ORIGIN: "https://work.example",
+    KANBANGER_PLAN_PROJECTS: JSON.stringify({ acme: { "plan-1": "runway-project" } }),
+    KANBANGER_READ_TOKEN: "test-only-spec-read",
     GATEKEEPER_ORIGIN: "https://policy.example",
     GATEKEEPER_RESOURCE: "https://policy.example",
     GATEKEEPER_SCOPES: "authzen:evaluate",
@@ -136,6 +147,16 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
             );
             assert.equal(input.resource.type, "gatekeeper-resource");
             return Response.json({ decision: input.resource.id === "registered-delivery" });
+          },
+          KANBANGER: async (request: Request) => {
+            specificationReads++;
+            assert.equal(
+              request.url,
+              "https://work.example/api/workspaces/acme/shaping/sessions/spec-1/summary",
+            );
+            assert.equal(request.headers.get("authorization"), "Bearer test-only-spec-read");
+            assert.equal(request.headers.has("x-gatekeeper-authorization"), false);
+            return Response.json(specification);
           },
           VERIFY: async (request: Request) => {
             assert.equal(request.headers.get("authorization"), "Bearer verify-app");
@@ -237,6 +258,7 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
               return Response.json({ id: "staging", epoch: 7 });
             if (request.method === "POST") {
               posts++;
+              specification.status = "rejected";
               const admitted = (await request.json()) as {
                 operationId: string;
                 approvalClaim: {
@@ -328,6 +350,7 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
     path: string,
     body?: unknown,
     key = crypto.randomUUID(),
+    expectedStatus = 200,
   ): Promise<T> => {
     const response = await mf.dispatchFetch(origin + path, {
       method: body === undefined ? "GET" : "POST",
@@ -340,11 +363,14 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
     const value = (await response.json()) as T;
-    assert.equal(response.status, 200, JSON.stringify(value));
+    assert.equal(response.status, expectedStatus, JSON.stringify(value));
     return value;
   };
   try {
     const login = await mf.dispatchFetch(origin + "/login");
+    const metadata = await mf.dispatchFetch(origin + "/.well-known/oauth-protected-resource/mcp");
+    assert.equal(metadata.status, 200);
+    assert.equal(((await metadata.json()) as { resource: string }).resource, origin + "/mcp");
     assert.equal(login.status, 200);
     assert.match(await login.text(), /Sign in to Runway/);
     const appearance = await mf.dispatchFetch(origin + "/appearance.js");
@@ -361,6 +387,10 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
     assert.equal(reference.status, 200);
     assert.match(await reference.text(), /Design reference · Simulated data/);
     assert.equal((await mf.dispatchFetch(origin + "/api/me")).status, 401);
+    const status = await request<{ kanbangerConfigured: boolean }>(
+      "/api/v1/workspaces/acme/status",
+    );
+    assert.equal(status.kanbangerConfigured, true);
     const fleetPath = "/api/v1/workspaces/acme/execution/fleets/hetzner-ci/adoption";
     assert.equal((await mf.dispatchFetch(origin + fleetPath)).status, 401);
     const authHeaders = {
@@ -403,40 +433,75 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
         revision: h("a"),
       },
     };
-    await request(
-      "/api/v1/workspaces/acme/flights",
-      {
-        planId: plan.id,
-        planRevision: plan.revision,
-        runId: "flight-1",
-        inputs: {
-          specification: {
-            workspaceId: "acme",
-            authority: "kanbanger",
-            kind: "specification",
-            id: "spec-1",
-            revision: "revision-1",
-          },
-          candidate: {
-            repositoryId: "gmackie/flightdeck",
-            baseRevision: "a".repeat(40),
-            headRevision: "b".repeat(40),
-            treeDigest: h("c"),
-          },
-          configurationDigest: h("d"),
-          artifact,
+    const flights = "/api/v1/workspaces/acme/flights";
+    const startInput = {
+      planId: plan.id,
+      planRevision: plan.revision,
+      runId: "flight-1",
+      inputs: {
+        specification: {
+          workspaceId: "acme",
+          authority: "kanbanger",
+          kind: "specification",
+          id: "spec-1",
+          revision: "1",
         },
+        candidate: {
+          repositoryId: "gmackie/flightdeck",
+          baseRevision: "a".repeat(40),
+          headRevision: "b".repeat(40),
+          treeDigest: h("c"),
+        },
+        configurationDigest: h("d"),
+        artifact,
       },
-      "start-one",
-    );
+    };
+    const approved = structuredClone(specification);
+    for (const change of [
+      { status: "rejected" },
+      { revision: 2 },
+      { projectId: "other-project" },
+      { counts: { approved: 2, proposed: 1 } },
+      { counts: { approved: 0, proposed: 0 } },
+    ]) {
+      Object.assign(specification, approved, change);
+      const denied = await request<{ error: { code: string } }>(
+        flights,
+        startInput,
+        "start-one",
+        409,
+      );
+      assert.equal(denied.error.code, "specification_not_accepted");
+    }
+    Object.assign(specification, approved);
+    const started = await request(flights, startInput, "start-one");
+    specification.revision = 2;
+    const beforeReplay = specificationReads;
+    assert.deepEqual(await request(flights, startInput, "start-one"), started);
+    assert.equal(specificationReads, beforeReplay);
+    specification.revision = 1;
     const binding = await request<{ subject: ClearanceSubject; subjectDigest: string }>(
       "/api/v1/workspaces/acme/flights/flight-1/legs/deploy/binding",
     );
     subject = binding.subject;
     subjectDigest = binding.subjectDigest;
+    const clearanceInput = {
+      legId: "deploy",
+      subjectDigest,
+      expectedVersion: 1,
+      verdictId: "verdict-1",
+    };
+    specification.revision++;
+    await request(
+      flights + "/flight-1/clearance-requests",
+      clearanceInput,
+      "clearance-submit-one",
+      409,
+    );
+    specification.revision--;
     const approvalView = await request<{ request: RunwayClearanceRecord }>(
       "/api/v1/workspaces/acme/flights/flight-1/clearance-requests",
-      { legId: "deploy", subjectDigest, expectedVersion: 1, verdictId: "verdict-1" },
+      clearanceInput,
       "clearance-submit-one",
     );
     assert.equal(approvalView.request.state, "approved");
@@ -447,12 +512,16 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
       verdictId: "verdict-1",
       approvalRequestId: approvalView.request.id,
     };
-    await request(
-      "/api/v1/workspaces/acme/flights/flight-1/commands",
-      { type: "grant", expectedVersion: 1, ...proof },
-      "grant-one",
-    );
+    const commands = flights + "/flight-1/commands";
+    const grant = { type: "grant", expectedVersion: 1, ...proof };
+    specification.status = "rejected";
+    await request(commands, grant, "grant-one", 409);
+    specification.status = "approved";
+    await request(commands, grant, "grant-one");
     const dispatch = { type: "dispatch", expectedVersion: 2, ...proof };
+    specification.revision++;
+    await request(commands, dispatch, "dispatch-one", 409);
+    specification.revision--;
     const first = await request<CommandResult>(
       "/api/v1/workspaces/acme/flights/flight-1/commands",
       dispatch,

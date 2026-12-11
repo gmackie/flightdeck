@@ -167,6 +167,7 @@ async function setup(mode: "auto" | "manual" = "auto", file = ":memory:") {
   };
   const service = new DeliveryService({
     storage: store,
+    acceptedSpecification: async () => {},
     now: () => state.now,
     authorize: async (_principal, _action, resource) => {
       if (state.denied || resource.workspaceId !== "acme")

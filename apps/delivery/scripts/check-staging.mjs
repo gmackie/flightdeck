@@ -1,0 +1,87 @@
+import assert from "node:assert/strict";
+import { setTimeout } from "node:timers/promises";
+
+const base = "https://runway-delivery-staging.gmac.workers.dev";
+const issuer = "https://nathan-stg.gmac.io/mcp-oauth";
+const expected = process.env.RUNWAY_STAGING_SIGN_IN_READY ?? "false";
+assert.ok(
+  ["true", "false"].includes(expected),
+  "Specify true or false for staging sign-in readiness",
+);
+const ready = expected === "true";
+
+async function check() {
+  const get = (path, options = {}) =>
+    fetch(base + path, {
+      redirect: "manual",
+      signal: AbortSignal.timeout(8000),
+      ...options,
+    });
+  const health = await get("/health");
+  assert.equal(health.status, 200);
+  const h = await health.json();
+  assert.deepEqual([h.service, h.status, h.configured], ["runway-delivery", "available", ready]);
+  const config = await get("/auth/config");
+  assert.equal(config.status, 200);
+  const c = await config.json();
+  assert.deepEqual(
+    [c.product, c.authentication, c.authorization, c.signInReady],
+    ["Runway", "Nathan", "Gatekeeper", ready],
+  );
+  for (const [path, pattern] of [
+    ["/login", /Sign in to Runway/],
+    ["/appearance.js", /runway-theme/],
+    ["/runway.svg", /<svg/],
+  ]) {
+    const asset = await get(path);
+    assert.equal(asset.status, 200, path);
+    assert.match(await asset.text(), pattern);
+  }
+  const root = await get("/", { headers: { accept: "text/html" } });
+  assert.equal(root.status, 303);
+  assert.equal(new URL(root.headers.get("location"), base).href, base + "/login");
+  for (const [path, options] of [
+    ["/api/me", {}],
+    [
+      "/mcp",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+      },
+    ],
+  ]) {
+    const response = await get(path, options);
+    assert.ok(
+      (ready ? [401] : [401, 403, 503]).includes(response.status),
+      path + " anonymous HTTP " + response.status,
+    );
+  }
+  const start = await get("/auth/start");
+  if (ready) {
+    assert.equal(start.status, 303, "Nathan sign-in must start");
+    const url = new URL(start.headers.get("location"));
+    assert.equal(url.origin + url.pathname, issuer + "/authorize");
+    assert.equal(url.searchParams.get("resource"), base + "/mcp");
+    assert.equal(url.searchParams.get("redirect_uri"), base + "/auth/callback");
+    assert.equal(url.searchParams.get("code_challenge_method"), "S256");
+    const discovery = await get("/.well-known/oauth-protected-resource/mcp");
+    assert.equal(discovery.status, 200);
+    const metadata = await discovery.json();
+    assert.equal(metadata.resource, base + "/mcp");
+    assert.deepEqual(metadata.authorization_servers, [issuer]);
+  } else {
+    assert.equal(start.status, 503, "Unconfigured sign-in must remain closed");
+  }
+}
+
+for (let attempt = 1; ; attempt++) {
+  try {
+    await check();
+    console.log(JSON.stringify({ origin: base, signInReady: ready, anonymousAccess: "denied" }));
+    break;
+  } catch (error) {
+    if (attempt === 8) throw error;
+    await setTimeout(1500);
+  }
+}

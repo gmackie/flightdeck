@@ -197,16 +197,19 @@ export class SqlFlightStore {
     }
   }
 
-  async start(input: {
-    workspaceId: string;
-    planId: string;
-    planRevision: string;
-    runId: string;
-    commandId: string;
-    inputs: FlightInputs;
-    actor: Principal;
-    now: number;
-  }): Promise<CommandResult> {
+  async start(
+    input: {
+      workspaceId: string;
+      planId: string;
+      planRevision: string;
+      runId: string;
+      commandId: string;
+      inputs: FlightInputs;
+      actor: Principal;
+      now: number;
+    },
+    beforeCreate?: () => Promise<void>,
+  ): Promise<CommandResult> {
     ensure(
       validId(input.commandId),
       "invalid_command",
@@ -230,6 +233,8 @@ export class SqlFlightStore {
       actor: input.actor,
       now: input.now,
     });
+    // A replay above returns its committed result even if Kanbanger is now unavailable.
+    await beforeCreate?.();
     const result = { run, operationId: null, events: run.events };
     return this.atomic.transactionSync(() => {
       const repeated = this.replay(input.workspaceId, input.runId, input.commandId, fingerprint);

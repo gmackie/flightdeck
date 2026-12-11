@@ -7,7 +7,9 @@ import {
   type FlightRun,
   type OperationIntent,
   type OperationReceipt,
+  type ObjectRef,
   type SqlFlightStore,
+  validateReference,
 } from "@flightdeckhq/delivery";
 import { Schema } from "effect";
 import { authorize } from "./auth.ts";
@@ -107,6 +109,72 @@ export function assertAdapter(env: DeliveryEnv, subject: ClearanceSubject): void
     503,
   );
 }
+/** A plan's registered project and Kanbanger's workspace-scoped summary must agree. */
+export async function requireAcceptedSpecification(
+  env: DeliveryEnv,
+  workspaceId: string,
+  planId: string,
+  ref: ObjectRef,
+) {
+  validateReference(ref, workspaceId);
+  ensure(
+    ref.authority === "kanbanger" &&
+      ref.kind === "specification" &&
+      /^[1-9]\d*$/.test(ref.revision),
+    "invalid_specification",
+    "Use a Kanbanger shaping session ID and its exact numeric revision.",
+    400,
+  );
+  ensure(
+    env.KANBANGER_READ_TOKEN,
+    "kanbanger_not_configured",
+    "Configure the read-only Kanbanger specification credential.",
+    503,
+  );
+  let projects;
+  try {
+    projects = JSON.parse(env.KANBANGER_PLAN_PROJECTS ?? "{}");
+  } catch {
+    throw new DeliveryError(
+      "kanbanger_not_configured",
+      "Invalid Kanbanger plan-to-project mapping.",
+      503,
+    );
+  }
+  const plans =
+    projects && Object.hasOwn(projects, workspaceId) ? projects[workspaceId] : undefined;
+  const projectId = plans && Object.hasOwn(plans, planId) ? plans[planId] : undefined;
+  ensure(
+    typeof projectId === "string" && projectId.length > 0,
+    "kanbanger_not_configured",
+    "Register the Kanbanger project for this workspace and flight plan.",
+    503,
+  );
+  const summary = await fetchProof(
+    env.KANBANGER,
+    env.KANBANGER_ORIGIN ?? "",
+    `/api/workspaces/${encodeURIComponent(workspaceId)}/shaping/sessions/${encodeURIComponent(ref.id)}/summary`,
+    new Headers({
+      authorization: "Bearer " + env.KANBANGER_READ_TOKEN,
+      accept: "application/json",
+    }),
+  );
+  const counts = summary.counts as { approved?: unknown; proposed?: unknown } | null;
+  ensure(
+    summary.projectId === projectId &&
+      summary.id === ref.id &&
+      Number.isSafeInteger(summary.revision) &&
+      String(summary.revision) === ref.revision &&
+      summary.status === "approved" &&
+      counts?.proposed === 0 &&
+      typeof counts.approved === "number" &&
+      Number.isSafeInteger(counts.approved) &&
+      counts.approved > 0,
+    "specification_not_accepted",
+    "Kanbanger has no current approved specification at this revision in the plan’s project.",
+    409,
+  );
+}
 export async function executorRequest(
   env: DeliveryEnv,
   path: string,
@@ -162,6 +230,8 @@ export function deliveryPorts(
     });
   return {
     storage: store,
+    acceptedSpecification: (workspaceId, planId, ref) =>
+      requireAcceptedSpecification(env, workspaceId, planId, ref),
     openApproval: openApprovalPorts(env, store),
     now: Date.now,
     authorize: async (actor, action, resource) => {
@@ -296,6 +366,27 @@ export async function dispatchOperation(
     admit();
     approvalClaim = await claimApprovalExecution(env, operation);
     // An awaited authority call may race a hold, cancellation or grant expiry.
+    admit();
+    try {
+      await requireAcceptedSpecification(
+        env,
+        operation.workspaceId,
+        operation.subject.plan.id,
+        operation.subject.specification,
+      );
+    } catch {
+      throw new DeliveryError(
+        "specification_dispatch_blocked",
+        "Kanbanger could not confirm the current approved revision before execution.",
+        409,
+      );
+    }
+    ensure(
+      approvalClaim.expiresAt > Date.now(),
+      "approval_dispatch_blocked",
+      "The OpenApproval execution claim expired before executor dispatch.",
+      409,
+    );
     admit();
   }
   const path = `/v1/workspaces/${encodeURIComponent(operation.workspaceId)}/operations/${encodeURIComponent(operation.id)}`;

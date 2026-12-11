@@ -24,6 +24,11 @@ export type DeliveryEnv = Omit<Cloudflare.Env, "NATHAN" | "DELIVERY" | "SESSIONS
   SESSIONS: DurableObjectNamespace<DeliverySessions>;
   RUNNER_FLEET: DurableObjectNamespace<RunnerFleetCoordinator>;
   GATEKEEPER?: Fetcher;
+  PDP_OAUTH_CLIENT_ID?: string;
+  KANBANGER?: Fetcher;
+  KANBANGER_ORIGIN?: string;
+  KANBANGER_PLAN_PROJECTS?: string;
+  KANBANGER_READ_TOKEN?: string;
   VERIFY?: Fetcher;
   SOURCE?: Fetcher;
   SOURCE_ORIGIN?: string;

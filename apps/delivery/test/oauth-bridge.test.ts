@@ -14,6 +14,7 @@ const config: OAuthBridgeConfig = {
   origin: "https://flightdeck.example",
   nathanOrigin: "https://id.example",
   clientId: "flightdeck-browser",
+  pdpClientId: "flightdeck-policy-browser",
   applicationResource: "https://flightdeck.example/mcp",
   applicationScopes: "flightdeck:read flightdeck:write",
   pdpResource: "https://policy.example",
@@ -85,11 +86,16 @@ test("dual-resource PKCE keeps both tokens server-side and rotates login/session
   const h = harness();
   const first = (await handleOAuth(new Request(config.origin + "/auth/start"), config, h.ports))!;
   const firstUrl = new URL(first.headers.get("location")!);
+  assert.equal(firstUrl.searchParams.get("client_id"), config.clientId);
   assert.equal(firstUrl.searchParams.get("resource"), config.applicationResource);
   assert.equal(firstUrl.searchParams.get("code_challenge_method"), "S256");
   assert.equal(firstUrl.searchParams.get("code_challenge")!.length, 43);
   const firstCallback = callback(first);
   const second = (await handleOAuth(firstCallback, config, h.ports))!;
+  assert.equal(
+    new URL(second.headers.get("location")!).searchParams.get("client_id"),
+    config.pdpClientId,
+  );
   assert.equal(
     new URL(second.headers.get("location")!).searchParams.get("resource"),
     config.pdpResource,

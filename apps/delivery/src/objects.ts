@@ -257,6 +257,9 @@ export class DeliveryCoordinator extends DurableObject<DeliveryEnv> {
             workspaceId,
             activeOperations: this.store.operations(workspaceId, 100).length,
             pendingEvents: this.store.outbox(workspaceId, 100).length,
+            kanbangerConfigured: Boolean(
+              this.env.KANBANGER && this.env.KANBANGER_ORIGIN && this.env.KANBANGER_READ_TOKEN,
+            ),
             executorConnected: !!this.env.EXECUTOR,
             verificationConnected: !!this.env.VERIFY,
             approvalConnected: !!this.env.OPEN_APPROVAL_CLEARANCE,
@@ -370,14 +373,18 @@ export class DeliveryCoordinator extends DurableObject<DeliveryEnv> {
       } catch (error) {
         if (
           error instanceof DeliveryError &&
-          ["operation_not_dispatchable", "approval_dispatch_blocked"].includes(error.code)
+          [
+            "operation_not_dispatchable",
+            "approval_dispatch_blocked",
+            "specification_dispatch_blocked",
+          ].includes(error.code)
         ) {
           await this.record(
             operation,
             await this.observe(
               operation,
               "failed",
-              "Current approval or local admission closed before executor dispatch. No external execution request was sent.",
+              "Current specification, approval or local admission could not be confirmed before dispatch. No external execution request was sent.",
             ),
           );
           continue;

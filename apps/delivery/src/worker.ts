@@ -77,7 +77,10 @@ export default {
         );
       if (path === "/auth/config" && original.method === "GET")
         return secure(Response.json(configuration(env)));
-      if (path === "/.well-known/oauth-protected-resource") {
+      if (
+        path === "/.well-known/oauth-protected-resource" ||
+        path === "/.well-known/oauth-protected-resource/mcp"
+      ) {
         if (!env.NATHAN_RESOURCE)
           throw new DeliveryError(
             "authentication_not_configured",

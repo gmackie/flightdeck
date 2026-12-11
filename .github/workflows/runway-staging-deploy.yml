@@ -18,6 +18,7 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: c07a7e704db1808e1fff91bed2b1cd49
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       WRANGLER_SEND_METRICS: "false"
+      RUNWAY_STAGING_SIGN_IN_READY: ${{ vars.RUNWAY_STAGING_SIGN_IN_READY || 'false' }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -40,25 +41,24 @@ jobs:
             exit 1
           fi
       - name: Deploy real Runway Worker, isolated from analytics
-        run: npx wrangler deploy --config wrangler.jsonc
-      - name: Check staging public health and fail-closed identity
+        env:
+          APP_CLIENT_ID: ${{ vars.RUNWAY_STAGING_NATHAN_CLIENT_ID }}
+          PDP_CLIENT_ID: ${{ vars.RUNWAY_STAGING_PDP_CLIENT_ID }}
+          PDP_AUDIENCE: ${{ vars.RUNWAY_STAGING_PDP_AUDIENCE }}
+          DELIVERY_RESOURCE: ${{ vars.RUNWAY_STAGING_DELIVERY_RESOURCE }}
         run: |
-          node --input-type=module <<'NODE'
-          const host = 'https://runway-delivery-staging.gmac.workers.dev';
-          let last;
-          for (let n=0;n<12;n++){
-            try{
-              const r=await fetch(host+'/health');
-              if(r.ok){const j=await r.json();
-                if(j.service!=='runway-delivery'||j.configured!==false) throw new Error('Unexpected staging readiness');
-                const auth=await fetch(host+'/auth/config');
-                if(!auth.ok||(await auth.json()).signInReady!==false) throw new Error('Staging sign-in is unexpectedly enabled');
-                console.log(JSON.stringify({url:host,service:j.service,signInReady:false,verified:true}));
-                process.exit(0);
-              }
-              last=new Error('health HTTP '+r.status);
-            }catch(e){last=e;}
-            await new Promise(r=>setTimeout(r,2000));
-          }
-          throw last||new Error('Unreachable staging Worker');
-          NODE
+          case "$RUNWAY_STAGING_SIGN_IN_READY" in
+            true)
+              : "${APP_CLIENT_ID:?Missing registered Nathan client}"
+              : "${PDP_AUDIENCE:?Missing registered PDP audience}"
+              : "${DELIVERY_RESOURCE:?Missing registered workspace resource}"
+              policy=$(jq -cn --arg id "$DELIVERY_RESOURCE" '{"e3d5ca9f-afaa-4276-8b8b-494eeaa80457": {delivery: $id}}')
+              args=(--var "NATHAN_CLIENT_ID:$APP_CLIENT_ID" --var "GATEKEEPER_RESOURCE:$PDP_AUDIENCE" --var "FLIGHTDECK_GATEKEEPER_RESOURCES:$policy")
+              if [[ -n "$PDP_CLIENT_ID" ]]; then args+=(--var "PDP_OAUTH_CLIENT_ID:$PDP_CLIENT_ID"); fi
+              ;;
+            false) args=() ;;
+            *) echo "::error::RUNWAY_STAGING_SIGN_IN_READY must be true or false"; exit 1 ;;
+          esac
+          npx wrangler deploy --config wrangler.jsonc "${args[@]}"
+      - name: Check staging health, Nathan readiness and anonymous denial
+        run: node scripts/check-staging.mjs

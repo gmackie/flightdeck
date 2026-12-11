@@ -309,6 +309,7 @@ export const Status = S.Struct({
   workspaceId: Id,
   activeOperations: S.Int,
   pendingEvents: S.Int,
+  kanbangerConfigured: S.Boolean,
   executorConnected: S.Boolean,
   verificationConnected: S.Boolean,
   approvalConnected: S.Boolean,

@@ -359,6 +359,7 @@ test("service timestamps admission after trusted proof resolution and replays be
   let authorizations = 0;
   const service = new DeliveryService({
     storage: store,
+    acceptedSpecification: async () => {},
     now: () => now,
     wake: async () => {},
     authorize: async (_actor, _action, resource) => {

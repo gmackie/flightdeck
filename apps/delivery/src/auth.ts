@@ -21,6 +21,7 @@ export function oauthConfig(env: DeliveryEnv): OAuthBridgeConfig {
     origin: env.FLIGHTDECK_ORIGIN,
     nathanOrigin: env.NATHAN_ORIGIN,
     clientId: env.NATHAN_CLIENT_ID,
+    pdpClientId: env.PDP_OAUTH_CLIENT_ID,
     applicationResource: env.NATHAN_RESOURCE,
     applicationScopes: env.NATHAN_SCOPES,
     pdpResource: env.GATEKEEPER_RESOURCE,
