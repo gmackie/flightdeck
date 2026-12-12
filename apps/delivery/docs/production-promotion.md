@@ -9,15 +9,15 @@ Use the [manual production workflow](../../../.github/workflows/runway-productio
 3. Publish and pin a `runway-launch` plan with a unique deploy leg per environment. Require verification checks for both. Production must directly depend on staging and require manual clearance. Pin the registered repository, exact main SHA, source tree, artifact manifest, configuration and approved Kanbanger specification in the flight.
 4. Obtain a successful staging executor receipt for the artifact. A staging bootstrap upload alone supplies no such receipt. Resolve the production binding, acquire a passing Verify verdict, obtain independent manual approval through OpenApproval and grant clearance in Runway. Review the target, epoch and staging receipt bound into the production subject.
 
-| Protected variable | Required registration |
-| --- | --- |
-| `RUNWAY_WORKSPACE_ID` | Workspace UUID shared by Runway and Kanbanger |
-| `RUNWAY_REPOSITORY_ID` | Exact registered repository ID of the Flightdeck source in Forgejo |
-| `RUNWAY_SPECIFICATION_ID` | UUID of the approved Flightdeck shaping session mapped to `runway-launch` |
-| `RUNWAY_SPEC_REVISION` | Approved positive decimal revision with no leading zeros |
-| `RUNWAY_PLAN_REVISION` | Canonical published plan digest in `sha256:<64 lowercase hex>` form |
-| `RUNWAY_STAGING_ENVIRONMENT_ID` | Registered staging deployment target |
-| `RUNWAY_PRODUCTION_ENVIRONMENT_ID` | Separate registered deployment target for `runway.gmac.io` |
+| Protected variable                 | Required registration                                                     |
+| ---------------------------------- | ------------------------------------------------------------------------- |
+| `RUNWAY_WORKSPACE_ID`              | Workspace UUID shared by Runway and Kanbanger                             |
+| `RUNWAY_REPOSITORY_ID`             | Exact registered repository ID of the Flightdeck source in Forgejo        |
+| `RUNWAY_SPECIFICATION_ID`          | UUID of the approved Flightdeck shaping session mapped to `runway-launch` |
+| `RUNWAY_SPEC_REVISION`             | Approved positive decimal revision with no leading zeros                  |
+| `RUNWAY_PLAN_REVISION`             | Canonical published plan digest in `sha256:<64 lowercase hex>` form       |
+| `RUNWAY_STAGING_ENVIRONMENT_ID`    | Registered staging deployment target                                      |
+| `RUNWAY_PRODUCTION_ENVIRONMENT_ID` | Separate registered deployment target for `runway.gmac.io`                |
 
 Supply distinct short-lived staging grants as environment secrets. `RUNWAY_APPLICATION_TOKEN` needs the Runway staging MCP audience and `flightdeck:read flightdeck:write`. `RUNWAY_PDP_TOKEN` needs the Gatekeeper PDP audience and `authzen:evaluate`. Restrict the principal to the approved workspace and required actions `flightdeck.read`, `runway.clearance.read`, `flightdeck.run.dispatch` and `flightdeck.leg.dispatch`. The controller owns the provider credentials and checks the current specification, verdict, policy, approvals and authorization again at dispatch.
 

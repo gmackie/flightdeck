@@ -52,12 +52,12 @@ test("production isolates Runway, its issuer, callback and persistent resources 
 test("staging accepts only hashes pinned to the reviewed workspace and Forgejo origin", () => {
   const pin = {
     workspaceId: workspace,
-    sourceWorkspaceId: "c7f20833-da7f-4b13-954c-7664bb351b10",
+    sourceWorkspaceId: "11111111-2222-3333-4444-555555555555",
     forgejoOrigin: "https://git.forgegraf.com",
     sha256: "a".repeat(64),
     forgejoSha256: "b".repeat(64),
   };
-  assert.deepEqual(JSON.parse(catalogPin(JSON.stringify(pin))), pin);
+  assert.deepEqual(JSON.parse(catalogPin(JSON.stringify(pin), pin.sourceWorkspaceId)), pin);
   for (const change of [
     { workspaceId: "other" },
     { sourceWorkspaceId: "other" },
@@ -66,6 +66,7 @@ test("staging accepts only hashes pinned to the reviewed workspace and Forgejo o
     { forgejoSha256: "" },
     { other: 1 },
   ])
-    assert.throws(() => catalogPin(JSON.stringify({ ...pin, ...change })));
+    assert.throws(() => catalogPin(JSON.stringify({ ...pin, ...change }), pin.sourceWorkspaceId));
   assert.throws(() => catalogPin(""));
+  assert.throws(() => catalogPin(JSON.stringify(pin), ""));
 });

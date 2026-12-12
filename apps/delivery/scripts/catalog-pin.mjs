@@ -1,13 +1,18 @@
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 
-export function catalogPin(raw) {
+export function catalogPin(raw, source = process.env.RUNWAY_STAGING_SOURCE_WORKSPACE_ID) {
   assert.ok(raw, "Set the reviewed RUNWAY_CATALOG_PIN before deployment");
   const pin = JSON.parse(raw);
   const { workspaceId, sourceWorkspaceId, forgejoOrigin, sha256, forgejoSha256 } = pin;
   const expected = { workspaceId, sourceWorkspaceId, forgejoOrigin, sha256, forgejoSha256 };
   assert.equal(workspaceId, "e3d5ca9f-afaa-4276-8b8b-494eeaa80457");
-  assert.equal(sourceWorkspaceId, "c7f20833-da7f-4b13-954c-7664bb351b10");
+  assert.match(
+    source,
+    /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/,
+    "Configure the source workspace independently",
+  );
+  assert.equal(sourceWorkspaceId, source);
   assert.equal(forgejoOrigin, "https://git.forgegraf.com");
   assert.match(sha256, /^[0-9a-f]{64}$/);
   assert.match(forgejoSha256, /^[0-9a-f]{64}$/);
