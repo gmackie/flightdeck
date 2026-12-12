@@ -47,11 +47,11 @@ Provision the executor separately with these reviewed inputs.
 
 The executor only calls the fixed private origin `https://runway-deploy-provider.internal`. The provider must independently enforce the workspace, environment, target and admitted epoch at mutation time. Every endpoint returns HTTP 200 with the exact JSON shape below on success. Other responses require reconciliation.
 
-| Method and path | Contract |
-| --- | --- |
-| `GET /v1/targets/:targetId` | Return `{ targetId, workspaceId, environmentId, epoch }` from authoritative provider state. |
-| `POST /v1/targets/:targetId/operations` | Accept `{ targetId, ...execute }` with `Idempotency-Key` equal to the operation ID. Compare-and-set the admitted epoch and advance it by one after a successful applied deployment. |
-| `GET /v1/targets/:targetId/operations/:operationId` | Return the same job and its observed outcome. Never start work on GET. |
+| Method and path                                     | Contract                                                                                                                                                                            |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/targets/:targetId`                         | Return `{ targetId, workspaceId, environmentId, epoch }` from authoritative provider state.                                                                                         |
+| `POST /v1/targets/:targetId/operations`             | Accept `{ targetId, ...execute }` with `Idempotency-Key` equal to the operation ID. Compare-and-set the admitted epoch and advance it by one after a successful applied deployment. |
+| `GET /v1/targets/:targetId/operations/:operationId` | Return the same job and its observed outcome. Never start work on GET.                                                                                                              |
 
 Both operation responses contain `{ targetId, workspaceId, operationId, subjectDigest, status }` and exactly one `receipt` for terminal or uncertain outcomes. Supply the admitted artifact and epoch even on failure. A more certain observation retains the external job reference and uses a new receipt ID. The executor independently reads the target epoch before accepting success or a failure without effects. A failed deployment with effects remains fenced. Cloudflare promotion also requires the version and health evidence in [production promotion](production-promotion.md).
 

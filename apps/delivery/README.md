@@ -55,7 +55,7 @@ The state, audit event and outbox row are committed together. Event delivery is 
 | `apps/delivery/src/objects.ts`            | Durable coordination, executor readback, outbox delivery, encrypted session storage                             |
 | `apps/delivery/src/auth.ts`               | Nathan grant validation and Gatekeeper self-evaluation                                                          |
 | `apps/delivery/src/oauth-bridge.ts`       | Reusable dual-resource PKCE BFF and AES-GCM session encryption                                                  |
-| `apps/delivery/src/executor.ts`             | Private v1 deploy service, durable ownership, provider reconciliation and immutable receipts                    |
+| `apps/delivery/src/executor.ts`           | Private v1 deploy service, durable ownership, provider reconciliation and immutable receipts                    |
 | `apps/delivery/src/providers.ts`          | Strict Verify/OpenApproval resolvers and trusted executor bridge                                                |
 | `apps/delivery/src/openapproval.ts`       | Private clearance transport, exact policy registry, durable submissions, execution claims and result settlement |
 | `packages/delivery/src/openapproval.ts`   | Authority record validation and stable admission snapshots                                                      |
