@@ -87,7 +87,7 @@ export function clearanceRegistration(
 
 /** Private service binding only. There is intentionally no public URL/network fallback. */
 export async function openApprovalRequest(
-  env: DeliveryEnv,
+  env: Pick<DeliveryEnv, "OPEN_APPROVAL_CLEARANCE" | "OPEN_APPROVAL_RUNWAY_BRIDGE_TOKEN">,
   operation: "submit" | "read" | "claim-execution" | "record-result",
   payload: unknown,
 ) {

@@ -408,7 +408,6 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
               serviceBindings: { RUNWAY_AUTHORITY: "approval-authority-test" },
               durableObjects: {
                 RUNWAY_CLEARANCES: { className: "RunwayClearanceRequest", useSQLite: true },
-                APPROVAL_REQUESTS: { className: "NathanHeldChangeRequest", useSQLite: true },
               },
             },
             {
