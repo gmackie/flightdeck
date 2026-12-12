@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import test from "node:test";
 import { createHash } from "node:crypto";
-import { previewCatalogSources, compareSourceCandidate } from "../src/catalog-sources.ts";
+import test from "node:test";
+import { compareSourceCandidate, previewCatalogSources } from "../src/catalog-sources.ts";
 
 const host = "https://git.example.test";
 const system = "system:gmacko/weather",

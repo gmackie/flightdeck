@@ -15,9 +15,9 @@ import {
   SqlFlightStore,
   validId,
 } from "@flightdeckhq/delivery";
-import { workspaceCatalog } from "./catalog-import.ts";
 import { authorizeSecretPlanning } from "./auth.ts";
 import type { AuthContext, DeliveryEnv } from "./bindings.ts";
+import { workspaceCatalog } from "./catalog-import.ts";
 import {
   type ExecutionRequest,
   executionCatalog,

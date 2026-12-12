@@ -8,7 +8,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   stage:
-    if: github.repository == 'gmackie/flightdeck'
+    if: github.repository == 'gmackie/flightdeck' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     defaults:
@@ -42,6 +42,7 @@ jobs:
           fi
       - name: Deploy real Runway Worker, isolated from analytics
         env:
+          RUNWAY_CATALOG_PIN: ${{ vars.RUNWAY_STAGING_CATALOG_PIN }}
           APP_CLIENT_ID: ${{ vars.RUNWAY_STAGING_NATHAN_CLIENT_ID }}
           PDP_CLIENT_ID: ${{ vars.RUNWAY_STAGING_PDP_CLIENT_ID }}
           PDP_AUDIENCE: ${{ vars.RUNWAY_STAGING_PDP_AUDIENCE }}
@@ -60,6 +61,7 @@ jobs:
             false) args=() ;;
             *) echo "::error::RUNWAY_STAGING_SIGN_IN_READY must be true or false"; exit 1 ;;
           esac
-          npx wrangler deploy --config wrangler.jsonc "${args[@]}"
+          pin=$(node scripts/catalog-pin.mjs)
+          npx wrangler deploy --env="" --config wrangler.jsonc "${args[@]}" --var "RUNWAY_CATALOG_PIN:$pin" --message "Runway staging $GITHUB_SHA"
       - name: Check staging health, Nathan readiness and anonymous denial
         run: node scripts/check-staging.mjs

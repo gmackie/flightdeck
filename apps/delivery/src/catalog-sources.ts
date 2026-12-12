@@ -25,7 +25,7 @@ function label(value: unknown) {
     typeof value === "string" &&
       value.trim().length > 0 &&
       value.length <= 256 &&
-      !/[\x00-\x1f]/.test(value),
+      !/\p{Cc}/u.test(value),
     "Invalid catalog title",
   );
   return value;

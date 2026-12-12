@@ -113,9 +113,11 @@ export default {
       }
       const oauth = await handleOAuth(original, oauthConfig(env), oauthPorts(env));
       if (oauth) return secure(oauth);
-      let auth;
+      // A slow upload must not retain a decision made before revocation.
+      const buffered = path === "/mcp" ? await boundedRequest(original) : undefined;
+      let identity;
       try {
-        auth = await authenticate(original, env);
+        identity = await authenticate(buffered ?? original, env);
       } catch (error) {
         if (
           original.method === "GET" &&
@@ -126,6 +128,8 @@ export default {
           return secure(Response.redirect(new URL("/login", original.url).toString(), 303));
         throw error;
       }
+
+      const { auth, grant } = identity;
       if (path === "/api/me")
         return secure(
           Response.json({
@@ -139,9 +143,20 @@ export default {
       const catalogUpload =
         original.method === "POST" &&
         /^\/api\/v1\/workspaces\/[^/]+\/migration\/catalog$/.test(path);
-      const request = await boundedRequest(original, catalogUpload ? 524288 : undefined);
+      const request =
+        buffered ?? (await boundedRequest(original, catalogUpload ? 524288 : undefined));
       const caller = deliveryCaller(env, auth);
-      if (path === "/mcp") return secure(await serveMcp(request, caller));
+      if (path === "/mcp") {
+        if (auth.applicationToken === auth.pdpToken)
+          throw new DeliveryError(
+            "pdp_grant_required",
+            "A separate Gatekeeper PDP grant is required.",
+            401,
+          );
+
+        return secure(await serveMcp(request, caller, grant));
+      }
+
       if (path.startsWith("/api/")) return secure(await serveHttpApi(request, caller));
       if (!["GET", "HEAD"].includes(request.method))
         throw new DeliveryError("method_not_allowed", "This resource is read only.", 405);
