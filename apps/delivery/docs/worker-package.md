@@ -31,12 +31,12 @@ node --test test/worker-package.test.ts
 
 Each destination must be new. Keep the entire directory in protected, immutable artifact storage. The CLI prints the flight Artifact digest, file counts and verification flags. For independent verification, get the expected digest from the reviewed flight. Never trust a digest obtained only from downloaded bytes.
 
-| Package member | Runway input | Atlas input |
-| --- | --- | --- |
-| `modules/` | Wrangler `build/worker.js` and compiled modules | Cloudflare Build Output v1 `workers/default/bundle/index.js` and modules |
-| `assets/` | Staged `.assets/` including prototype | Same output's `assets/` |
-| `migrations/` | Ordered SQLite Durable Object steps from `wrangler.jsonc` in canonical `durable-objects.json` | Unmodified, sequential `migrations/NNNN_name.sql` files |
-| `worker-package.json` | Sealed flight, Worker and shared class indexes, companion metadata | Sealed flight, Worker index, companion metadata |
+| Package member        | Runway input                                                                                  | Atlas input                                                              |
+| --------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `modules/`            | Wrangler `build/worker.js` and compiled modules                                               | Cloudflare Build Output v1 `workers/default/bundle/index.js` and modules |
+| `assets/`             | Staged `.assets/` including prototype                                                         | Same output's `assets/`                                                  |
+| `migrations/`         | Ordered SQLite Durable Object steps from `wrangler.jsonc` in canonical `durable-objects.json` | Unmodified, sequential `migrations/NNNN_name.sql` files                  |
+| `worker-package.json` | Sealed flight, Worker and shared class indexes, companion metadata                            | Sealed flight, Worker index, companion metadata                          |
 
 The canonical `runway.flight-manifest/v1` seals module indexes using `runway.artifact-index/v1`. Its build ID is the canonical SHA-256 of the `runway.worker-package/v1` release descriptor, including the original build ID, asset paths, migration paths, exact sizes and byte digests. Runway classes share the compiled module. Only `modules/` is a module upload source. Pass each index to the [Alchemy verifier](../../runway-alchemy/README.md) with `directory: "modules"` and `bundleId: index.kind` for static import and export checks. Source maps, Wrangler's timestamped README and raw environment configuration stay outside the package. The packer assumes reviewed, credential-free build output. It does not scan payloads for secrets.
 

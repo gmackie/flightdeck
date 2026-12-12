@@ -130,7 +130,7 @@ The repository build uses #69's tested control-plane implementation and the Runw
 | Setting or integration                           | Required state                                                                                                               |
 | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
 | `FLIGHTDECK_ORIGIN`                              | Dedicated reviewed HTTPS origin, no path or trailing slash                                                                   |
-| `NATHAN_ORIGIN`, `NATHAN_ISSUER`                 | Stage-specific identity origin and exact access-token issuer                                                               |
+| `NATHAN_ORIGIN`, `NATHAN_ISSUER`                 | Stage-specific identity origin and exact access-token issuer                                                                 |
 | `NATHAN_RESOURCE`                                | A registered Runway resource with read/write scopes and app mapping                                                          |
 | `NATHAN_CLIENT_ID`                               | Registered public PKCE client with exact `${FLIGHTDECK_ORIGIN}/auth/callback` redirect                                       |
 | `GATEKEEPER_RESOURCE`                            | Dedicated registered PDP audience/resource with `authzen:evaluate` scope                                                     |
@@ -139,11 +139,11 @@ The repository build uses #69's tested control-plane implementation and the Runw
 | `FLIGHTDECK_GATEKEEPER_RESOURCES`                | JSON map such as `{ "workspace-id": { "delivery": "registered-resource-id" } }`                                              |
 | `SESSION_ENCRYPTION_KEY`                         | Secret containing 32 random bytes encoded as base64url                                                                       |
 | `KANBANGER` / `KANBANGER_ORIGIN`                 | Trusted service binding and exact HTTPS origin for Kanbanger's workspace-scoped REST API                                     |
-| `KANBANGER_READ_TOKEN`                           | Production credential with read-only access to the registered projects’ shaping summaries                                  |
-| `KANBANGER_PLAN_PROJECTS`                        | Production JSON map from workspace ID and Flight Plan ID to the native Kanbanger project ID                                |
-| `KANBANGER_STAGING_READ_TOKEN`                   | Separate beta read credential for the staging Worker only                                                                  |
-| `KANBANGER_STAGING_PLAN_PROJECTS`                | Staging map of beta workspaces and plans to beta Kanbanger projects                                                        |
-| `RUNWAY_STAGING_ENVIRONMENT_IDS`                 | Staging JSON map from workspace ID to an array of approved sandbox target IDs                                              |
+| `KANBANGER_READ_TOKEN`                           | Production credential with read-only access to the registered projects’ shaping summaries                                    |
+| `KANBANGER_PLAN_PROJECTS`                        | Production JSON map from workspace ID and Flight Plan ID to the native Kanbanger project ID                                  |
+| `KANBANGER_STAGING_READ_TOKEN`                   | Separate beta read credential for the staging Worker only                                                                    |
+| `KANBANGER_STAGING_PLAN_PROJECTS`                | Staging map of beta workspaces and plans to beta Kanbanger projects                                                          |
+| `RUNWAY_STAGING_ENVIRONMENT_IDS`                 | Staging JSON map from workspace ID to an array of approved sandbox target IDs                                                |
 | `VERIFY` / `VERIFY_ORIGIN`                       | Deployed Verify authority exposing immutable verdict reads with current producer-trust checks                                |
 | `VERIFY_NATHAN_TOKEN`, `VERIFY_GATEKEEPER_TOKEN` | Scoped machine grants for the same resolver principal in Verify and the PDP                                                  |
 | `OPEN_APPROVAL_CLEARANCE`                        | Private service binding to the named `RunwayClearanceBridge`; required for every new automatic/manual admission              |
