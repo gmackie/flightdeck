@@ -5,8 +5,8 @@ import { applicationGrant, authorize, principalId } from "../src/auth.ts";
 import type { AuthContext } from "../src/bindings.ts";
 import type { DeliveryCaller } from "../src/client.ts";
 import { boundedRequest, serveHttpApi } from "../src/http-api.ts";
-import { serveMcp } from "../src/mcp.ts";
 import type { RpcOperation } from "../src/objects.ts";
+import { serveWithGrant as serveMcp } from "./mcp-fixture.ts";
 
 const h = (character: string) => `sha256:${character.repeat(64)}`;
 const actor = { issuer: "https://id.example/api/auth", subject: "user-1" };

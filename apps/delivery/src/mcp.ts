@@ -1,12 +1,33 @@
 import { DeliveryError } from "@flightdeckhq/delivery";
-import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import {
+  createMcpHandler,
+  McpServer,
+  type StandardSchemaWithJSON,
+  type ToolAnnotations,
+  type ToolCallback,
+} from "@modelcontextprotocol/server";
 import { Schema } from "effect";
 import { type DeliveryCaller, invoke } from "./client.ts";
+import { type ApplicationGrant, mcpToolAccess, type ToolScope } from "./mcp-policy.ts";
 import * as C from "./schemas.ts";
 
 /** All tools call the same coordinator commands as REST. No resource has a mutation back door. */
-export function mcpServer(caller: DeliveryCaller): McpServer {
+function mcpServer(caller: DeliveryCaller, canUse: ReturnType<typeof mcpToolAccess>): McpServer {
   const server = new McpServer({ name: "runway", version: "0.1.0" });
+
+  // Keep the SDK's tools/list handler even for an empty catalog. Remove ineligible
+  // names before connecting so tools/call cannot reach validation or the coordinator.
+  function registerTool<Input extends StandardSchemaWithJSON>(
+    scope: ToolScope,
+    name: string,
+    config: { description: string; inputSchema: Input; annotations: ToolAnnotations },
+    handler: ToolCallback<Input>,
+  ) {
+    const tool = server.registerTool(name, config, handler);
+
+    if (!canUse(name, scope)) tool.remove();
+  }
+
   const output = async (work: () => Promise<unknown>) => {
     try {
       const result = await work();
@@ -49,7 +70,9 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
     idempotentHint: true,
     openWorldHint: true,
   };
-  server.registerTool(
+
+  registerTool(
+    "flightdeck:write",
     "runway_clearance_request",
     {
       description:
@@ -75,7 +98,8 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
         ),
       ),
   );
-  server.registerTool(
+  registerTool(
+    "flightdeck:read",
     "runway_clearance_get",
     {
       description:
@@ -96,8 +120,10 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
         ),
       ),
   );
+
   for (const toolName of ["runway_status", "flightdeck_status"])
-    server.registerTool(
+    registerTool(
+      "flightdeck:read",
       toolName,
       {
         description:
@@ -107,7 +133,8 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
       },
       (input) => output(() => invoke(caller, input.workspaceId, { type: "status" }, C.Status)),
     );
-  server.registerTool(
+  registerTool(
+    "flightdeck:read",
     "runway_runner_fleet",
     {
       description:
@@ -118,7 +145,8 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
     (input) =>
       output(() => invoke(caller, input.workspaceId, { type: "fleetRead" }, C.RunnerFleetView)),
   );
-  server.registerTool(
+  registerTool(
+    "flightdeck:read",
     "runway_runner_events",
     {
       description:
@@ -136,7 +164,8 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
         ),
       ),
   );
-  server.registerTool(
+  registerTool(
+    "flightdeck:read",
     "runway_runner_samples",
     {
       description:
@@ -154,8 +183,10 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
         ),
       ),
   );
+
   for (const toolName of ["runway_plans", "flightdeck_plans"])
-    server.registerTool(
+    registerTool(
+      "flightdeck:read",
       toolName,
       {
         description: "List published Flight Plans visible to the current principal.",
@@ -164,8 +195,10 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
       },
       (input) => output(() => invoke(caller, input.workspaceId, { type: "listPlans" }, C.Plans)),
     );
+
   for (const toolName of ["runway_plan_publish", "flightdeck_plan_publish"])
-    server.registerTool(
+    registerTool(
+      "flightdeck:write",
       toolName,
       {
         description:
@@ -178,8 +211,10 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
           invoke(caller, input.workspaceId, { type: "publish", plan: input.plan }, C.Plan),
         ),
     );
+
   for (const toolName of ["runway_plan", "flightdeck_plan"])
-    server.registerTool(
+    registerTool(
+      "flightdeck:read",
       toolName,
       {
         description: "Read one exact immutable Flight Plan revision.",
@@ -196,8 +231,10 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
           ),
         ),
     );
+
   for (const toolName of ["runway_flights", "flightdeck_flights"])
-    server.registerTool(
+    registerTool(
+      "flightdeck:read",
       toolName,
       {
         description: "List visible flights and observed status.",
@@ -206,8 +243,10 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
       },
       (input) => output(() => invoke(caller, input.workspaceId, { type: "listRuns" }, C.Runs)),
     );
+
   for (const toolName of ["runway_flight", "flightdeck_flight"])
-    server.registerTool(
+    registerTool(
+      "flightdeck:read",
       toolName,
       {
         description: "Read one flight with version, legs, receipts and audit events.",
@@ -219,8 +258,10 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
           invoke(caller, input.workspaceId, { type: "getRun", runId: input.runId }, C.Run),
         ),
     );
+
   for (const toolName of ["runway_start", "flightdeck_start"])
-    server.registerTool(
+    registerTool(
+      "flightdeck:write",
       toolName,
       {
         description:
@@ -240,8 +281,10 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
           ),
         ),
     );
+
   for (const toolName of ["runway_binding", "flightdeck_binding"])
-    server.registerTool(
+    registerTool(
+      "flightdeck:read",
       toolName,
       {
         description:
@@ -259,8 +302,10 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
           ),
         ),
     );
+
   for (const toolName of ["runway_command", "flightdeck_command"])
-    server.registerTool(
+    registerTool(
+      "flightdeck:write",
       toolName,
       {
         description:
@@ -285,8 +330,10 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
           ),
         ),
     );
+
   for (const toolName of ["runway_receipt_record", "flightdeck_receipt_record"])
-    server.registerTool(
+    registerTool(
+      "flightdeck:write",
       toolName,
       {
         description:
@@ -313,8 +360,10 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
           ),
         ),
     );
+
   for (const toolName of ["runway_events", "flightdeck_events"])
-    server.registerTool(
+    registerTool(
+      "flightdeck:read",
       toolName,
       {
         description:
@@ -332,7 +381,8 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
           ),
         ),
     );
-  server.registerTool(
+  registerTool(
+    "flightdeck:read",
     "runway_execution_providers",
     {
       description:
@@ -345,7 +395,8 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
         invoke(caller, input.workspaceId, { type: "executionProviders" }, C.ExecutionCatalog),
       ),
   );
-  server.registerTool(
+  registerTool(
+    "flightdeck:read",
     "runway_build_plan",
     {
       description:
@@ -363,7 +414,8 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
         ),
       ),
   );
-  server.registerTool(
+  registerTool(
+    "flightdeck:read",
     "runway_catalog_read",
     {
       description:
@@ -374,7 +426,8 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
     (input) =>
       output(() => invoke(caller, input.workspaceId, { type: "catalogRead" }, Schema.Unknown)),
   );
-  server.registerTool(
+  registerTool(
+    "flightdeck:read",
     "runway_forgegraph_import_preview",
     {
       description:
@@ -392,7 +445,8 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
         ),
       ),
   );
-  server.registerTool(
+  registerTool(
+    "flightdeck:read",
     "runway_fleet_adoption_preview",
     {
       description:
@@ -410,7 +464,8 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
         ),
       ),
   );
-  server.registerTool(
+  registerTool(
+    "flightdeck:read",
     "runway_manifest_inspect",
     {
       description:
@@ -428,7 +483,8 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
         ),
       ),
   );
-  server.registerTool(
+  registerTool(
+    "flightdeck:read",
     "runway_manifest_leg_plan",
     {
       description:
@@ -449,7 +505,8 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
         ),
       ),
   );
-  server.registerTool(
+  registerTool(
+    "runway:secrets:read",
     "runway_secret_intake_preview",
     {
       description:
@@ -481,8 +538,15 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
   );
   return server;
 }
-export async function serveMcp(request: Request, caller: DeliveryCaller): Promise<Response> {
-  const handler = createMcpHandler(() => mcpServer(caller), {
+
+export async function serveMcp(
+  request: Request,
+  caller: DeliveryCaller,
+  grant: ApplicationGrant,
+): Promise<Response> {
+  const canUse = mcpToolAccess(grant);
+
+  const handler = createMcpHandler(() => mcpServer(caller, canUse), {
     legacy: "stateless",
     responseMode: "json",
     maxRequestBodySize: 262144,

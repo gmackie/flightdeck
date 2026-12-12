@@ -4,8 +4,8 @@ import { sealFlightManifest } from "@flightdeckhq/delivery";
 import { manifestFixture } from "../../../packages/delivery/tests/fixtures/flight-manifest.ts";
 import type { DeliveryCaller } from "../src/client.ts";
 import { serveHttpApi } from "../src/http-api.ts";
-import { serveMcp } from "../src/mcp.ts";
 import type { RpcOperation } from "../src/objects.ts";
+import { serveWithGrant as serveMcp } from "./mcp-fixture.ts";
 
 function mcpRequest(name: string, args: Record<string, unknown>) {
   return new Request("https://runway.example/mcp", {

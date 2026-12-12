@@ -14,6 +14,8 @@ export interface NathanVerifier {
         scopes: string[];
         exp: number;
         principalKind: "agent";
+        // Validate at the MCP boundary. Web sessions do not require a tool catalog.
+        tools?: unknown;
       }
   >;
 }
