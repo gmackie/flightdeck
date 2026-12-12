@@ -18,6 +18,15 @@ export const DeliveryApi = HttpApi.make("runway.delivery.v1").add(
       payload: C.ExecutionRequest,
       success: C.ExecutionProposal,
     }),
+    HttpApiEndpoint.get("catalogRead", `${root}/migration/catalog`, {
+      params: C.Workspace,
+      success: Schema.Unknown,
+    }),
+    HttpApiEndpoint.post("catalogImport", `${root}/migration/catalog`, {
+      params: C.Workspace,
+      payload: C.CatalogImport,
+      success: Schema.Unknown,
+    }),
     HttpApiEndpoint.post("forgeGraphImportPreview", `${root}/migration/forgegraph/inspect`, {
       params: C.Workspace,
       payload: C.MigrationInput,
@@ -194,6 +203,26 @@ export async function serveHttpApi(request: Request, caller: DeliveryCaller): Pr
       );
     }
   }
+  if (
+    request.method === "POST" &&
+    /^\/api\/v1\/workspaces\/[^/]+\/migration\/catalog$/.test(new URL(request.url).pathname)
+  ) {
+    try {
+      Schema.decodeUnknownSync(C.CatalogImport, { onExcessProperty: "error" })(
+        await request.clone().json(),
+      );
+    } catch {
+      return Response.json(
+        {
+          error: {
+            code: "invalid_catalog_request",
+            message: "Provide only the exact Atlas handoff and Forgejo inventory text.",
+          },
+        },
+        { status: 400, headers: { "cache-control": "no-store" } },
+      );
+    }
+  }
   const manifestRoute =
     request.method === "POST"
       ? new URL(request.url).pathname.match(
@@ -254,6 +283,19 @@ export async function serveHttpApi(request: Request, caller: DeliveryCaller): Pr
             params.workspaceId,
             { type: "executionPlan", input: payload },
             C.ExecutionProposal,
+          ),
+        ),
+      )
+      .handle("catalogRead", ({ params }) =>
+        handle(() => invoke(caller, params.workspaceId, { type: "catalogRead" }, Schema.Unknown)),
+      )
+      .handle("catalogImport", ({ params, payload }) =>
+        handle(() =>
+          invoke(
+            caller,
+            params.workspaceId,
+            { type: "catalogImport", input: payload },
+            Schema.Unknown,
           ),
         ),
       )

@@ -137,7 +137,10 @@ export default {
             authMethod: "delegated Nathan grants",
           }),
         );
-      const request = await boundedRequest(original);
+      const catalogUpload =
+        original.method === "POST" &&
+        /^\/api\/v1\/workspaces\/[^/]+\/migration\/catalog$/.test(path);
+      const request = await boundedRequest(original, catalogUpload ? 524288 : undefined);
       const caller = deliveryCaller(env, auth);
       if (path === "/mcp") return secure(await serveMcp(request, caller));
       if (path.startsWith("/api/")) return secure(await serveHttpApi(request, caller));

@@ -150,3 +150,40 @@ test("keeps schedules and repeated host services separate", async () => {
   );
   assert.equal(result.workloads[2]?.schedule, "0 * * * *");
 });
+test("Forgejo snapshot reads only reviewed paths and strips all provider extras", async () => {
+  const { observeForgejo } = await import("../scripts/forgejo-snapshot.mjs");
+  const { raw, expected, repo } = fixture();
+  const pin = { ...expected, forgejoOrigin: "https://git.forgegraf.com" };
+  const paths: string[] = [];
+  const spy = async (url: string, options: RequestInit) => {
+    paths.push(url);
+    assert.equal(options.redirect, "error");
+    assert.equal(new Headers(options.headers).get("authorization"), "token fixture");
+    return Response.json(
+      paths.length === 1
+        ? {
+            ...repo,
+            html_url: pin.forgejoOrigin + "/example/Site",
+            permissions: { push: true },
+            extra: "redacted",
+          }
+        : { name: "main", commit: { id: repo.head, message: "redacted" } },
+    );
+  };
+  await assert.rejects(observeForgejo(raw + " ", pin, "fixture", spy));
+  assert.equal(paths.length, 0);
+  const result = await observeForgejo(raw, pin, "fixture", spy);
+  assert.deepEqual(paths, [
+    "https://git.forgegraf.com/api/v1/repos/example/site",
+    "https://git.forgegraf.com/api/v1/repos/example/site/branches/main",
+  ]);
+  assert.doesNotMatch(result.forgejo, /redacted|fixture/);
+  assert.equal(result.pin.forgejoSha256, createHash("sha256").update(result.forgejo).digest("hex"));
+  assert.equal(JSON.parse(result.forgejo)[0].head, repo.head);
+  await assert.rejects(
+    observeForgejo(raw, pin, "fixture", async () => new Response(null, { status: 403 })),
+  );
+  await assert.rejects(
+    observeForgejo(raw, pin, "fixture", async () => new Response(null, { status: 404 })),
+  );
+});

@@ -364,6 +364,17 @@ export function mcpServer(caller: DeliveryCaller): McpServer {
       ),
   );
   server.registerTool(
+    "runway_catalog_read",
+    {
+      description:
+        "Read the persisted Atlas and Forgejo migration inventory and receipt for this workspace. Repository observations confer no delivery authority.",
+      inputSchema: C.standard(Schema.Struct(C.Workspace)),
+      annotations: read,
+    },
+    (input) =>
+      output(() => invoke(caller, input.workspaceId, { type: "catalogRead" }, Schema.Unknown)),
+  );
+  server.registerTool(
     "runway_forgegraph_import_preview",
     {
       description:

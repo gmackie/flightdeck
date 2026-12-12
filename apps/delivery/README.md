@@ -2,6 +2,10 @@
 
 Runway coordinates application delivery. The existing Flightdeck analytics Worker and SDKs follow their separate Dataflare migration. The delivery application retains its existing OAuth scopes, policy action IDs, and MCP tool names so registered clients can upgrade independently.
 
+## Atlas inventory and Forgejo
+
+The **Catalog** tab shows the active workspace migration inventory. Search by product, Kanbanger project, repository or workload and check unresolved records. The [catalog import and verification guide](catalog-sources.md) covers Forgejo snapshot collection, pinning, delegated grants, replay and recovery. Delivery authority remains separate from inventory.
+
 ## Runner fleet / compute admission (migration in progress)
 
 The Runway consolidation branch now includes an **isolated SQLite Durable Object** for native fleet state and operational telemetry, a conservative OS/CPU/RAM/scratch scheduler, generation/fence-bound reservations, quarantine on unreconciled expiry, and authenticated read-only REST/MCP inspection. The live UI has a **Runner Fleet** tab with real recorded host metrics and explicit empty/unavailable states, not synthetic records.

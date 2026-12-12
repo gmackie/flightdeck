@@ -20,6 +20,16 @@ function identifier(value: unknown): string {
   );
   return value;
 }
+function label(value: unknown) {
+  check(
+    typeof value === "string" &&
+      value.trim().length > 0 &&
+      value.length <= 256 &&
+      !/[\x00-\x1f]/.test(value),
+    "Invalid catalog title",
+  );
+  return value;
+}
 function path(value: unknown): string {
   check(typeof value === "string" && value.split("/").length === 2, "Expected owner/repository");
   value.split("/").forEach(identifier);
@@ -115,16 +125,27 @@ export async function previewCatalogSources(raw: string, expected: Snapshot, inv
     claims = new Set<string>(),
     ids = new Set<string>(),
     domains = new Set<string>();
-  for (const p of rows(catalog.products)) {
+  const products = rows(catalog.products).map((p) => {
     unique(ids, identifier(p.id));
     unique(domains, ref(p.domain, "domain"));
     const entries = rows(p.systems);
     check(entries.length, "Missing product System");
-    for (const s of entries) {
-      unique(systems, ref(s.ref, "system"));
-      if (s.projectId !== null) unique(claims, identifier(s.projectId));
-    }
-  }
+    const members = entries.map((s) => {
+      const system = unique(systems, ref(s.ref, "system"));
+      const projectId = s.projectId === null ? null : unique(claims, identifier(s.projectId));
+      return {
+        ref: system,
+        projectId,
+        projectName: s.projectName == null ? null : label(s.projectName),
+      };
+    });
+    return {
+      id: identifier(p.id),
+      name: p.name === undefined ? ref(p.domain, "domain") : label(p.name),
+      domain: ref(p.domain, "domain"),
+      systems: members,
+    };
+  });
   const repoIds = new Set<string>(),
     paths = new Set<string>();
   const repositories = rows(catalog.repositories).map((item) => {
@@ -214,6 +235,8 @@ export async function previewCatalogSources(raw: string, expected: Snapshot, inv
       id,
       component,
       system,
+      ref: ref(item.ref, "resource"),
+      name: item.name === undefined ? id : label(item.name),
       stageId: identifier(item.stageId),
       stage: identifier(item.stage),
       type,
@@ -230,6 +253,7 @@ export async function previewCatalogSources(raw: string, expected: Snapshot, inv
     catalogSha256: hash,
     executionEnabled: false,
     writerTransfer: false,
+    products,
     repositories,
     components,
     workloads: workloads.map((w) => ({

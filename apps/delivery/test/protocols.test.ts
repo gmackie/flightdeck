@@ -442,3 +442,36 @@ test("body bounds apply to streamed input before protocol decoding", async () =>
     { code: "body_too_large" },
   );
 });
+test("catalog MCP and REST read the same durable inventory", async () => {
+  const received: RpcOperation[] = [];
+  const caller: DeliveryCaller = {
+    async call(workspaceId, operation) {
+      assert.equal(workspaceId, "acme");
+      received.push(operation);
+      return { ok: true, value: { receipt: { writerTransfer: false } } };
+    },
+  };
+  const rest = await serveHttpApi(
+    new Request("https://flightdeck.example/api/v1/workspaces/acme/migration/catalog"),
+    caller,
+  );
+  const mcp = await serveMcp(
+    new Request("https://flightdeck.example/mcp", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+        "mcp-protocol-version": "2025-11-25",
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: { name: "runway_catalog_read", arguments: { workspaceId: "acme" } },
+      }),
+    }),
+    caller,
+  );
+  assert.deepEqual((await mcpResult(mcp)).result.structuredContent.result, await rest.json());
+  assert.deepEqual(received, [{ type: "catalogRead" }, { type: "catalogRead" }]);
+});

@@ -15,6 +15,7 @@ import {
   SqlFlightStore,
   validId,
 } from "@flightdeckhq/delivery";
+import { workspaceCatalog } from "./catalog-import.ts";
 import { authorizeSecretPlanning } from "./auth.ts";
 import type { AuthContext, DeliveryEnv } from "./bindings.ts";
 import {
@@ -40,6 +41,8 @@ export type RpcOperation =
   | { type: "executionProviders" }
   | { type: "executionPlan"; input: ExecutionRequest }
   | { type: "fleetAdoptionPreview"; providerId: string }
+  | { type: "catalogRead" }
+  | { type: "catalogImport"; input: { handoff: string; forgejo: string } }
   | { type: "forgeGraphImportPreview"; configuration: unknown }
   | { type: "manifestInspect"; manifest: unknown }
   | { type: "manifestLegPlan"; input: ManifestLegRequest }
@@ -101,6 +104,9 @@ export class DeliveryCoordinator extends DurableObject<DeliveryEnv> {
   constructor(ctx: DurableObjectState, env: DeliveryEnv) {
     super(ctx, env);
     this.store = new SqlFlightStore(ctx.storage.sql, ctx.storage);
+    ctx.storage.sql.exec(
+      "CREATE TABLE IF NOT EXISTS runway_catalog (revision TEXT PRIMARY KEY, receipt TEXT NOT NULL, payload TEXT NOT NULL)",
+    );
     ctx.storage.sql.exec(
       "CREATE TABLE IF NOT EXISTS delivery_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
     );
@@ -226,6 +232,16 @@ export class DeliveryCoordinator extends DurableObject<DeliveryEnv> {
         case "executionPlan":
           await service.listRuns(actor, workspaceId);
           value = await executionPlan(this.env, workspaceId, operation.input);
+          break;
+        case "catalogRead":
+        case "catalogImport":
+          value = await workspaceCatalog(
+            this.env,
+            this.ctx.storage.sql,
+            auth,
+            workspaceId,
+            operation.type === "catalogImport" ? operation.input : undefined,
+          );
           break;
         case "forgeGraphImportPreview":
           await service.listRuns(actor, workspaceId);

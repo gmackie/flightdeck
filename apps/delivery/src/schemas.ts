@@ -294,6 +294,7 @@ export const ExecutionProposal = S.Struct({
   dispatchEnabled: S.Literal(false),
   operationCreated: S.Literal(false),
 });
+export const CatalogImport = S.Struct({ handoff: S.String, forgejo: S.String });
 export const MigrationInput = S.Struct({ configuration: S.Unknown });
 export const ManifestInspectInput = S.Struct({ manifest: S.Unknown });
 export const ManifestLegInput = S.Struct({ sealed: S.Unknown, environmentId: Id, legId: Id });

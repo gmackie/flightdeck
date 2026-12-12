@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { strict as assert } from "node:assert";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -66,7 +67,71 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
     ],
   };
   const expectedPlan = await publishPlan(planInput);
+  const sha = (body: string) => createHash("sha256").update(body).digest("hex");
+  const catalogPath = "/api/v1/workspaces/acme/migration/catalog";
+  const repo = {
+    full_name: "example/api",
+    html_url: "https://git.forgegraf.com/example/api",
+    id: 47,
+    default_branch: "main",
+    archived: false,
+    mirror: false,
+    empty: false,
+    push: true,
+    head: "c".repeat(40),
+  };
+  const system = "system:gmacko/weather";
+  const handoff =
+    JSON.stringify({
+      format: "atlas-runway-preview-v1",
+      atlas: "https://atlas.gmac.io",
+      workspaceId: "acme",
+      sourceWorkspaceId: "legacy",
+      executionEnabled: false,
+      products: [
+        {
+          id: "weather",
+          name: "Weather",
+          domain: "domain:gmacko/weather",
+          systems: [{ ref: system, projectId: "forecast", projectName: "Forecast" }],
+        },
+      ],
+      repositories: [
+        {
+          id: "api",
+          ref: "resource:gmacko/repo-api",
+          system,
+          path: "example/api",
+          defaultBranch: "main",
+        },
+      ],
+      components: [
+        { id: "forecast", ref: "component:gmacko/forecast", system, repositoryId: "api" },
+      ],
+      workloads: [
+        {
+          id: "worker",
+          ref: "resource:gmacko/target-worker",
+          name: "web",
+          stageId: "stage",
+          stage: "production",
+          type: "cloudflare-workers",
+          script: null,
+          component: "component:gmacko/forecast",
+          system,
+        },
+      ],
+    }) + " ".repeat(265000);
+  const forgejo = JSON.stringify([repo]);
+  const policyActions: string[] = [];
   const bindings = {
+    RUNWAY_CATALOG_PIN: JSON.stringify({
+      workspaceId: "acme",
+      sourceWorkspaceId: "legacy",
+      sha256: sha(handoff),
+      forgejoSha256: sha(forgejo),
+      forgejoOrigin: "https://git.forgegraf.com",
+    }),
     FLIGHTDECK_ORIGIN: origin,
     NATHAN_ORIGIN: "https://id.example",
     NATHAN_ISSUER: "https://id.example/api/auth",
@@ -137,9 +202,11 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
             assert.equal(new URL(request.url).origin, "https://policy.example");
             assert.equal(request.headers.get("authorization"), "Bearer policy-token");
             const input = (await request.json()) as {
+              action: { name: string };
               subject: { type: string; id: string };
               resource: { type: string; id: string };
             };
+            policyActions.push(input.action.name);
             assert.equal(input.subject.type, "identity");
             assert.equal(
               input.subject.id,
@@ -307,7 +374,7 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
         name: "nathan-test",
         modules: true,
         compatibilityDate: "2026-11-24",
-        script: `import { WorkerEntrypoint } from 'cloudflare:workers'; export class NathanVerifier extends WorkerEntrypoint { async mcpGrant({token,resource}) { if(token !== 'app-token' || this.ctx.props.applicationId !== 'flightdeck') return {active:false}; return {active:true,sub:'operator',clientId:'client',grantId:'grant',resource,scope:'flightdeck:read flightdeck:write',scopes:['flightdeck:read','flightdeck:write'],exp:Math.floor(Date.now()/1000)+3600,principalKind:'agent'}; } } export default {fetch(){return new Response('unused',{status:404})}};`,
+        script: `import { WorkerEntrypoint } from 'cloudflare:workers'; export class NathanVerifier extends WorkerEntrypoint { async mcpGrant({token,resource}) { if((token !== 'app-token' && token !== 'reader') || this.ctx.props.applicationId !== 'flightdeck') return {active:false}; return {active:true,sub:'operator',clientId:'client',grantId:'grant',resource,scope:'flightdeck:read flightdeck:write',scopes:token==='reader'?['flightdeck:read']:['flightdeck:read','flightdeck:write'],exp:Math.floor(Date.now()/1000)+3600,principalKind:'agent'}; } } export default {fetch(){return new Response('unused',{status:404})}};`,
       },
       ...(companionWorker
         ? [
@@ -407,6 +474,51 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
       authorization: "Bearer app-token",
       "x-gatekeeper-authorization": "Bearer policy-token",
     };
+    assert.equal((await mf.dispatchFetch(origin + catalogPath)).status, 401);
+    await request(catalogPath, undefined, undefined, 404);
+    await request(
+      catalogPath.replace("/acme/", "/another-workspace/"),
+      { handoff, forgejo },
+      undefined,
+      403,
+    );
+    const readOnly = await mf.dispatchFetch(origin + catalogPath, {
+      method: "POST",
+      headers: {
+        ...authHeaders,
+        authorization: "Bearer reader",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ handoff, forgejo }),
+    });
+    assert.equal(readOnly.status, 403);
+    await request(catalogPath, { handoff, forgejo, writerTransfer: true }, undefined, 400);
+    await request(catalogPath, { handoff: handoff.trim(), forgejo }, undefined, 409);
+    await request(catalogPath, { handoff, forgejo: "[]" }, undefined, 409);
+    await request(catalogPath, { handoff: " ".repeat(524288), forgejo }, undefined, 413);
+    await request(catalogPath, undefined, undefined, 404);
+    const catalogReceipt = await request<{
+      writerTransfer: boolean;
+      counts: { targetsForReview: number };
+      inventoryDigest: string;
+    }>(catalogPath, { handoff, forgejo });
+    assert.equal(policyActions.at(-1), "runway.catalog.import");
+    assert.equal(catalogReceipt.writerTransfer, false);
+    assert.equal(catalogReceipt.counts.targetsForReview, 1);
+    assert.deepEqual(await request(catalogPath, { handoff, forgejo }), catalogReceipt);
+    const stored = await request<{
+      receipt: unknown;
+      catalog: {
+        products: { systems: { projectId: string }[] }[];
+        repositories: { candidate: { head: string } }[];
+      };
+    }>(catalogPath);
+    assert.equal(policyActions.at(-1), "flightdeck.read");
+    assert.deepEqual(stored.receipt, catalogReceipt);
+    assert.equal(await digest(stored.catalog), catalogReceipt.inventoryDigest);
+    assert.equal(stored.catalog.products[0]?.systems[0]?.projectId, "forecast");
+    assert.equal(stored.catalog.repositories[0]?.candidate.head, repo.head);
+    assert.equal(posts, 0);
     const unavailableFleet = await mf.dispatchFetch(origin + fleetPath, { headers: authHeaders });
     assert.equal(unavailableFleet.status, 409);
     assert.equal(
@@ -679,6 +791,7 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
       ((await discovery.json()) as { scopes_supported: string[] }).scopes_supported,
       ["flightdeck:read", "runway:secrets:read"],
     );
+    assert.deepEqual(await request(catalogPath), stored);
     const persisted = await request<FlightRun>("/api/v1/workspaces/acme/flights/flight-1");
     assert.equal(persisted.status, "succeeded");
     assert.equal(persisted.legs[0].current.clearance.status, "consumed");
