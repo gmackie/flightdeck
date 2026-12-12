@@ -7,13 +7,13 @@
   },
   "scripts": {
     "dev": "node scripts/stage-assets.mjs && wrangler dev",
-    "build": "node scripts/stage-assets.mjs && wrangler deploy --dry-run --outdir build",
+    "build": "node scripts/stage-assets.mjs && wrangler deploy --env='' --dry-run --outdir build",
     "typecheck": "wrangler types && tsc --noEmit",
     "test": "node --experimental-strip-types --test test/*.test.ts",
     "test:core": "node --experimental-strip-types --test ../../packages/delivery/tests/*.test.ts",
     "test:worker": "node --experimental-strip-types --test test/worker.integration.ts",
     "test:openapproval": "node scripts/openapproval-conformance.mjs",
-    "deploy": "node scripts/stage-assets.mjs && wrangler deploy"
+    "deploy": "node scripts/stage-assets.mjs && wrangler deploy --env=''"
   },
   "dependencies": {
     "@flightdeckhq/delivery": "file:../../packages/delivery",

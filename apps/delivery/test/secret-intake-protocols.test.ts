@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { intakeInput } from "../../../packages/delivery/tests/fixtures/secret-intake.ts";
 import type { DeliveryCaller } from "../src/client.ts";
 import { serveHttpApi } from "../src/http-api.ts";
-import { serveMcp } from "../src/mcp.ts";
+import { serveWithGrant as serveMcp } from "./mcp-fixture.ts";
 
 const rest = (body: unknown) =>
   new Request("https://runway.example/api/v1/workspaces/acme/secrets/intake/preview", {

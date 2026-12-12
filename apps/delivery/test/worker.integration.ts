@@ -1,4 +1,5 @@
 import { strict as assert } from "node:assert";
+import { createHash } from "node:crypto";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -15,6 +16,8 @@ import type {
 } from "@flightdeckhq/delivery";
 import { digest, publishPlan } from "@flightdeckhq/delivery";
 import { convertV4MiniflareOptions, Miniflare } from "miniflare";
+import { rpcBody } from "./mcp-fixture.ts";
+import { mcpWorker } from "./mcp-worker.ts";
 
 const origin = "https://flightdeck.example";
 const h = (character: string) => `sha256:${character.repeat(64)}`;
@@ -66,7 +69,71 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
     ],
   };
   const expectedPlan = await publishPlan(planInput);
+  const sha = (body: string) => createHash("sha256").update(body).digest("hex");
+  const catalogPath = "/api/v1/workspaces/acme/migration/catalog";
+  const repo = {
+    full_name: "example/api",
+    html_url: "https://git.forgegraf.com/example/api",
+    id: 47,
+    default_branch: "main",
+    archived: false,
+    mirror: false,
+    empty: false,
+    push: true,
+    head: "c".repeat(40),
+  };
+  const system = "system:gmacko/weather";
+  const handoff =
+    JSON.stringify({
+      format: "atlas-runway-preview-v1",
+      atlas: "https://atlas.gmac.io",
+      workspaceId: "acme",
+      sourceWorkspaceId: "legacy",
+      executionEnabled: false,
+      products: [
+        {
+          id: "weather",
+          name: "Weather",
+          domain: "domain:gmacko/weather",
+          systems: [{ ref: system, projectId: "forecast", projectName: "Forecast" }],
+        },
+      ],
+      repositories: [
+        {
+          id: "api",
+          ref: "resource:gmacko/repo-api",
+          system,
+          path: "example/api",
+          defaultBranch: "main",
+        },
+      ],
+      components: [
+        { id: "forecast", ref: "component:gmacko/forecast", system, repositoryId: "api" },
+      ],
+      workloads: [
+        {
+          id: "worker",
+          ref: "resource:gmacko/target-worker",
+          name: "web",
+          stageId: "stage",
+          stage: "production",
+          type: "cloudflare-workers",
+          script: null,
+          component: "component:gmacko/forecast",
+          system,
+        },
+      ],
+    }) + " ".repeat(265000);
+  const forgejo = JSON.stringify([repo]);
+  const policyActions: string[] = [];
   const bindings = {
+    RUNWAY_CATALOG_PIN: JSON.stringify({
+      workspaceId: "acme",
+      sourceWorkspaceId: "legacy",
+      sha256: sha(handoff),
+      forgejoSha256: sha(forgejo),
+      forgejoOrigin: "https://git.forgegraf.com",
+    }),
     FLIGHTDECK_ORIGIN: origin,
     NATHAN_ORIGIN: "https://id.example",
     NATHAN_ISSUER: "https://id.example/api/auth",
@@ -127,7 +194,8 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
           },
           ASSETS: async (request: Request) => {
             const path = new URL(request.url).pathname;
-            const asset = path === "/" ? "/index.html" : path;
+            if (path === "/login.html") return Response.redirect(origin + "/login", 307);
+            const asset = path === "/" ? "/index.html" : path === "/login" ? "/login.html" : path;
             const contentType = asset.endsWith(".html") ? "text/html" : "application/javascript";
             return new Response(await readFile(join(".assets", asset), "utf8"), {
               headers: { "content-type": contentType },
@@ -137,9 +205,11 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
             assert.equal(new URL(request.url).origin, "https://policy.example");
             assert.equal(request.headers.get("authorization"), "Bearer policy-token");
             const input = (await request.json()) as {
+              action: { name: string };
               subject: { type: string; id: string };
               resource: { type: string; id: string };
             };
+            policyActions.push(input.action.name);
             assert.equal(input.subject.type, "identity");
             assert.equal(
               input.subject.id,
@@ -307,7 +377,19 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
         name: "nathan-test",
         modules: true,
         compatibilityDate: "2026-11-24",
-        script: `import { WorkerEntrypoint } from 'cloudflare:workers'; export class NathanVerifier extends WorkerEntrypoint { async mcpGrant({token,resource}) { if(token !== 'app-token' || this.ctx.props.applicationId !== 'flightdeck') return {active:false}; return {active:true,sub:'operator',clientId:'client',grantId:'grant',resource,scope:'flightdeck:read flightdeck:write',scopes:['flightdeck:read','flightdeck:write'],exp:Math.floor(Date.now()/1000)+3600,principalKind:'agent'}; } } export default {fetch(){return new Response('unused',{status:404})}};`,
+        script: `import { WorkerEntrypoint } from 'cloudflare:workers';
+        export class NathanVerifier extends WorkerEntrypoint {
+          async mcpGrant({ token, resource }) {
+            if (!['app-token', 'reader'].includes(token) || this.ctx.props.applicationId !== 'flightdeck') return { active: false };
+            const scopes = token === 'reader' ? ['flightdeck:read'] : ['flightdeck:read', 'flightdeck:write'];
+            return {
+              active: true, sub: 'operator', clientId: 'client', grantId: 'grant', resource,
+              scope: scopes.join(' '), scopes, exp: Math.floor(Date.now() / 1000) + 3600, principalKind: 'agent',
+              tools: { enforced: true, allowed: token === 'reader' ? ['runway_catalog_read'] : [], needScopes: {} }
+            };
+          }
+        }
+        export default { fetch() { return new Response('unused', { status: 404 }); } };`,
       },
       ...(companionWorker
         ? [
@@ -407,6 +489,79 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
       authorization: "Bearer app-token",
       "x-gatekeeper-authorization": "Bearer policy-token",
     };
+    assert.equal((await mf.dispatchFetch(origin + catalogPath)).status, 401);
+    await request(catalogPath, undefined, undefined, 404);
+    await request(
+      catalogPath.replace("/acme/", "/another-workspace/"),
+      { handoff, forgejo },
+      undefined,
+      403,
+    );
+    const readOnly = await mf.dispatchFetch(origin + catalogPath, {
+      method: "POST",
+      headers: {
+        ...authHeaders,
+        authorization: "Bearer reader",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ handoff, forgejo }),
+    });
+    assert.equal(readOnly.status, 403);
+    await request(catalogPath, { handoff, forgejo, writerTransfer: true }, undefined, 400);
+    await request(catalogPath, { handoff: handoff.trim(), forgejo }, undefined, 409);
+    await request(catalogPath, { handoff, forgejo: "[]" }, undefined, 409);
+    await request(catalogPath, { handoff: " ".repeat(524288), forgejo }, undefined, 413);
+    await request(catalogPath, undefined, undefined, 404);
+    const catalogReceipt = await request<{
+      writerTransfer: boolean;
+      counts: { targetsForReview: number };
+      inventoryDigest: string;
+    }>(catalogPath, { handoff, forgejo });
+    assert.equal(policyActions.at(-1), "runway.catalog.import");
+    assert.equal(catalogReceipt.writerTransfer, false);
+    assert.equal(catalogReceipt.counts.targetsForReview, 1);
+    assert.deepEqual(await request(catalogPath, { handoff, forgejo }), catalogReceipt);
+    const stored = await request<{
+      receipt: unknown;
+      catalog: {
+        products: { systems: { projectId: string }[] }[];
+        repositories: { candidate: { head: string } }[];
+      };
+    }>(catalogPath);
+    assert.equal(policyActions.at(-1), "flightdeck.read");
+    assert.deepEqual(stored.receipt, catalogReceipt);
+    assert.equal(await digest(stored.catalog), catalogReceipt.inventoryDigest);
+    assert.equal(stored.catalog.products[0]?.systems[0]?.projectId, "forecast");
+    assert.equal(stored.catalog.repositories[0]?.candidate.head, repo.head);
+    const catalogTool = async (token: string, workspaceId = "acme") =>
+      rpcBody(
+        await mf.dispatchFetch(origin + "/mcp", {
+          method: "POST",
+          headers: {
+            ...authHeaders,
+            authorization: "Bearer " + token,
+            "content-type": "application/json",
+            accept: "application/json, text/event-stream",
+            "mcp-protocol-version": "2025-11-25",
+          },
+          body: JSON.stringify({
+            jsonrpc: "2.0",
+            id: 1,
+            method: "tools/call",
+            params: { name: "runway_catalog_read", arguments: { workspaceId } },
+          }),
+        }),
+      );
+    const priorCalls = policyActions.length;
+    assert.equal((await catalogTool("app-token")).error.code, -32602);
+    assert.equal(policyActions.length, priorCalls);
+    assert.deepEqual((await catalogTool("reader")).result.structuredContent.result, stored);
+    assert.match(
+      (await catalogTool("reader", "another-workspace")).result.content[0].text,
+      /access_denied/,
+    );
+    assert.deepEqual(policyActions.slice(priorCalls), ["flightdeck.read", "flightdeck.read"]);
+    assert.equal(posts, 0);
     const unavailableFleet = await mf.dispatchFetch(origin + fleetPath, { headers: authHeaders });
     assert.equal(unavailableFleet.status, 409);
     assert.equal(
@@ -679,6 +834,7 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
       ((await discovery.json()) as { scopes_supported: string[] }).scopes_supported,
       ["flightdeck:read", "runway:secrets:read"],
     );
+    assert.deepEqual(await request(catalogPath), stored);
     const persisted = await request<FlightRun>("/api/v1/workspaces/acme/flights/flight-1");
     assert.equal(persisted.status, "succeeded");
     assert.equal(persisted.legs[0].current.clearance.status, "consumed");
@@ -709,4 +865,70 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
     await mf.dispose();
     await rm(directory, { recursive: true, force: true });
   }
+});
+
+test("delivery Worker rechecks Nathan for direct and delegated MCP, then authorizes the workspace", async (t) => {
+  const { runtime, current, names, rpc, resource, policyCalls, verifications } = await mcpWorker();
+
+  t.after(() => runtime.dispose());
+
+  const oversized = await runtime.dispatchFetch(resource, {
+    method: "POST",
+    headers: { authorization: "Bearer direct", "x-gatekeeper-authorization": "Bearer pdp-token" },
+    body: "x".repeat(262145),
+  });
+
+  assert.equal(oversized.status, 413);
+  assert.deepEqual(verifications, []);
+  assert.deepEqual(policyCalls, []);
+
+  for (const token of ["direct", "delegated"]) {
+    current.tools.allowed = ["runway_plans"];
+    assert.deepEqual(await names(token), ["runway_plans"]);
+    const before = policyCalls.length;
+
+    current.tools.allowed = ["flightdeck_plans"];
+    assert.equal((await rpc(token, "runway_plans")).body.error.code, -32602);
+    assert.deepEqual(await names(token), ["flightdeck_plans"]);
+    assert.equal(policyCalls.length, before);
+    assert.deepEqual(
+      (await rpc(token, "flightdeck_plans")).body.result.structuredContent.result,
+      [],
+    );
+    const denied = await rpc(token, "flightdeck_plans", "other");
+
+    assert.equal(denied.body.result.isError, true);
+    assert.match(denied.body.result.content[0].text, /access_denied/);
+    assert.deepEqual(policyCalls.slice(before), ["acme-policy", "other-policy"]);
+    assert.deepEqual(verifications.slice(-5), [token, token, token, token, token]);
+  }
+
+  assert.equal((await rpc("portal-only")).status, 401);
+  assert.equal((await rpc("delegated", "flightdeck_plans", "acme", "")).status, 401);
+  assert.equal((await rpc("direct", undefined, "acme", "direct")).status, 401);
+  assert.equal((await rpc("web")).status, 503);
+
+  const web = await runtime.dispatchFetch(new URL("/api/me", resource).href, {
+    headers: { authorization: "Bearer web", "x-gatekeeper-authorization": "Bearer pdp-token" },
+  });
+
+  assert.equal(web.status, 200);
+  assert.equal(Object.hasOwn(await web.json(), "tools"), false);
+
+  for (const patch of [
+    { resource: "https://portal.example/mcp" },
+    { principalKind: "service" },
+    { active: "true" },
+    { exp: "9999999999" },
+    { exp: 1 },
+  ]) {
+    const saved = { ...current };
+
+    Object.assign(current, patch);
+    assert.equal((await rpc("delegated")).status, 401);
+    assert.equal((await rpc("direct", "flightdeck_plans")).status, 401);
+    Object.assign(current, saved);
+  }
+
+  assert.equal(policyCalls.length, 4);
 });

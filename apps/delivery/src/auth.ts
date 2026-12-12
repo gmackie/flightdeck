@@ -47,8 +47,9 @@ export async function applicationGrant(binding: NathanVerifier, token: string, r
   );
   const grant = await binding.mcpGrant({ token, resource });
   ensure(
-    grant.active &&
+    grant?.active === true &&
       grant.resource === resource &&
+      Number.isSafeInteger(grant.exp) &&
       grant.exp * 1000 > Date.now() &&
       typeof grant.sub === "string" &&
       grant.sub.length > 0 &&
@@ -73,7 +74,8 @@ function bearer(value: string | null): string | null {
   const match = /^Bearer ([^\s,]+)$/i.exec(value ?? "");
   return match?.[1] ?? null;
 }
-export async function authenticate(request: Request, env: DeliveryEnv): Promise<AuthContext> {
+
+export async function authenticate(request: Request, env: DeliveryEnv) {
   ensure(
     env.NATHAN_ISSUER.startsWith("https://") && env.FLIGHTDECK_ORIGIN.startsWith("https://"),
     "authentication_not_configured",
@@ -118,7 +120,8 @@ export async function authenticate(request: Request, env: DeliveryEnv): Promise<
     401,
   );
   const actor = { issuer: env.NATHAN_ISSUER, subject: grant.sub };
-  return {
+
+  const auth: AuthContext = {
     actor,
     principalId: principalId(actor.issuer, actor.subject),
     applicationToken,
@@ -127,6 +130,8 @@ export async function authenticate(request: Request, env: DeliveryEnv): Promise<
     expiresAt: grant.exp * 1000,
     transport,
   };
+
+  return { auth, grant };
 }
 export type GatekeeperConfig = {
   origin: string;

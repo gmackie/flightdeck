@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { DeliveryCaller } from "../src/client.ts";
 import { serveHttpApi } from "../src/http-api.ts";
-import { serveMcp } from "../src/mcp.ts";
+import { serveWithGrant as serveMcp } from "./mcp-fixture.ts";
 
 const input = {
   legId: "deploy",

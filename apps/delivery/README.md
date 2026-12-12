@@ -2,6 +2,10 @@
 
 Runway coordinates application delivery. The existing Flightdeck analytics Worker and SDKs follow their separate Dataflare migration. The delivery application retains its existing OAuth scopes, policy action IDs, and MCP tool names so registered clients can upgrade independently.
 
+## Atlas inventory and Forgejo
+
+The **Catalog** tab shows the active workspace migration inventory. Search by product, Kanbanger project, repository or workload and check unresolved records. The [catalog import and verification guide](catalog-sources.md) covers Forgejo snapshot collection, pinning, delegated grants, replay and recovery. Delivery authority remains separate from inventory.
+
 ## Runner fleet / compute admission (migration in progress)
 
 The Runway consolidation branch now includes an **isolated SQLite Durable Object** for native fleet state and operational telemetry, a conservative OS/CPU/RAM/scratch scheduler, generation/fence-bound reservations, quarantine on unreconciled expiry, and authenticated read-only REST/MCP inspection. The live UI has a **Runner Fleet** tab with real recorded host metrics and explicit empty/unavailable states, not synthetic records.
@@ -119,7 +123,7 @@ The current adapter uses one registered delivery policy boundary per workspace. 
 
 ## Staging configuration and deployment gates
 
-`wrangler.jsonc` targets a separate `runway-delivery-staging` Worker with new SQLite Durable Object classes. Workers.dev and preview URLs are disabled. It references the existing staging Nathan verifier and the confirmed Gatekeeper service. It does not replace the legacy `flightdeck` Worker.
+`wrangler.jsonc` targets a separate `runway-delivery-staging` Worker with new SQLite Durable Object classes. Workers.dev is enabled for staging. Preview URLs are disabled. The production environment uses only the custom domain https://runway.gmac.io and a separate runway-delivery Worker with independent SQLite namespaces and the production Nathan verifier. It references the existing staging Nathan verifier and the confirmed Gatekeeper service. It does not replace the legacy `flightdeck` Worker.
 
 The repository build uses #69's tested control-plane implementation and the Runway interfaces. The configured Gatekeeper Worker still lacks its dedicated AuthZEN PDP bindings as of December 9, 2026. The following dependencies are required for live delivery:
 
@@ -149,7 +153,7 @@ The repository build uses #69's tested control-plane implementation and the Runw
 
 Staging uses the existing `runway-delivery-staging.gmac.workers.dev` Worker. The declared launch plan IDs `atlas-launch` and `runway-launch` map to the Atlas and Flightdeck Kanbanger projects respectively in workspace `e3d5ca9f-afaa-4276-8b8b-494eeaa80457`. Publishing a plan and accepting its specification are separate operations. The binding uses the deployed `tasks.gmac.io` router. Store the dedicated read credential and the session encryption key as staging Worker secrets.
 
-For activation, register application `flightdeck` and the exact staging `/mcp` resource with Nathan. Register the public callback `https://runway-delivery-staging.gmac.workers.dev/auth/callback` for the application and the PDP. Supply the registered client IDs, PDP audience and workspace delivery resource to the staging workflow as `RUNWAY_STAGING_NATHAN_CLIENT_ID`, optional `RUNWAY_STAGING_PDP_CLIENT_ID`, `RUNWAY_STAGING_PDP_AUDIENCE` and `RUNWAY_STAGING_DELIVERY_RESOURCE`. Set `RUNWAY_STAGING_SIGN_IN_READY=true` for the activated deployment and its live health check. The smoke check exercises anonymous denial and verifies the initial PKCE redirect. Qualification also requires completing both grants and reading an authorized workspace.
+For activation, register application `flightdeck` and the exact staging `/mcp` resource with Nathan. Register the public callback `https://runway-delivery-staging.gmac.workers.dev/auth/callback` for the application and the PDP. Supply the registered client IDs, PDP audience and workspace delivery resource to the staging workflow as `RUNWAY_STAGING_NATHAN_CLIENT_ID`, optional `RUNWAY_STAGING_PDP_CLIENT_ID`, `RUNWAY_STAGING_PDP_AUDIENCE` and `RUNWAY_STAGING_DELIVERY_RESOURCE`. Store the reviewed five-field JSON pin in `RUNWAY_STAGING_CATALOG_PIN`. Keep the underlying inventory private. Set `RUNWAY_STAGING_SIGN_IN_READY=true` for the activated deployment and its live health check. The smoke check exercises anonymous denial and verifies the initial PKCE redirect. Qualification also requires completing both grants and reading an authorized workspace.
 
 At the source-build checkpoint, Cloudflare inventory confirmed `nathan-stg-auth` at `nathan-stg.gmac.io` and `gatekeeper-console-dev-m6dudqv2v56h6fh2` at `gatekeeper.gmac.io`. The deployed Gatekeeper service had no dedicated `AUTHZEN_PDP_*` bindings, so that profile was disabled. The app therefore fails closed; this change does not alter existing Gatekeeper authentication. Re-check current inventory before deployment rather than assuming these observations remain current.
 

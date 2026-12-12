@@ -2,9 +2,12 @@ import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
 import { setTimeout } from "node:timers/promises";
 
-const base = "https://runway-delivery-staging.gmac.workers.dev";
-const issuer = "https://nathan-stg.gmac.io/mcp-oauth";
-const expected = process.env.RUNWAY_STAGING_SIGN_IN_READY ?? "false";
+const production = process.argv.includes("--production");
+const base = production
+  ? "https://runway.gmac.io"
+  : "https://runway-delivery-staging.gmac.workers.dev";
+const issuer = production ? "https://id.gmac.io/mcp-oauth" : "https://nathan-stg.gmac.io/mcp-oauth";
+const expected = production ? "true" : (process.env.RUNWAY_STAGING_SIGN_IN_READY ?? "false");
 assert.ok(
   ["true", "false"].includes(expected),
   "Specify true or false for staging sign-in readiness",
@@ -37,7 +40,7 @@ if (process.argv.includes("--check-registrations")) {
   const { APP_CLIENT_ID, PDP_CLIENT_ID, PDP_AUDIENCE } = process.env;
   assert.ok(
     APP_CLIENT_ID && PDP_AUDIENCE,
-    "Set APP_CLIENT_ID and PDP_AUDIENCE to the staging registrations",
+    "Set APP_CLIENT_ID and PDP_AUDIENCE to the target registrations",
   );
   assert.notEqual(PDP_AUDIENCE, base + "/mcp", "Runway and Gatekeeper require distinct audiences");
   for (const [client, resource, scope] of [
@@ -58,7 +61,7 @@ if (process.argv.includes("--check-registrations")) {
         .digest("base64url"),
     }).toString();
     await checkAuthorization(url);
-    console.log("Nathan accepted the staging authorization request for", resource);
+    console.log("Nathan accepted the authorization request for", resource);
   }
   process.exit(0);
 }
@@ -95,6 +98,12 @@ async function check() {
   assert.equal(new URL(root.headers.get("location"), base).href, base + "/login");
   for (const [path, options] of [
     ["/api/me", {}],
+    ["/app.js", {}],
+    ["/api/v1/workspaces/e3d5ca9f-afaa-4276-8b8b-494eeaa80457/migration/catalog", {}],
+    [
+      "/api/v1/workspaces/e3d5ca9f-afaa-4276-8b8b-494eeaa80457/migration/catalog",
+      { method: "POST", headers: { "content-type": "application/json" }, body: "{}" },
+    ],
     [
       "/mcp",
       {

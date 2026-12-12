@@ -14,6 +14,8 @@ export interface NathanVerifier {
         scopes: string[];
         exp: number;
         principalKind: "agent";
+        // Validate at the MCP boundary. Web sessions do not require a tool catalog.
+        tools?: unknown;
       }
   >;
 }
@@ -45,6 +47,8 @@ export type DeliveryEnv = Omit<Cloudflare.Env, "NATHAN" | "DELIVERY" | "SESSIONS
   EVENTS?: Fetcher;
   /** Trusted, workspace-scoped provider registrations. Credentials stay in separate secrets. */
   RUNWAY_BUILD_PROVIDERS?: string;
+  /** Exact Atlas handoff and Forgejo inventory hashes, pinned outside requests. */
+  RUNWAY_CATALOG_PIN?: string;
   /** Reference-only, system-scoped Cloudflare destinations; no secret values or credentials. */
   RUNWAY_ENVIRONMENTS?: string;
   /** Reference-only intake policies; provider credentials and transient handles are prohibited. */

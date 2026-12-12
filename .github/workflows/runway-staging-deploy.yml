@@ -1,6 +1,11 @@
 name: Deploy Runway staging to Cloudflare
 on:
   workflow_dispatch:
+    inputs:
+      previous:
+        description: Reviewed current staging deployment UUID, including any concurrent release changes
+        type: string
+        required: true
 permissions:
   contents: read
 concurrency:
@@ -8,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   stage:
-    if: github.repository == 'gmackie/flightdeck'
+    if: github.repository == 'gmackie/flightdeck' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     defaults:
@@ -42,6 +47,9 @@ jobs:
           fi
       - name: Deploy real Runway Worker, isolated from analytics
         env:
+          PREVIOUS_DEPLOYMENT: ${{ inputs.previous }}
+          RUNWAY_STAGING_SOURCE_WORKSPACE_ID: ${{ vars.RUNWAY_STAGING_SOURCE_WORKSPACE_ID }}
+          RUNWAY_CATALOG_PIN: ${{ vars.RUNWAY_STAGING_CATALOG_PIN }}
           APP_CLIENT_ID: ${{ vars.RUNWAY_STAGING_NATHAN_CLIENT_ID }}
           PDP_CLIENT_ID: ${{ vars.RUNWAY_STAGING_PDP_CLIENT_ID }}
           PDP_AUDIENCE: ${{ vars.RUNWAY_STAGING_PDP_AUDIENCE }}
@@ -60,6 +68,12 @@ jobs:
             false) args=() ;;
             *) echo "::error::RUNWAY_STAGING_SIGN_IN_READY must be true or false"; exit 1 ;;
           esac
-          npx wrangler deploy --config wrangler.jsonc "${args[@]}"
+          pin=$(node scripts/catalog-pin.mjs)
+          current=$(npx wrangler deployments status --env="" --json | jq -er '.id')
+          if [[ "$current" != "$PREVIOUS_DEPLOYMENT" ]]; then
+            echo "::error::Staging changed. Reconcile the current deployment before uploading."
+            exit 1
+          fi
+          npx wrangler deploy --strict --env="" --config wrangler.jsonc "${args[@]}" --var "RUNWAY_CATALOG_PIN:$pin" --message "Runway staging $GITHUB_SHA"
       - name: Check staging health, Nathan readiness and anonymous denial
         run: node scripts/check-staging.mjs

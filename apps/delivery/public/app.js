@@ -109,6 +109,120 @@ async function busy(button, operation) {
     if (button?.isConnected) button.disabled = false;
   }
 }
+let catalogFetch = 0;
+function resetCatalog() {
+  catalogFetch++;
+  $("#catalog-view").replaceChildren();
+}
+async function refreshCatalog() {
+  const host = $("#catalog-view");
+  const request = ++catalogFetch;
+  const workspace = state.workspace;
+  host.textContent = workspace
+    ? "Loading the migration inventory…"
+    : "Open a workspace to see its migration inventory.";
+  if (!workspace) return;
+  let response;
+  try {
+    response = await api(`${base()}/migration/catalog`);
+  } catch (error) {
+    if (request === catalogFetch) host.textContent = error.message;
+    return;
+  }
+  if (request !== catalogFetch || workspace !== state.workspace) return;
+  const { catalog, receipt } = response;
+  const { counts } = receipt;
+  host.innerHTML = `
+    <div class="runner-overview">${[
+      ["Products", counts.products],
+      ["Systems", counts.systems],
+      ["Components", counts.components],
+      ["Repositories", counts.repositories],
+      ["Workloads", counts.workloads],
+    ]
+      .map(([name, count]) => `<div><strong>${escape(count)}</strong><span>${name}</span></div>`)
+      .join("")}</div>
+    <div class="catalog-heading"><div><h2>Atlas inventory</h2>
+    <p>Imported ${escape(date(receipt.importedAt))} · ${escape(counts.projects)} Kanbanger projects · ${escape(counts.schedules)} schedules</p></div>
+    <a href="${escape(base())}/migration/catalog" class="quiet">View receipt and JSON ↗</a></div>
+    <p class="muted">Forgejo snapshots show candidate repositories. Importing them leaves delivery writers and execution unchanged.</p>
+    <div class="catalog-heading"><input id="catalog-search" type="search" aria-label="Search migration inventory" placeholder="Search products, projects, repos, Workers or IDs">
+    <label><input id="catalog-review" type="checkbox"> Needs review</label>
+    <span class="muted" id="catalog-result" role="status"></span></div><div id="catalog-products"></div>`;
+  const repos = new Map(catalog.repositories.map((repo) => [repo.repositoryId, repo]));
+  const products = catalog.products.map((product) => {
+    let flagged = false;
+    const sections = product.systems
+      .map((system) => {
+        const rows = [];
+        const add = (kind, label, description, problem) => {
+          if (problem) flagged = true;
+          rows.push(
+            `<li><span class="muted">${escape(kind)}</span><strong>${escape(label)}</strong><span>${escape(description)}${problem ? `<span class="catalog-problem">${escape(problem)}</span>` : ""}</span></li>`,
+          );
+        };
+        add(
+          "System",
+          system.ref,
+          system.projectId ? `${system.projectName ?? "Kanbanger"} · ${system.projectId}` : "",
+          system.projectId ? "" : "Missing planning link",
+        );
+        for (const c of catalog.components.filter((c) => c.system === system.ref)) {
+          const source = repos.get(c.repositoryId);
+          add(
+            "Component",
+            c.component,
+            `${source?.legacyPath ?? ""} · ${c.id}`,
+            source ? "" : "Missing repository link",
+          );
+        }
+        for (const r of catalog.repositories.filter((r) => r.system === system.ref)) {
+          add(
+            "Repository",
+            r.candidate?.path ?? r.legacyPath,
+            `${r.requestedBranch} · ${r.candidate?.head ?? "No head"} · ${r.repositoryId}`,
+            r.blockers.join(", "),
+          );
+        }
+        for (const w of catalog.workloads.filter((w) => w.system === system.ref)) {
+          const name = w.script ?? w.hostService ?? w.name;
+          const cadence =
+            w.type === "schedule"
+              ? ` · ${w.schedule} (${w.active ? "active" : "inactive"} at source)`
+              : "";
+          add(
+            w.type,
+            name,
+            `${w.component} · ${w.stage}${cadence} · ${w.id}`,
+            w.needsHostReview
+              ? "Check host service identity"
+              : w.needsScriptReview
+                ? "Check Worker identity"
+                : "",
+          );
+        }
+        return `<ul>${rows.join("")}</ul>`;
+      })
+      .join("");
+    const item = document.createElement("details");
+    item.innerHTML = `<summary>${escape(product.name)} <small>${escape(product.domain)}</small>${flagged ? '<span class="catalog-problem">Needs review</span>' : ""}</summary>${sections}`;
+    $("#catalog-products").append(item);
+    return { item, flagged, search: item.textContent.toLowerCase() };
+  });
+  function filter() {
+    const query = $("#catalog-search").value.trim().toLowerCase();
+    const review = $("#catalog-review").checked;
+    let visible = 0;
+    for (const { item, flagged, search } of products) {
+      item.hidden = (review && !flagged) || !search.includes(query);
+      if (!item.hidden) visible++;
+    }
+    $("#catalog-result").textContent = `${visible} of ${products.length} products`;
+  }
+  $("#catalog-search").addEventListener("input", filter);
+  $("#catalog-review").addEventListener("change", filter);
+  filter();
+}
 async function refresh(quiet = false) {
   if (!state.workspace || state.loading) return;
   rememberProofs();
@@ -452,7 +566,9 @@ function showDialog(id) {
 }
 $("#workspace-form").addEventListener("submit", async (event) => {
   event.preventDefault();
+  resetCatalog();
   state.workspace = $("#workspace").value.trim();
+  if (!$("#catalog-view").hidden) await refreshCatalog();
   state.selected = null;
   state.binding = null;
   state.fleet = null;
@@ -463,7 +579,10 @@ $("#workspace-form").addEventListener("submit", async (event) => {
   history.replaceState(null, "", url);
   await refresh();
 });
-$("#refresh").addEventListener("click", () => refresh());
+$("#refresh").addEventListener("click", () => {
+  if (!$("#catalog-view").hidden) refreshCatalog();
+  refresh();
+});
 $("#new-plan").addEventListener("click", () => {
   $("#plan-legs").value = JSON.stringify(template($("#plan-template").value), null, 2);
   showDialog("#plan-dialog");
@@ -626,13 +745,14 @@ document.addEventListener("submit", (event) => {
     notice("Authoritative executor receipt recorded.");
   });
 });
-for (const tab of ["flights", "plans", "runners"])
+for (const tab of ["flights", "plans", "runners", "catalog"])
   $(`#${tab}-tab`).addEventListener("click", async () => {
-    for (const item of ["flights", "plans", "runners"]) {
+    for (const item of ["flights", "plans", "runners", "catalog"]) {
       $(`#${item}-tab`).setAttribute("aria-selected", String(item === tab));
       $(`#${item}-view`).hidden = item !== tab;
     }
     if (tab === "runners") await refreshFleet(false);
+    if (tab === "catalog") await refreshCatalog();
   });
 try {
   const profile = await api("/api/me");

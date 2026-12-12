@@ -1,8 +1,8 @@
 # Runway staging deployment and activation
 
-The isolated target is `runway-delivery-staging` in the selected Cloudflare account, distinct from legacy `flightdeck` analytics. A branch-scoped GitHub Actions workflow builds and tests the real Runway delivery Worker using pinned Node/npm dependencies and then deploys its Wrangler config to `https://runway-delivery-staging.gmac.workers.dev`. The workflow requires a repository secret `CLOUDFLARE_API_TOKEN` with narrowly scoped Workers Scripts Write permissions and fails rather than claiming success when missing.
+The isolated target is `runway-delivery-staging` in the selected Cloudflare account, distinct from legacy `flightdeck` analytics. A manual GitHub Actions workflow on main builds and tests the real Runway delivery Worker using pinned Node/npm dependencies and then deploys its Wrangler config to `https://runway-delivery-staging.gmac.workers.dev`. The workflow requires a repository secret `CLOUDFLARE_API_TOKEN` with narrowly scoped Workers Scripts Write permissions and fails rather than claiming success when missing.
 
-The staging upload config intentionally leaves `NATHAN_RESOURCE`, `NATHAN_CLIENT_ID`, `GATEKEEPER_RESOURCE`, `FLIGHTDECK_GATEKEEPER_RESOURCES`, `VERIFY_ORIGIN`, `OPEN_APPROVAL_ORIGIN`, `EXECUTOR_ADAPTERS` unconfigured. This allows `/health`, `/auth/config`, and the static public login page, but prevents privileged flight mutations, release clearance and protected execution. Workers.dev is enabled on this **staging Worker only**. Never point this branch workflow at production accounts or routes.
+The staging upload config intentionally leaves `NATHAN_CLIENT_ID`, `GATEKEEPER_RESOURCE`, `FLIGHTDECK_GATEKEEPER_RESOURCES`, `VERIFY_ORIGIN`, `OPEN_APPROVAL_ORIGIN`, `EXECUTOR_ADAPTERS` unconfigured. This allows `/health`, `/auth/config`, and the static public login page, but prevents privileged flight mutations, release clearance and protected execution. Workers.dev is enabled on this **staging Worker only**. Never point this staging workflow at production accounts or routes.
 
 A successful staging deploy does **not** mean users can sign in or run builds. To activate:
 
@@ -35,3 +35,13 @@ Temporary bundle-export workflow was removed after upload. CI deploy workflow re
 ### Live verification receipt
 
 The account API confirms the deployed Worker is serving version `bfb163f3-6e0f-4de6-bac0-c4c9974690e5` at 100%. [Live HTTP smoke run 48688879871](https://github.com/gmackie/flightdeck/actions/runs/48688879871) passed against the public staging URL: `/health` returned service `runway-delivery`, status `available`, configured `false`; `/auth/config` returned `signInReady:false`; login and appearance/icon assets returned 200; anonymous root redirected to login; anonymous API and MCP both returned 401. The Site is online but login remains disabled by design.
+
+## Updating staging
+
+The reviewed Worker uses native assets, a Kanbanger service binding and the additional SQLite fleet coordinator. Preserve both existing namespaces and the migration history. Check the deployed tag before uploading. A change from delivery-v1 to runway-fleet-v1 is additive. Keep session encryption material in the secret binding across updates.
+
+Set RUNWAY_STAGING_SOURCE_WORKSPACE_ID independently. Supply the previously reviewed staging deployment ID when dispatching the workflow. If another release is active, reconcile its changes before proceeding. The workflow validates the workspace, source, Forgejo origin and two SHA-256 hashes in RUNWAY_STAGING_CATALOG_PIN. Deploying that pin configures which snapshots may be imported. The actual files remain private. After registration, require a Nathan operator grant and Gatekeeper permission for runway.catalog.import before using the import CLI. Grant runway_catalog_read with flightdeck:read for MCP discovery when tool policy is enforced.
+
+Use `node scripts/check-staging.mjs` for the staging probe. Set `RUNWAY_STAGING_SIGN_IN_READY=true` once both authorization flows are configured. The probe checks the login page, browser assets, protected API, catalog reads and writes, and MCP. Use `node scripts/check-staging.mjs --production` for the production probe. It requires sign-in and checks the production issuer and callback regardless of staging settings. Use `--check-registrations` with either target to validate both OAuth resources before enabling sign-in.
+
+The production Wrangler environment defines the runway-delivery service at https://runway.gmac.io and has no workers.dev or preview routes. Production promotion requires a qualified staging flight and current clearance. The analytics deployment in the root ForgeGraph configuration belongs to a different service.
