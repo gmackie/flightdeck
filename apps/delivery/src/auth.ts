@@ -114,7 +114,7 @@ export async function authenticate(request: Request, env: DeliveryEnv) {
     );
   const grant = await applicationGrant(env.NATHAN, applicationToken, env.NATHAN_RESOURCE);
   ensure(
-    pdpToken && pdpToken.length <= 16384,
+    pdpToken && pdpToken !== applicationToken && pdpToken.length <= 16384,
     "pdp_grant_required",
     "A separate Gatekeeper PDP grant is required.",
     401,

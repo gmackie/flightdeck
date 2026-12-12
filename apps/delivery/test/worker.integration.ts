@@ -932,3 +932,118 @@ test("delivery Worker rechecks Nathan for direct and delegated MCP, then authori
 
   assert.equal(policyCalls.length, 4);
 });
+
+test("hosted Worker enforces one staging identity across discovery, PKCE, API and MCP", async (t) => {
+  const base = "https://runway-delivery-staging.gmac.workers.dev";
+  const nathan = "https://nathan-stg.gmac.io";
+
+  const profile = {
+    RUNWAY_HOSTED_STAGE: "staging",
+    KANBANGER_ORIGIN: "https://beta.tasks.gmac.io",
+    CF_VERSION_METADATA: { id: "00000000-0000-4000-8000-000000000011" },
+    FLIGHTDECK_ORIGIN: base,
+    NATHAN_ORIGIN: nathan,
+    NATHAN_ISSUER: nathan + "/api/auth",
+    NATHAN_RESOURCE: base + "/mcp",
+    NATHAN_CLIENT_ID: "test-client",
+    NATHAN_SCOPES: "flightdeck:read flightdeck:write",
+    GATEKEEPER_RESOURCE: "https://policy.example",
+    GATEKEEPER_SCOPES: "authzen:evaluate",
+    SESSION_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString("base64url"),
+  };
+
+  const valid = await mcpWorker(profile);
+  t.after(() => valid.runtime.dispose());
+  const health = await valid.runtime.dispatchFetch(base + "/health", {
+    headers: { "x-runway-version": "spoof" },
+  });
+  assert.equal(health.headers.get("x-runway-version"), profile.CF_VERSION_METADATA.id);
+  assert.equal(health.headers.get("cache-control"), "no-store");
+  assert.equal((await health.json()).configured, true);
+  const discovery = "/.well-known/oauth-protected-resource/mcp";
+  const metadata = await (await valid.runtime.dispatchFetch(base + discovery)).json();
+
+  assert.equal(metadata.resource, profile.NATHAN_RESOURCE);
+  assert.deepEqual(metadata.authorization_servers, [nathan + "/mcp-oauth"]);
+  const start = await valid.runtime.dispatchFetch(base + "/auth/start", { redirect: "manual" });
+  assert.equal(start.status, 303);
+  const location = new URL(start.headers.get("location")!);
+
+  assert.equal(location.origin + location.pathname, nathan + "/mcp-oauth/authorize");
+  assert.equal(location.searchParams.get("resource"), profile.NATHAN_RESOURCE);
+  assert.equal(location.searchParams.get("redirect_uri"), base + "/auth/callback");
+  assert.equal(location.searchParams.get("code_challenge_method"), "S256");
+
+  const headers = {
+    authorization: "Bearer direct",
+    "x-gatekeeper-authorization": "Bearer pdp-token",
+  };
+
+  const me = await valid.runtime.dispatchFetch(base + "/api/me", { headers });
+
+  assert.equal((await me.json()).actor.issuer, profile.NATHAN_ISSUER);
+  assert.deepEqual(await valid.names("delegated"), ["runway_plans"]);
+  assert.equal((await valid.rpc("direct", "runway_plans", "other")).body.result.isError, true);
+
+  const crossed = await mcpWorker({ ...profile, NATHAN_ISSUER: "https://id.gmac.io/api/auth" });
+  t.after(() => crossed.runtime.dispose());
+
+  for (const [runtime, host] of [
+    [crossed.runtime, base],
+    [valid.runtime, "https://alias.example"],
+  ] as const) {
+    const config = await runtime.dispatchFetch(host + "/auth/config");
+    const health = await runtime.dispatchFetch(host + "/health");
+    assert.equal((await config.json()).signInReady, false);
+    assert.equal((await health.json()).configured, false);
+    assert.equal(health.headers.get("x-runway-version"), null);
+
+    for (const path of [discovery, "/auth/start", "/auth/callback", "/api/me", "/mcp"]) {
+      const response = await runtime.dispatchFetch(host + path, {
+        headers,
+        method: path === "/mcp" ? "POST" : "GET",
+        redirect: "manual",
+      });
+
+      assert.equal(response.status, 503, path);
+      assert.equal(response.headers.get("location"), null);
+      assert.equal((await response.json()).error.code, "authentication_not_configured");
+    }
+  }
+
+  assert.deepEqual(crossed.verifications, []);
+  assert.deepEqual(valid.verifications, ["direct", "delegated", "direct"]);
+});
+
+test("production uses its own Worker version, issuer and resource and rejects a reused PDP token", async (t) => {
+  const base = "https://runway.gmac.io";
+  const stage = "https://runway-delivery-staging.gmac.workers.dev";
+  const version = "00000000-0000-4000-8000-000000000012";
+  const worker = await mcpWorker({
+    RUNWAY_HOSTED_STAGE: "production",
+    KANBANGER_ORIGIN: "https://tasks.gmac.io",
+    NATHAN_ISSUER: "https://id.gmac.io/api/auth",
+    NATHAN_RESOURCE: base + "/mcp",
+    NATHAN_SCOPES: "flightdeck:read flightdeck:write",
+    CF_VERSION_METADATA: { id: version },
+  });
+  t.after(() => worker.runtime.dispose());
+  const health = await worker.runtime.dispatchFetch(base + "/health");
+  assert.equal(health.headers.get("x-runway-version"), version);
+  const discovery = await worker.runtime.dispatchFetch(
+    base + "/.well-known/oauth-protected-resource/mcp",
+  );
+  const metadata = await discovery.json();
+  assert.equal(metadata.resource, base + "/mcp");
+  assert.deepEqual(metadata.authorization_servers, ["https://id.gmac.io/mcp-oauth"]);
+  const me = (host: string, pdp = "pdp-token") =>
+    worker.runtime.dispatchFetch(host + "/api/me", {
+      headers: { authorization: "Bearer direct", "x-gatekeeper-authorization": "Bearer " + pdp },
+    });
+  assert.equal((await me(stage)).status, 503);
+  assert.deepEqual(worker.verifications, []);
+  assert.equal((await me(base, "direct")).status, 401);
+  assert.equal((await (await me(base)).json()).actor.issuer, "https://id.gmac.io/api/auth");
+  worker.current.resource = stage + "/mcp";
+  assert.equal((await me(base)).status, 401);
+});

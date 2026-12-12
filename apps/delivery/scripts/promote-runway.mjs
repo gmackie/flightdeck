@@ -17,7 +17,7 @@ import {
 import { clearanceSubject } from "../../../packages/delivery/src/runtime.ts";
 
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
-const controller = "https://runway-delivery-staging.gmac.workers.dev";
+const stagingOrigin = "https://runway-delivery-staging.gmac.workers.dev";
 const production = "https://runway.gmac.io";
 
 class PromotionError extends Error {}
@@ -48,17 +48,61 @@ function validateConfig(env) {
     validId(env.RUNWAY_FLIGHT_ID) && validDigest(env.RUNWAY_SUBJECT_DIGEST),
     "Supply a flight ID and its approved production subject digest.",
   );
-  const tokens = [env.RUNWAY_APPLICATION_TOKEN, env.RUNWAY_PDP_TOKEN];
+  const tokens = [env.RUNWAY_PRODUCTION_APPLICATION_TOKEN, env.RUNWAY_PRODUCTION_PDP_TOKEN];
   requireThat(
     tokens.every((token) => typeof token === "string" && /^[^\s,]{1,16384}$/.test(token)) &&
       tokens[0] !== tokens[1],
-    "Provide separate Nathan and Gatekeeper staging grants.",
+    "Provide separate Nathan and Gatekeeper production grants.",
+  );
+}
+
+async function publicRead(request, url) {
+  const response = await request(url, {
+    method: "GET",
+    signal: AbortSignal.timeout(10_000),
+    redirect: "error",
+    cache: "no-store",
+    credentials: "omit",
+  });
+  requireThat(
+    response.status === 200,
+    "Runway public preflight failed with HTTP " + response.status + ".",
+  );
+  return response;
+}
+
+async function verifyController(request) {
+  // Never send release grants to a bootstrap alias, redirect or staging issuer.
+  const response = await publicRead(
+    request,
+    production + "/.well-known/oauth-protected-resource/mcp",
+  );
+  const metadata = await response.json();
+  requireThat(
+    metadata?.resource === production + "/mcp" &&
+      same(metadata.authorization_servers, ["https://id.gmac.io/mcp-oauth"]) &&
+      Array.isArray(metadata.scopes_supported) &&
+      ["flightdeck:read", "flightdeck:write"].every((scope) =>
+        metadata.scopes_supported.includes(scope),
+      ),
+    "Production Runway discovery does not match the registered Nathan authority.",
+  );
+}
+
+async function verifyStaging(request, version) {
+  const response = await publicRead(request, stagingOrigin + "/health");
+  const health = await response.json();
+  requireThat(
+    health?.service === "runway-delivery" &&
+      health.status === "available" &&
+      response.headers.get("x-runway-version") === version,
+    "Live staging differs from the verified predecessor version.",
   );
 }
 
 function client(env, request) {
   const base =
-    controller +
+    production +
     "/api/v1/workspaces/" +
     env.RUNWAY_WORKSPACE_ID +
     "/flights/" +
@@ -66,8 +110,8 @@ function client(env, request) {
   return async (path = "", command) => {
     const headers = {
       accept: "application/json",
-      authorization: "Bearer " + env.RUNWAY_APPLICATION_TOKEN,
-      "x-gatekeeper-authorization": "Bearer " + env.RUNWAY_PDP_TOKEN,
+      authorization: "Bearer " + env.RUNWAY_PRODUCTION_APPLICATION_TOKEN,
+      "x-gatekeeper-authorization": "Bearer " + env.RUNWAY_PRODUCTION_PDP_TOKEN,
     };
     if (command) {
       headers["content-type"] = "application/json";
@@ -209,6 +253,24 @@ async function verifyAttempt(run, { leg, attempt }, now) {
   return operation;
 }
 
+function workerVersion(receipt) {
+  let details;
+  if (typeof receipt.details === "string" && receipt.details.length <= 4000) {
+    try {
+      details = JSON.parse(receipt.details);
+    } catch {
+      // Unstructured or truncated evidence cannot establish the deployed Worker version.
+    }
+  }
+  requireThat(
+    details?.phase === "verified" &&
+      typeof details.cloudflareVersionId === "string" &&
+      uuid.test(details.cloudflareVersionId),
+    "Missing verified Cloudflare Worker version in the executor receipt.",
+  );
+  return details.cloudflareVersionId;
+}
+
 async function inspect(run, env, now) {
   const workspace = env.RUNWAY_WORKSPACE_ID;
   const { revision, ...definition } = run.plan;
@@ -251,7 +313,20 @@ async function inspect(run, env, now) {
   );
   await verifyAttempt(run, staging, now);
   const operation = await verifyAttempt(run, productionLeg, now);
-  return { leg, attempt, operation, stagingReceipt: staging.attempt.receipt.digest };
+  const stagingVersion = workerVersion(staging.attempt.receipt);
+  const version = attempt.status === "succeeded" ? workerVersion(attempt.receipt) : null;
+  requireThat(
+    version !== stagingVersion,
+    "Production and staging must have distinct Worker versions.",
+  );
+  return {
+    leg,
+    attempt,
+    operation,
+    stagingReceipt: staging.attempt.receipt.digest,
+    stagingVersion,
+    version,
+  };
 }
 
 async function dispatch(api, run, { leg, attempt, operation }, now) {
@@ -285,10 +360,10 @@ async function dispatch(api, run, { leg, attempt, operation }, now) {
   );
 }
 
-function checkHealth() {
+function checkHealth(version) {
   execFileSync(process.execPath, ["scripts/check-staging.mjs", "--production"], {
     cwd: fileURLToPath(new URL("../", import.meta.url)),
-    env: {},
+    env: { RUNWAY_EXPECTED_VERSION: version },
     stdio: "inherit",
   });
 }
@@ -304,11 +379,13 @@ export async function promoteRunway(
   } = {},
 ) {
   validateConfig(env);
+  await verifyController(request);
   const api = client(env, request);
   let run = await api();
   const initial = await inspect(run, env, now());
   let current = initial;
   if (initial.attempt.status === "ready") {
+    await verifyStaging(request, initial.stagingVersion);
     await dispatch(api, run, initial, now);
     run = await api();
     current = await inspect(run, env, now());
@@ -332,7 +409,7 @@ export async function promoteRunway(
         receipt: attempt.receipt.digest,
       };
       log(JSON.stringify({ ...evidence, health: "pending" }));
-      await health();
+      await health(current.version);
       return { ...evidence, health: "passed" };
     }
     requireThat(

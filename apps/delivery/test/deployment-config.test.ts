@@ -38,12 +38,29 @@ test("production isolates Runway, its issuer, callback and persistent resources 
   );
   assert.equal(production.assets?.run_worker_first, true);
   assert.doesNotMatch(JSON.stringify(production.vars), /workers\.dev|nathan-stg|flightdeck\.gmac/);
+  assert.equal(staging.vars.RUNWAY_HOSTED_STAGE, "staging");
+  assert.equal(staging.vars.KANBANGER_ORIGIN, "https://beta.tasks.gmac.io");
+  assert.equal(
+    staging.services.find((s) => s.binding === "KANBANGER")?.service,
+    "linear-clone-beta",
+  );
+  assert.equal(staging.vars.KANBANGER_STAGING_PLAN_PROJECTS, "{}");
+  assert.equal(staging.vars.RUNWAY_STAGING_ENVIRONMENT_IDS, "{}");
+  assert.equal(staging.vars.KANBANGER_PLAN_PROJECTS, undefined);
+  assert.equal(production.vars.RUNWAY_HOSTED_STAGE, "production");
+  assert.equal(production.vars.KANBANGER_ORIGIN, "https://tasks.gmac.io");
+  assert.equal(
+    production.services.find((s) => s.binding === "KANBANGER")?.service,
+    "linear-clone-router",
+  );
+  assert.equal(production.vars.KANBANGER_STAGING_PLAN_PROJECTS, undefined);
+  assert.equal(
+    JSON.parse(production.vars.KANBANGER_PLAN_PROJECTS)[workspace]["runway-launch"],
+    "1c20dfd4-25a9-4c04-a105-5b5bc2fe3e15",
+  );
   for (const target of [staging, production]) {
-    assert.equal(target.vars.KANBANGER_ORIGIN, "https://tasks.gmac.io");
-    assert.equal(
-      JSON.parse(target.vars.KANBANGER_PLAN_PROJECTS)[workspace]["runway-launch"],
-      "1c20dfd4-25a9-4c04-a105-5b5bc2fe3e15",
-    );
+    assert.deepEqual(target.version_metadata, { binding: "CF_VERSION_METADATA" });
+    assert.equal(target.vars.KANBANGER_STAGING_READ_TOKEN, undefined);
     assert.equal(target.vars.SESSION_ENCRYPTION_KEY, undefined);
     assert.equal(target.vars.KANBANGER_READ_TOKEN, undefined);
   }

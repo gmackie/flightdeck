@@ -75,6 +75,18 @@ async function check() {
     });
   const health = await get("/health");
   assert.equal(health.status, 200);
+  const version = health.headers.get("x-runway-version");
+  assert.match(
+    version ?? "",
+    /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/,
+    "Missing Worker version metadata",
+  );
+  if (process.env.RUNWAY_EXPECTED_VERSION !== undefined)
+    assert.equal(
+      version,
+      process.env.RUNWAY_EXPECTED_VERSION,
+      "The live Worker is a different version",
+    );
   const h = await health.json();
   assert.deepEqual([h.service, h.status, h.configured], ["runway-delivery", "available", ready]);
   const config = await get("/auth/config");
@@ -139,12 +151,15 @@ async function check() {
   } else {
     assert.equal(start.status, 503, "Unconfigured sign-in must remain closed");
   }
+  return version;
 }
 
 for (let attempt = 1; ; attempt++) {
   try {
-    await check();
-    console.log(JSON.stringify({ origin: base, signInReady: ready, anonymousAccess: "denied" }));
+    const version = await check();
+    console.log(
+      JSON.stringify({ origin: base, version, signInReady: ready, anonymousAccess: "denied" }),
+    );
     break;
   } catch (error) {
     if (attempt === 8) throw error;

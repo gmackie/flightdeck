@@ -5,6 +5,7 @@
   "compatibility_date": "2026-11-24",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
   "preview_urls": false,
   "assets": { "directory": ".assets", "binding": "ASSETS", "run_worker_first": true },
   "durable_objects": {
@@ -26,12 +27,14 @@
       "props": { "applicationId": "flightdeck" }
     },
     { "binding": "GATEKEEPER", "service": "gatekeeper-console-dev-m6dudqv2v56h6fh2" },
-    { "binding": "KANBANGER", "service": "linear-clone-router" }
+    { "binding": "KANBANGER", "service": "linear-clone-beta" }
     // Add VERIFY, OPEN_APPROVAL_CLEARANCE (entrypoint RunwayClearanceBridge),
     // EXECUTOR and EVENTS service bindings
     // only after discovering their actual deployed service names. See README.md.
   ],
   "vars": {
+    "RUNWAY_HOSTED_STAGE": "staging",
+    "RUNWAY_STAGING_ENVIRONMENT_IDS": "{}",
     "FLIGHTDECK_ORIGIN": "https://runway-delivery-staging.gmac.workers.dev",
     "NATHAN_ORIGIN": "https://nathan-stg.gmac.io",
     "NATHAN_ISSUER": "https://nathan-stg.gmac.io/api/auth",
@@ -42,8 +45,8 @@
     "GATEKEEPER_RESOURCE": "",
     "GATEKEEPER_SCOPES": "authzen:evaluate",
     "FLIGHTDECK_GATEKEEPER_RESOURCES": "{}",
-    "KANBANGER_ORIGIN": "https://tasks.gmac.io",
-    "KANBANGER_PLAN_PROJECTS": "{\"e3d5ca9f-afaa-4276-8b8b-494eeaa80457\":{\"atlas-launch\":\"11d26536-9a8a-464e-8b2e-c5fecff1ff8f\",\"runway-launch\":\"1c20dfd4-25a9-4c04-a105-5b5bc2fe3e15\"}}",
+    "KANBANGER_ORIGIN": "https://beta.tasks.gmac.io",
+    "KANBANGER_STAGING_PLAN_PROJECTS": "{}",
     "EXECUTOR_ADAPTERS": "[]",
     "VERIFY_ORIGIN": "",
     "OPEN_APPROVAL_ORIGIN": ""
@@ -53,6 +56,7 @@
     "production": {
       "name": "runway-delivery",
       "workers_dev": false,
+      "version_metadata": { "binding": "CF_VERSION_METADATA" },
       "preview_urls": false,
       "routes": [
         {
@@ -95,6 +99,7 @@
         }
       ],
       "vars": {
+        "RUNWAY_HOSTED_STAGE": "production",
         "FLIGHTDECK_ORIGIN": "https://runway.gmac.io",
         "NATHAN_ORIGIN": "https://id.gmac.io",
         "NATHAN_ISSUER": "https://id.gmac.io/api/auth",

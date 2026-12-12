@@ -2,6 +2,7 @@ import { DeliveryError } from "@flightdeckhq/delivery";
 import { authenticate, oauthConfig, oauthPorts } from "./auth.ts";
 import type { DeliveryEnv } from "./bindings.ts";
 import { deliveryCaller } from "./client.ts";
+import { validDeliveryIdentity } from "./hosted.ts";
 import { boundedRequest, serveHttpApi } from "./http-api.ts";
 import { serveMcp } from "./mcp.ts";
 import { handleOAuth, OAuthBridgeError, validateOAuthConfig } from "./oauth-bridge.ts";
@@ -25,11 +26,11 @@ function secure(response: Response): Response {
     headers,
   });
 }
-function configuration(env: DeliveryEnv) {
+function configuration(env: DeliveryEnv, identityValid: boolean) {
   let signInReady = false;
   try {
     validateOAuthConfig(oauthConfig(env));
-    signInReady = !!env.SESSION_ENCRYPTION_KEY;
+    signInReady = identityValid && !!env.SESSION_ENCRYPTION_KEY;
   } catch {
     /* Public login exposes capability readiness only. */
   }
@@ -67,16 +68,35 @@ export default {
     const url = new URL(original.url);
     const path = url.pathname;
     try {
-      if (path === "/health")
+      const identityValid = validDeliveryIdentity(env, url.origin);
+      if (path === "/health") {
+        const version = env.CF_VERSION_METADATA?.id;
+        const headers = new Headers();
+        if (
+          identityValid &&
+          typeof version === "string" &&
+          /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(version)
+        )
+          headers.set("x-runway-version", version);
         return secure(
-          Response.json({
-            service: "runway-delivery",
-            status: "available",
-            configured: configuration(env).signInReady,
-          }),
+          Response.json(
+            {
+              service: "runway-delivery",
+              status: "available",
+              configured: configuration(env, identityValid).signInReady,
+            },
+            { headers },
+          ),
         );
+      }
       if (path === "/auth/config" && original.method === "GET")
-        return secure(Response.json(configuration(env)));
+        return secure(Response.json(configuration(env, identityValid)));
+      if (!identityValid)
+        throw new DeliveryError(
+          "authentication_not_configured",
+          "The hosted Runway configuration does not match this origin.",
+          503,
+        );
       if (
         path === "/.well-known/oauth-protected-resource" ||
         path === "/.well-known/oauth-protected-resource/mcp"
@@ -146,17 +166,7 @@ export default {
       const request =
         buffered ?? (await boundedRequest(original, catalogUpload ? 524288 : undefined));
       const caller = deliveryCaller(env, auth);
-      if (path === "/mcp") {
-        if (auth.applicationToken === auth.pdpToken)
-          throw new DeliveryError(
-            "pdp_grant_required",
-            "A separate Gatekeeper PDP grant is required.",
-            401,
-          );
-
-        return secure(await serveMcp(request, caller, grant));
-      }
-
+      if (path === "/mcp") return secure(await serveMcp(request, caller, grant));
       if (path.startsWith("/api/")) return secure(await serveHttpApi(request, caller));
       if (!["GET", "HEAD"].includes(request.method))
         throw new DeliveryError("method_not_allowed", "This resource is read only.", 405);

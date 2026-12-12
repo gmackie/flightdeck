@@ -10,10 +10,12 @@ import {
   type OperationReceipt,
   type SqlFlightStore,
   validateReference,
+  validId,
 } from "@flightdeckhq/delivery";
 import { Schema } from "effect";
 import { authorize } from "./auth.ts";
 import type { AuthContext, DeliveryEnv } from "./bindings.ts";
+import { allowsDeployment, kanbangerAccess } from "./hosted.ts";
 import { boundedJson } from "./oauth-bridge.ts";
 import { claimApprovalExecution, openApprovalPorts } from "./openapproval.ts";
 import * as Contract from "./schemas.ts";
@@ -81,6 +83,18 @@ async function fetchProof(
   );
   return boundedJson(response, 131072);
 }
+function assertDeploymentTarget(env: DeliveryEnv, subject: ClearanceSubject) {
+  if (
+    subject.environment ||
+    ["deploy", "preview", "observe", "release", "publish"].includes(subject.leg.kind)
+  )
+    ensure(
+      allowsDeployment(env, subject.workspaceId, subject.environment?.id ?? ""),
+      "operation_not_dispatchable",
+      "This target is outside the controller's registered environments.",
+      403,
+    );
+}
 export function assertAdapter(env: DeliveryEnv, subject: ClearanceSubject): void {
   let adapters: unknown;
   try {
@@ -125,37 +139,26 @@ export async function requireAcceptedSpecification(
     "Use a Kanbanger shaping session ID and its exact numeric revision.",
     400,
   );
+  const access = kanbangerAccess(env, workspaceId);
   ensure(
-    env.KANBANGER_READ_TOKEN,
+    access,
     "kanbanger_not_configured",
-    "Configure the read-only Kanbanger specification credential.",
+    "Configure the matching Kanbanger service, read-only credential and workspace project mapping.",
     503,
   );
-  let projects;
-  try {
-    projects = JSON.parse(env.KANBANGER_PLAN_PROJECTS ?? "{}");
-  } catch {
-    throw new DeliveryError(
-      "kanbanger_not_configured",
-      "Invalid Kanbanger plan-to-project mapping.",
-      503,
-    );
-  }
-  const plans =
-    projects && Object.hasOwn(projects, workspaceId) ? projects[workspaceId] : undefined;
-  const projectId = plans && Object.hasOwn(plans, planId) ? plans[planId] : undefined;
+  const projectId = Object.hasOwn(access.plans, planId) ? access.plans[planId] : undefined;
   ensure(
-    typeof projectId === "string" && projectId.length > 0,
+    validId(projectId),
     "kanbanger_not_configured",
     "Register the Kanbanger project for this workspace and flight plan.",
     503,
   );
   const summary = await fetchProof(
     env.KANBANGER,
-    env.KANBANGER_ORIGIN ?? "",
+    access.origin,
     `/api/workspaces/${encodeURIComponent(workspaceId)}/shaping/sessions/${encodeURIComponent(ref.id)}/summary`,
     new Headers({
-      authorization: "Bearer " + env.KANBANGER_READ_TOKEN,
+      authorization: "Bearer " + access.token,
       accept: "application/json",
     }),
   );
@@ -291,6 +294,12 @@ export function deliveryPorts(
       );
     },
     environment: async (workspaceId, environmentId) => {
+      ensure(
+        allowsDeployment(env, workspaceId, environmentId),
+        "environment_not_registered",
+        "This environment is outside the hosted controller's registered targets.",
+        403,
+      );
       const raw = await executorRequest(
         env,
         `/v1/workspaces/${encodeURIComponent(workspaceId)}/environments/${encodeURIComponent(environmentId)}`,
@@ -305,6 +314,7 @@ export function deliveryPorts(
       return observation;
     },
     dispatchAuthorization: async (actor, subject, subjectDigest) => {
+      assertDeploymentTarget(env, subject);
       assertAdapter(env, subject);
       await authorizeAction("flightdeck.leg.dispatch", {
         workspaceId: subject.workspaceId,
@@ -358,6 +368,7 @@ export async function dispatchOperation(
   assertAdapter(env, operation.subject);
   let approvalClaim: Awaited<ReturnType<typeof claimApprovalExecution>> | undefined;
   if (execute) {
+    assertDeploymentTarget(env, operation.subject);
     ensure(
       admit,
       "operation_not_dispatchable",
