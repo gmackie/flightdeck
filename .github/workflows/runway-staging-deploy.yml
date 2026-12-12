@@ -50,22 +50,21 @@ jobs:
           RUNWAY_STAGING_SOURCE_WORKSPACE_ID: ${{ vars.RUNWAY_STAGING_SOURCE_WORKSPACE_ID }}
           RUNWAY_CATALOG_PIN: ${{ vars.RUNWAY_STAGING_CATALOG_PIN }}
           APP_CLIENT_ID: ${{ vars.RUNWAY_STAGING_NATHAN_CLIENT_ID }}
+          GATEKEEPER_STAGING_WORKERS: ${{ vars.GATEKEEPER_STAGING_WORKERS }}
           PDP_CLIENT_ID: ${{ vars.RUNWAY_STAGING_PDP_CLIENT_ID }}
           PDP_AUDIENCE: ${{ vars.RUNWAY_STAGING_PDP_AUDIENCE }}
           DELIVERY_RESOURCE: ${{ vars.RUNWAY_STAGING_DELIVERY_RESOURCE }}
         run: |
           : "${CLOUDFLARE_API_TOKEN:?Missing scoped Cloudflare deployment credential}"
+          args=()
           case "$RUNWAY_STAGING_SIGN_IN_READY" in
             true)
-              : "${APP_CLIENT_ID:?Missing registered Nathan client}"
-              : "${PDP_AUDIENCE:?Missing registered PDP audience}"
-              : "${DELIVERY_RESOURCE:?Missing registered workspace resource}"
+              node scripts/staging-config.mjs
+              config=.wrangler-staging.json
+              trap 'rm -f .wrangler-staging.json' EXIT
               node scripts/check-staging.mjs --check-registrations
-              policy=$(jq -cn --arg id "$DELIVERY_RESOURCE" '{"e3d5ca9f-afaa-4276-8b8b-494eeaa80457": {delivery: $id}}')
-              args=(--var "NATHAN_CLIENT_ID:$APP_CLIENT_ID" --var "GATEKEEPER_RESOURCE:$PDP_AUDIENCE" --var "FLIGHTDECK_GATEKEEPER_RESOURCES:$policy")
-              if [[ -n "$PDP_CLIENT_ID" ]]; then args+=(--var "PDP_OAUTH_CLIENT_ID:$PDP_CLIENT_ID"); fi
               ;;
-            false) args=() ;;
+            false) config=wrangler.jsonc ;;
             *) echo "::error::RUNWAY_STAGING_SIGN_IN_READY must be true or false"; exit 1 ;;
           esac
           if [[ -n "$BETA_PLAN_PROJECTS" ]]; then
@@ -83,7 +82,7 @@ jobs:
             exit 1
           fi
           receipt=$(mktemp)
-          WRANGLER_OUTPUT_FILE_PATH="$receipt" npx wrangler deploy --strict --env="" --config wrangler.jsonc "${args[@]}" --var "RUNWAY_CATALOG_PIN:$pin" --message "Runway staging $GITHUB_SHA"
+          WRANGLER_OUTPUT_FILE_PATH="$receipt" npx wrangler deploy --strict --env="" --config "$config" "${args[@]}" --var "RUNWAY_CATALOG_PIN:$pin" --message "Runway staging $GITHUB_SHA"
           uploaded=$(jq -ser 'map(select(.type == "deploy" and .worker_name == "runway-delivery-staging")) | select(length == 1) | .[0].version_id | select(type == "string" and test("^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$"))' "$receipt")
           version=$(npx wrangler deployments status --env="" --json | jq -er '.versions | select(length == 1 and .[0].percentage == 100) | .[0].version_id')
           if [[ "$version" != "$uploaded" ]]; then

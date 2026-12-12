@@ -7,7 +7,7 @@ The staging upload config intentionally leaves `NATHAN_CLIENT_ID`, `GATEKEEPER_R
 A successful staging deploy does **not** mean users can sign in or run builds. To activate:
 
 1. Register `runway-delivery-staging` as Nathan application resource and public PKCE client at exact staging redirect `/auth/callback`.
-2. Register separate Gatekeeper PDP resource and enforce actions/Workspace PIP; confirm deployed Gatekeeper `AUTHZEN_PDP_*` configuration.
+2. Register the dedicated Gatekeeper PDP client and resource described below. Confirm the stage-specific directory mapping and policy.
 3. Set `NATHAN_RESOURCE`, `NATHAN_CLIENT_ID`, `GATEKEEPER_RESOURCE`, `FLIGHTDECK_GATEKEEPER_RESOURCES`; install `SESSION_ENCRYPTION_KEY` via Cloudflare secret binding only.
 4. Deploy native Verify evidence authority and OpenApproval qualified gate receiver, register service grants and trustworthy producer IDs.
 5. Implement/attach a trusted Runway executor BuildDO runtime (separate from the control-plane SQLite DOs). Run a pinned Source fixture through actual physical execution, artifact retention, Verify verdict, and OpenApproval clearance.
@@ -15,6 +15,25 @@ A successful staging deploy does **not** mean users can sign in or run builds. T
 7. Use the [production controller](production-promotion.md) for release flights. The public staging controller only handles sandbox operations. No existing `flightdeck` service is replaced by staging.
 
 The GitHub staging workflow is manual-only until an account-scoped token is configured; it will not repeatedly fail when unrelated source is pushed. It is a convenience, not a secret source. If no GitHub deployment credential exists, use Cloudflare's account-scoped API or add the secret. Never paste tokens in YAML, artifacts or logs.
+
+## Private Gatekeeper activation
+
+The anonymous staging profile has no Gatekeeper binding. Its public health, OAuth discovery and login assets remain available. It rejects bearer and session access before requesting a grant. Production and standalone installations retain separate configuration.
+
+After [GATE-24](https://tasks.gmac.io/gmacko/issue/GATE-24) installation, verify that both private Workers are isolated and have no public routes. Record the exact `GatekeeperStagingPdp` staging stack outputs in the protected GitHub variable `GATEKEEPER_STAGING_WORKERS` as a JSON object with distinct `atlas` and `runway` Worker names. Keep secrets and directory client configuration in Gatekeeper. Set these GitHub variables from the reviewed registrations.
+
+| Variable | Value |
+| --- | --- |
+| `RUNWAY_STAGING_NATHAN_CLIENT_ID` | Staging application PKCE client with callback `https://runway-delivery-staging.gmac.workers.dev/auth/callback` |
+| `RUNWAY_STAGING_PDP_CLIENT_ID` | Separate staging PDP PKCE client with the same callback and only `authzen:evaluate` |
+| `RUNWAY_STAGING_PDP_AUDIENCE` | `https://gatekeeper-runway-stg.gmac.io/mcp` |
+| `RUNWAY_STAGING_DELIVERY_RESOURCE` | `runway-delivery-e3d5ca9f-afaa-4276-8b8b-494eeaa80457` for the reviewed workspace |
+
+Set `RUNWAY_STAGING_SIGN_IN_READY=true` only after installing the session key and verifying the Gatekeeper policy release. The deploy job checks the selected Runway Worker's public registration fields via Cloudflare's script settings endpoint. It creates a temporary staging-only Wrangler config and checks both Nathan authorization requests. Missing read permission or mismatched metadata stops deployment. Each staging decision also checks AuthZEN discovery over the private binding before forwarding the PDP grant. The audience hostname requires no public DNS.
+
+The initial policy allows only `flightdeck.read`. Verify a known plan or flight with both grants for the same principal. Check denial of list, writes, mismatched workspace and revoked access, then inspect the Gatekeeper ledger. Broader action policies and separate release approvals are required before dispatch.
+
+To disable access, restore `RUNWAY_STAGING_SIGN_IN_READY=false`, reconcile the current deployment ID and deploy the anonymous profile. Verify that `GATEKEEPER` is absent, `/auth/start` returns 503 and protected requests fail. Preserve the ledgers and revoke affected staging grants. Never substitute the shared console.
 
 ## Staging verification
 

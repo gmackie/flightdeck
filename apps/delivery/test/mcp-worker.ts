@@ -3,7 +3,10 @@ import { Array } from "effect";
 import { convertV4MiniflareOptions, Miniflare } from "miniflare";
 import { agentGrant, rpcBody } from "./mcp-fixture.ts";
 
-export async function mcpWorker(profile: Record<string, string | Record<string, string>> = {}) {
+export async function mcpWorker(
+  profile: Record<string, string | Record<string, string>> = {},
+  bindPolicy = true,
+) {
   const grant = agentGrant();
   const resource = String(profile.NATHAN_RESOURCE ?? grant.resource);
   const issuer = String(profile.NATHAN_ISSUER ?? "https://id.example/api/auth");
@@ -47,19 +50,32 @@ export async function mcpWorker(profile: Record<string, string | Record<string, 
               entrypoint: "NathanVerifier",
               props: { applicationId: "flightdeck" },
             },
-            GATEKEEPER: async (request: Request) => {
-              const input = await request.json();
+            ...(bindPolicy && {
+              GATEKEEPER: async (request: Request) => {
+                if (request.method === "GET") {
+                  const origin = profile.GATEKEEPER_ORIGIN;
+                  assert.equal(request.url, origin + "/.well-known/authzen-configuration");
+                  assert.equal(request.headers.get("authorization"), null);
+                  return Response.json({
+                    policy_decision_point: origin,
+                    access_evaluation_endpoint: origin + "/access/v1/evaluation",
+                  });
+                }
+                const input = await request.json();
 
-              assert.equal(request.headers.get("authorization"), "Bearer pdp-token");
-              assert.equal(
-                input.subject.id,
-                `principal:${encodeURIComponent(issuer)}:sub:operator`,
-              );
-              assert.equal(input.action.name, "flightdeck.list");
-              policyCalls.push(input.resource.id);
+                assert.equal(request.headers.get("authorization"), "Bearer pdp-token");
+                assert.equal(
+                  input.subject.id,
+                  `principal:${encodeURIComponent(issuer)}:sub:operator`,
+                );
+                assert.equal(input.action.name, "flightdeck.list");
+                policyCalls.push(input.resource.id);
 
-              return Response.json({ decision: input.resource.id === "acme-policy" });
-            },
+                if (profile.GATEKEEPER_ORIGIN)
+                  assert.equal(request.url, profile.GATEKEEPER_ORIGIN + "/access/v1/evaluation");
+                return Response.json({ decision: input.resource.id === "acme-policy" });
+              },
+            }),
           },
         },
         {
