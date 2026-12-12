@@ -123,14 +123,14 @@ The current adapter uses one registered delivery policy boundary per workspace. 
 
 ## Staging configuration and deployment gates
 
-`wrangler.jsonc` targets a separate `runway-delivery-staging` Worker with new SQLite Durable Object classes. Workers.dev is enabled for staging. Preview URLs are disabled. The production environment uses only the custom domain https://runway.gmac.io and a separate runway-delivery Worker with independent SQLite namespaces and the production Nathan verifier. It references the existing staging Nathan verifier and the confirmed Gatekeeper service. It does not replace the legacy `flightdeck` Worker.
+`wrangler.jsonc` targets a separate `runway-delivery-staging` Worker with new SQLite Durable Object classes. Workers.dev is enabled for staging. Preview URLs are disabled. The production environment uses only the custom domain https://runway.gmac.io and a separate runway-delivery Worker with independent SQLite namespaces and the production Nathan verifier. Both profiles enforce their own request origin, Nathan issuer and resource, and Kanbanger origin. Neither replaces the legacy `flightdeck` Worker. See [staging activation](docs/staging-deployment.md) and [production bootstrap and promotion](docs/production-promotion.md).
 
 The repository build uses #69's tested control-plane implementation and the Runway interfaces. The configured Gatekeeper Worker still lacks its dedicated AuthZEN PDP bindings as of December 9, 2026. The following dependencies are required for live delivery:
 
 | Setting or integration                           | Required state                                                                                                               |
 | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
 | `FLIGHTDECK_ORIGIN`                              | Dedicated reviewed HTTPS origin, no path or trailing slash                                                                   |
-| `NATHAN_ORIGIN`, `NATHAN_ISSUER`                 | Staging identity origin and exact access-token issuer                                                                        |
+| `NATHAN_ORIGIN`, `NATHAN_ISSUER`                 | Stage-specific identity origin and exact access-token issuer                                                                 |
 | `NATHAN_RESOURCE`                                | A registered Runway resource with read/write scopes and app mapping                                                          |
 | `NATHAN_CLIENT_ID`                               | Registered public PKCE client with exact `${FLIGHTDECK_ORIGIN}/auth/callback` redirect                                       |
 | `GATEKEEPER_RESOURCE`                            | Dedicated registered PDP audience/resource with `authzen:evaluate` scope                                                     |
@@ -139,8 +139,11 @@ The repository build uses #69's tested control-plane implementation and the Runw
 | `FLIGHTDECK_GATEKEEPER_RESOURCES`                | JSON map such as `{ "workspace-id": { "delivery": "registered-resource-id" } }`                                              |
 | `SESSION_ENCRYPTION_KEY`                         | Secret containing 32 random bytes encoded as base64url                                                                       |
 | `KANBANGER` / `KANBANGER_ORIGIN`                 | Trusted service binding and exact HTTPS origin for Kanbanger's workspace-scoped REST API                                     |
-| `KANBANGER_READ_TOKEN`                           | Machine credential with read-only access to the registered projects' shaping summaries                                       |
-| `KANBANGER_PLAN_PROJECTS`                        | JSON text mapping each workspace ID and Flight Plan ID to the native Kanbanger project ID                                    |
+| `KANBANGER_READ_TOKEN`                           | Production credential with read-only access to the registered projects’ shaping summaries                                    |
+| `KANBANGER_PLAN_PROJECTS`                        | Production JSON map from workspace ID and Flight Plan ID to the native Kanbanger project ID                                  |
+| `KANBANGER_STAGING_READ_TOKEN`                   | Separate beta read credential for the staging Worker only                                                                    |
+| `KANBANGER_STAGING_PLAN_PROJECTS`                | Staging map of beta workspaces and plans to beta Kanbanger projects                                                          |
+| `RUNWAY_STAGING_ENVIRONMENT_IDS`                 | Staging JSON map from workspace ID to an array of approved sandbox target IDs                                                |
 | `VERIFY` / `VERIFY_ORIGIN`                       | Deployed Verify authority exposing immutable verdict reads with current producer-trust checks                                |
 | `VERIFY_NATHAN_TOKEN`, `VERIFY_GATEKEEPER_TOKEN` | Scoped machine grants for the same resolver principal in Verify and the PDP                                                  |
 | `OPEN_APPROVAL_CLEARANCE`                        | Private service binding to the named `RunwayClearanceBridge`; required for every new automatic/manual admission              |
@@ -151,7 +154,7 @@ The repository build uses #69's tested control-plane implementation and the Runw
 | `EXECUTOR`, `EXECUTOR_ADAPTERS`                  | Trusted execution service implementing the documented protocol, with exact adapter ID/revision/kind registry                 |
 | `EVENTS`                                         | Optional trusted event sink; unacknowledged events remain durable when disconnected                                          |
 
-Staging uses the existing `runway-delivery-staging.gmac.workers.dev` Worker. The declared launch plan IDs `atlas-launch` and `runway-launch` map to the Atlas and Flightdeck Kanbanger projects respectively in workspace `e3d5ca9f-afaa-4276-8b8b-494eeaa80457`. Publishing a plan and accepting its specification are separate operations. The binding uses the deployed `tasks.gmac.io` router. Store the dedicated read credential and the session encryption key as staging Worker secrets.
+The production controller maps `atlas-launch` and `runway-launch` to the Atlas and Flightdeck projects on `tasks.gmac.io`. The staging controller uses `linear-clone-beta` at `https://beta.tasks.gmac.io`. Its beta plan map and sandbox target list default to empty. Supply a separate session key per controller. Keep all production credentials off the staging Worker. Publishing a plan and accepting its specification are separate operations.
 
 For activation, register application `flightdeck` and the exact staging `/mcp` resource with Nathan. Register the public callback `https://runway-delivery-staging.gmac.workers.dev/auth/callback` for the application and the PDP. Supply the registered client IDs, PDP audience and workspace delivery resource to the staging workflow as `RUNWAY_STAGING_NATHAN_CLIENT_ID`, optional `RUNWAY_STAGING_PDP_CLIENT_ID`, `RUNWAY_STAGING_PDP_AUDIENCE` and `RUNWAY_STAGING_DELIVERY_RESOURCE`. Store the reviewed five-field JSON pin in `RUNWAY_STAGING_CATALOG_PIN`. Keep the underlying inventory private. Set `RUNWAY_STAGING_SIGN_IN_READY=true` for the activated deployment and its live health check. The smoke check exercises anonymous denial and verifies the initial PKCE redirect. Qualification also requires completing both grants and reading an authorized workspace.
 

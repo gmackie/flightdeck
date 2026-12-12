@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       flight:
-        description: Existing runway-launch flight with a successful staging deployment
+        description: Production controller runway-launch flight with a successful staging deployment
         type: string
         required: true
       subject:
@@ -49,5 +49,5 @@ jobs:
           RUNWAY_SPEC_REVISION: ${{ vars.RUNWAY_SPEC_REVISION }}
           RUNWAY_STAGING_ENVIRONMENT_ID: ${{ vars.RUNWAY_STAGING_ENVIRONMENT_ID }}
           RUNWAY_PRODUCTION_ENVIRONMENT_ID: ${{ vars.RUNWAY_PRODUCTION_ENVIRONMENT_ID }}
-          RUNWAY_APPLICATION_TOKEN: ${{ secrets.RUNWAY_APPLICATION_TOKEN }}
-          RUNWAY_PDP_TOKEN: ${{ secrets.RUNWAY_PDP_TOKEN }}
+          RUNWAY_PRODUCTION_APPLICATION_TOKEN: ${{ secrets.RUNWAY_PRODUCTION_APPLICATION_TOKEN }}
+          RUNWAY_PRODUCTION_PDP_TOKEN: ${{ secrets.RUNWAY_PRODUCTION_PDP_TOKEN }}

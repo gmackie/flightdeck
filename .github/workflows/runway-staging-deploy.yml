@@ -21,11 +21,12 @@ jobs:
         working-directory: apps/delivery
     env:
       CLOUDFLARE_ACCOUNT_ID: c07a7e704db1808e1fff91bed2b1cd49
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       WRANGLER_SEND_METRICS: "false"
       RUNWAY_STAGING_SIGN_IN_READY: ${{ vars.RUNWAY_STAGING_SIGN_IN_READY || 'false' }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: "24.22.3"
@@ -39,14 +40,12 @@ jobs:
           npm test
           npm run build
           npm run test:worker
-      - name: Require scoped Cloudflare deploy secret
-        run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "::error::GitHub secret CLOUDFLARE_API_TOKEN is missing. Staging NOT deployed."
-            exit 1
-          fi
       - name: Deploy real Runway Worker, isolated from analytics
+        id: upload
         env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          BETA_PLAN_PROJECTS: ${{ vars.RUNWAY_STAGING_KANBANGER_PLAN_PROJECTS }}
+          STAGING_ENVIRONMENTS: ${{ vars.RUNWAY_STAGING_ENVIRONMENT_IDS }}
           PREVIOUS_DEPLOYMENT: ${{ inputs.previous }}
           RUNWAY_STAGING_SOURCE_WORKSPACE_ID: ${{ vars.RUNWAY_STAGING_SOURCE_WORKSPACE_ID }}
           RUNWAY_CATALOG_PIN: ${{ vars.RUNWAY_STAGING_CATALOG_PIN }}
@@ -55,6 +54,7 @@ jobs:
           PDP_AUDIENCE: ${{ vars.RUNWAY_STAGING_PDP_AUDIENCE }}
           DELIVERY_RESOURCE: ${{ vars.RUNWAY_STAGING_DELIVERY_RESOURCE }}
         run: |
+          : "${CLOUDFLARE_API_TOKEN:?Missing scoped Cloudflare deployment credential}"
           case "$RUNWAY_STAGING_SIGN_IN_READY" in
             true)
               : "${APP_CLIENT_ID:?Missing registered Nathan client}"
@@ -68,12 +68,30 @@ jobs:
             false) args=() ;;
             *) echo "::error::RUNWAY_STAGING_SIGN_IN_READY must be true or false"; exit 1 ;;
           esac
+          if [[ -n "$BETA_PLAN_PROJECTS" ]]; then
+            jq -e 'type == "object" and all(.[]; type == "object" and all(.[]; type == "string" and length > 0))' <<< "$BETA_PLAN_PROJECTS" >/dev/null
+            args+=(--var "KANBANGER_STAGING_PLAN_PROJECTS:$BETA_PLAN_PROJECTS")
+          fi
+          if [[ -n "$STAGING_ENVIRONMENTS" ]]; then
+            jq -e 'type == "object" and all(.[]; type == "array" and all(.[]; type == "string" and length > 0))' <<< "$STAGING_ENVIRONMENTS" >/dev/null
+            args+=(--var "RUNWAY_STAGING_ENVIRONMENT_IDS:$STAGING_ENVIRONMENTS")
+          fi
           pin=$(node scripts/catalog-pin.mjs)
           current=$(npx wrangler deployments status --env="" --json | jq -er '.id')
           if [[ "$current" != "$PREVIOUS_DEPLOYMENT" ]]; then
             echo "::error::Staging changed. Reconcile the current deployment before uploading."
             exit 1
           fi
-          npx wrangler deploy --strict --env="" --config wrangler.jsonc "${args[@]}" --var "RUNWAY_CATALOG_PIN:$pin" --message "Runway staging $GITHUB_SHA"
+          receipt=$(mktemp)
+          WRANGLER_OUTPUT_FILE_PATH="$receipt" npx wrangler deploy --strict --env="" --config wrangler.jsonc "${args[@]}" --var "RUNWAY_CATALOG_PIN:$pin" --message "Runway staging $GITHUB_SHA"
+          uploaded=$(jq -ser 'map(select(.type == "deploy" and .worker_name == "runway-delivery-staging")) | select(length == 1) | .[0].version_id | select(type == "string" and test("^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$"))' "$receipt")
+          version=$(npx wrangler deployments status --env="" --json | jq -er '.versions | select(length == 1 and .[0].percentage == 100) | .[0].version_id')
+          if [[ "$version" != "$uploaded" ]]; then
+            echo "::error::The active version differs from the staging upload. Reconcile before continuing."
+            exit 1
+          fi
+          echo "version=$uploaded" >> "$GITHUB_OUTPUT"
       - name: Check staging health, Nathan readiness and anonymous denial
+        env:
+          RUNWAY_EXPECTED_VERSION: ${{ steps.upload.outputs.version }}
         run: node scripts/check-staging.mjs

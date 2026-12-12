@@ -22,6 +22,10 @@ const hash = (c: string) => "sha256:" + c.repeat(64);
 const actor = { issuer: "https://id.test", subject: "operator" };
 const stage = "registered-stage";
 const prod = "registered-prod";
+const stageVersion = "00000000-0000-4000-8000-000000000003";
+const prodVersion = "00000000-0000-4000-8000-000000000004";
+const production = "https://runway.gmac.io";
+const staging = "https://runway-delivery-staging.gmac.workers.dev";
 
 // Use the real command reducer to create a staging receipt and production clearance.
 async function flight() {
@@ -60,8 +64,8 @@ async function flight() {
     RUNWAY_STAGING_ENVIRONMENT_ID: stage,
     RUNWAY_PRODUCTION_ENVIRONMENT_ID: prod,
     RUNWAY_SUBJECT_DIGEST: "",
-    RUNWAY_APPLICATION_TOKEN: "fixture-application",
-    RUNWAY_PDP_TOKEN: "fixture-policy",
+    RUNWAY_PRODUCTION_APPLICATION_TOKEN: "fixture-application",
+    RUNWAY_PRODUCTION_PDP_TOKEN: "fixture-policy",
   };
   const artifact = {
     digest: hash("b"),
@@ -209,7 +213,10 @@ async function flight() {
       artifact,
       environmentEpoch: environment.epoch,
       externalReference: "fixture-provider:" + legId,
-      details: "Applied",
+      details: JSON.stringify({
+        phase: "verified",
+        cloudflareVersionId: index ? prodVersion : stageVersion,
+      }),
       effects: "applied",
     } as const;
     run = (
@@ -234,10 +241,7 @@ async function flight() {
 async function scenario() {
   const f = await flight();
   const base =
-    "https://runway-delivery-staging.gmac.workers.dev/api/v1/workspaces/" +
-    workspaceId +
-    "/flights/" +
-    f.env.RUNWAY_FLIGHT_ID;
+    production + "/api/v1/workspaces/" + workspaceId + "/flights/" + f.env.RUNWAY_FLIGHT_ID;
   const calls: string[] = [];
   const commands: { body: object; key: string }[] = [];
   const logs: string[] = [];
@@ -247,6 +251,14 @@ async function scenario() {
     commands,
     logs,
     current: f.ready,
+    discovery: {
+      resource: production + "/mcp",
+      authorization_servers: ["https://id.gmac.io/mcp-oauth"],
+      scopes_supported: ["flightdeck:read", "flightdeck:write"],
+    },
+    discovered: 0,
+    stageChecks: 0,
+    stageVersion,
     denyDispatch: false,
     lost: false,
     unavailable: false,
@@ -259,7 +271,8 @@ async function scenario() {
     return promoteRunway(state.env, {
       now: () => state.time,
       log: (line: string) => state.logs.push(line),
-      health: () => {
+      health: (version: string) => {
+        assert.equal(version, prodVersion);
         state.checks++;
         if (!state.healthy) throw Error("unhealthy");
       },
@@ -272,6 +285,26 @@ async function scenario() {
         assert.equal(init.redirect, "error");
         assert.equal(init.cache, "no-store");
         const headers = new Headers(init.headers);
+        if (
+          url === production + "/.well-known/oauth-protected-resource/mcp" ||
+          url === staging + "/health"
+        ) {
+          assert.equal(init.method, "GET");
+          assert.equal(init.credentials, "omit");
+          assert.equal([...headers].length, 0);
+          if (url === staging + "/health") {
+            state.stageChecks++;
+            return Response.json(
+              { service: "runway-delivery", status: "available" },
+              {
+                headers: { "x-runway-version": state.stageVersion },
+              },
+            );
+          }
+          state.discovered++;
+          return Response.json(state.discovery);
+        }
+        assert.ok(state.discovered > 0);
         assert.equal(headers.get("authorization"), "Bearer fixture-application");
         assert.equal(headers.get("x-gatekeeper-authorization"), "Bearer fixture-policy");
         assert.ok(url.startsWith(base));
@@ -342,6 +375,30 @@ test("dispatch only the exact approved operation, read back its receipt, then ch
   assert.deepEqual(await promote(), result);
   assert.equal(state.commands.length, 1);
   assert.equal(state.checks, 2);
+  assert.equal(state.stageChecks, 1);
+});
+
+test("check production discovery before sending any grants and check staging without grants before dispatch", async () => {
+  const { state, promote } = await scenario();
+  const discovery = state.discovery;
+  for (const patch of [
+    { resource: staging + "/mcp" },
+    { authorization_servers: ["https://nathan-stg.gmac.io/mcp-oauth"] },
+    { authorization_servers: [...discovery.authorization_servers, "https://other.test"] },
+    { scopes_supported: ["flightdeck:read"] },
+    { scopes_supported: ["flightdeck:write"] },
+  ]) {
+    state.discovery = { ...discovery, ...patch };
+    await assert.rejects(promote(), /Production Runway discovery/);
+    assert.deepEqual(state.calls, []);
+    assert.equal(state.stageChecks, 0);
+  }
+  state.discovery = discovery;
+  state.stageVersion = prodVersion;
+  await assert.rejects(promote(), /Live staging differs/);
+  assert.equal(state.stageChecks, 1);
+  assert.deepEqual(state.commands, []);
+  assert.equal(state.checks, 0);
 });
 
 test("a controller refusal aborts promotion and the unchanged intent keeps its replay key", async () => {
@@ -386,13 +443,14 @@ test("only main, distinct grants, pinned configuration and scoped flight inputs 
     { RUNWAY_STAGING_ENVIRONMENT_ID: "" },
     { RUNWAY_FLIGHT_ID: "../other" },
     { RUNWAY_SUBJECT_DIGEST: "wrong" },
-    { RUNWAY_PDP_TOKEN: original.RUNWAY_APPLICATION_TOKEN },
-    { RUNWAY_APPLICATION_TOKEN: "" },
+    { RUNWAY_PRODUCTION_PDP_TOKEN: original.RUNWAY_PRODUCTION_APPLICATION_TOKEN },
+    { RUNWAY_PRODUCTION_APPLICATION_TOKEN: "" },
   ]) {
     state.env = { ...original, ...patch };
     await assert.rejects(promote());
   }
   assert.deepEqual(state.calls, []);
+  assert.equal(state.discovered, 0);
   state.env = original;
   state.unavailable = true;
   await assert.rejects(promote(), { message: "Runway controller returned HTTP 403." });
@@ -505,6 +563,18 @@ test("never run a health check on timeouts, uncertain effects or mismatched rece
     { externalReference: "executor-operation:x" },
     { environmentEpoch: 15 },
     { artifact: null },
+    { details: "Applied" },
+    { details: JSON.stringify({ phase: "verified" }) },
+    { details: JSON.stringify({ phase: "uploaded", cloudflareVersionId: prodVersion }) },
+    { details: JSON.stringify({ phase: "verified", cloudflareVersionId: stageVersion }) },
+    { details: JSON.stringify({ phase: "verified", cloudflareVersionId: "other" }) },
+    {
+      details: JSON.stringify({
+        phase: "verified",
+        cloudflareVersionId: prodVersion,
+        extra: "x".repeat(4000),
+      }),
+    },
   ] as const) {
     state.current = structuredClone(state.succeeded);
     const attempt = state.current.legs[1]!.current;
@@ -530,6 +600,9 @@ test("workflow is manually scoped to main, read-only GitHub permissions and no d
   assert.match(workflow, /permissions:\s+contents: read/);
   assert.match(workflow, /persist-credentials: false/);
   assert.match(workflow, /name: runway-production/);
+  assert.match(workflow, /secrets.RUNWAY_PRODUCTION_APPLICATION_TOKEN/);
+  assert.match(workflow, /secrets.RUNWAY_PRODUCTION_PDP_TOKEN/);
+  assert.doesNotMatch(workflow, /secrets.RUNWAY_(?:APPLICATION|PDP)_TOKEN/);
   assert.match(workflow, /vars.RUNWAY_WORKSPACE_ID/);
   assert.match(workflow, /vars.RUNWAY_SPECIFICATION_ID/);
   assert.match(workflow, /vars.RUNWAY_SPEC_REVISION/);

@@ -25,6 +25,7 @@ import {
   fleetAdoptionPreview,
   forgeGraphImportPreview,
 } from "./execution.ts";
+import { kanbangerAccess } from "./hosted.ts";
 import { inspectManifest, type ManifestLegRequest, previewManifestLeg } from "./manifests.ts";
 import {
   decryptSession,
@@ -273,9 +274,7 @@ export class DeliveryCoordinator extends DurableObject<DeliveryEnv> {
             workspaceId,
             activeOperations: this.store.operations(workspaceId, 100).length,
             pendingEvents: this.store.outbox(workspaceId, 100).length,
-            kanbangerConfigured: Boolean(
-              this.env.KANBANGER && this.env.KANBANGER_ORIGIN && this.env.KANBANGER_READ_TOKEN,
-            ),
+            kanbangerConfigured: Boolean(kanbangerAccess(this.env, workspaceId)),
             executorConnected: !!this.env.EXECUTOR,
             verificationConnected: !!this.env.VERIFY,
             approvalConnected: !!this.env.OPEN_APPROVAL_CLEARANCE,

@@ -21,6 +21,8 @@ export interface NathanVerifier {
 }
 /** RPC entrypoints have contracts separate from generated plain Fetcher bindings. */
 export type DeliveryEnv = Omit<Cloudflare.Env, "NATHAN" | "DELIVERY" | "SESSIONS"> & {
+  RUNWAY_HOSTED_STAGE?: string;
+  RUNWAY_STAGING_ENVIRONMENT_IDS?: string;
   NATHAN: NathanVerifier;
   DELIVERY: DurableObjectNamespace<DeliveryCoordinator>;
   SESSIONS: DurableObjectNamespace<DeliverySessions>;
@@ -31,6 +33,8 @@ export type DeliveryEnv = Omit<Cloudflare.Env, "NATHAN" | "DELIVERY" | "SESSIONS
   KANBANGER_ORIGIN?: string;
   KANBANGER_PLAN_PROJECTS?: string;
   KANBANGER_READ_TOKEN?: string;
+  KANBANGER_STAGING_READ_TOKEN?: string;
+  KANBANGER_STAGING_PLAN_PROJECTS?: string;
   VERIFY?: Fetcher;
   SOURCE?: Fetcher;
   SOURCE_ORIGIN?: string;

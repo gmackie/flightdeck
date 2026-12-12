@@ -3,14 +3,16 @@ import { Array } from "effect";
 import { convertV4MiniflareOptions, Miniflare } from "miniflare";
 import { agentGrant, rpcBody } from "./mcp-fixture.ts";
 
-export async function mcpWorker() {
+export async function mcpWorker(profile: Record<string, string | Record<string, string>> = {}) {
   const grant = agentGrant();
-  const resource = grant.resource;
-  const issuer = "https://id.example/api/auth";
+  const resource = String(profile.NATHAN_RESOURCE ?? grant.resource);
+  const issuer = String(profile.NATHAN_ISSUER ?? "https://id.example/api/auth");
   const policyCalls: string[] = [];
   const verifications: string[] = [];
+
   const current = {
     ...grant,
+    resource,
     tools: { enforced: true, allowed: ["runway_plans"], needScopes: {} },
   };
 
@@ -23,7 +25,10 @@ export async function mcpWorker() {
           scriptPath: "build/worker.js",
           compatibilityDate: "2026-11-24",
           compatibilityFlags: ["nodejs_compat"],
-          durableObjects: { DELIVERY: { className: "DeliveryCoordinator", useSQLite: true } },
+          durableObjects: {
+            DELIVERY: { className: "DeliveryCoordinator", useSQLite: true },
+            SESSIONS: { className: "DeliverySessions", useSQLite: true },
+          },
           bindings: {
             FLIGHTDECK_ORIGIN: new URL(resource).origin,
             NATHAN_ORIGIN: new URL(issuer).origin,
@@ -34,6 +39,7 @@ export async function mcpWorker() {
               acme: { delivery: "acme-policy" },
               other: { delivery: "other-policy" },
             }),
+            ...profile,
           },
           serviceBindings: {
             NATHAN: {
@@ -47,7 +53,7 @@ export async function mcpWorker() {
               assert.equal(request.headers.get("authorization"), "Bearer pdp-token");
               assert.equal(
                 input.subject.id,
-                "principal:https%3A%2F%2Fid.example%2Fapi%2Fauth:sub:operator",
+                `principal:${encodeURIComponent(issuer)}:sub:operator`,
               );
               assert.equal(input.action.name, "flightdeck.list");
               policyCalls.push(input.resource.id);
@@ -80,7 +86,8 @@ export async function mcpWorker() {
               if (input.token === "direct" || input.token === "delegated")
                 return Response.json(current);
 
-              if (input.token === "web") return Response.json({ ...grant, tools: undefined });
+              if (input.token === "web")
+                return Response.json({ ...grant, resource, tools: undefined });
 
               return Response.json({ active: false });
             },
