@@ -192,7 +192,8 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
           },
           ASSETS: async (request: Request) => {
             const path = new URL(request.url).pathname;
-            const asset = path === "/" ? "/index.html" : path;
+            if (path === "/login.html") return Response.redirect(origin + "/login", 307);
+            const asset = path === "/" ? "/index.html" : path === "/login" ? "/login.html" : path;
             const contentType = asset.endsWith(".html") ? "text/html" : "application/javascript";
             return new Response(await readFile(join(".assets", asset), "utf8"), {
               headers: { "content-type": contentType },

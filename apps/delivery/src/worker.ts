@@ -108,9 +108,8 @@ export default {
         ].includes(path) &&
         ["GET", "HEAD"].includes(original.method)
       ) {
-        const target = new URL(original.url);
-        if (path === "/login") target.pathname = "/login.html";
-        return secure(await env.ASSETS.fetch(new Request(target, original)));
+        // Native assets canonicalize /login.html to /login. Rewriting back loops forever.
+        return secure(await env.ASSETS.fetch(original));
       }
       const oauth = await handleOAuth(original, oauthConfig(env), oauthPorts(env));
       if (oauth) return secure(oauth);
