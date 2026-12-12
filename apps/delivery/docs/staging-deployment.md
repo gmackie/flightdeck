@@ -22,12 +22,12 @@ The anonymous staging profile has no Gatekeeper binding. Its public health, OAut
 
 After [GATE-24](https://tasks.gmac.io/gmacko/issue/GATE-24) installation, verify that both private Workers are isolated and have no public routes. Record the exact `GatekeeperStagingPdp` staging stack outputs in the protected GitHub variable `GATEKEEPER_STAGING_WORKERS` as a JSON object with distinct `atlas` and `runway` Worker names. Keep secrets and directory client configuration in Gatekeeper. Set these GitHub variables from the reviewed registrations.
 
-| Variable | Value |
-| --- | --- |
-| `RUNWAY_STAGING_NATHAN_CLIENT_ID` | Staging application PKCE client with callback `https://runway-delivery-staging.gmac.workers.dev/auth/callback` |
-| `RUNWAY_STAGING_PDP_CLIENT_ID` | Separate staging PDP PKCE client with the same callback and only `authzen:evaluate` |
-| `RUNWAY_STAGING_PDP_AUDIENCE` | `https://gatekeeper-runway-stg.gmac.io/mcp` |
-| `RUNWAY_STAGING_DELIVERY_RESOURCE` | `runway-delivery-e3d5ca9f-afaa-4276-8b8b-494eeaa80457` for the reviewed workspace |
+| Variable                           | Value                                                                                                          |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `RUNWAY_STAGING_NATHAN_CLIENT_ID`  | Staging application PKCE client with callback `https://runway-delivery-staging.gmac.workers.dev/auth/callback` |
+| `RUNWAY_STAGING_PDP_CLIENT_ID`     | Separate staging PDP PKCE client with the same callback and only `authzen:evaluate`                            |
+| `RUNWAY_STAGING_PDP_AUDIENCE`      | `https://gatekeeper-runway-stg.gmac.io/mcp`                                                                    |
+| `RUNWAY_STAGING_DELIVERY_RESOURCE` | `runway-delivery-e3d5ca9f-afaa-4276-8b8b-494eeaa80457` for the reviewed workspace                              |
 
 Set `RUNWAY_STAGING_SIGN_IN_READY=true` only after installing the session key and verifying the Gatekeeper policy release. The deploy job checks the selected Runway Worker's public registration fields via Cloudflare's script settings endpoint. It creates a temporary staging-only Wrangler config and checks both Nathan authorization requests. Missing read permission or mismatched metadata stops deployment. Each staging decision also checks AuthZEN discovery over the private binding before forwarding the PDP grant. The audience hostname requires no public DNS.
 
