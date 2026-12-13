@@ -590,12 +590,19 @@ test("never run a health check on timeouts, uncertain effects or mismatched rece
   assert.equal(state.checks, 0);
 });
 
-test("workflow is manually scoped to main, read-only GitHub permissions and no direct deploy", async () => {
+test("workflow is manually scoped to main, read-only Forgejo permissions and no direct deploy", async () => {
   const workflow = await readFile(
-    new URL("../../../.github/workflows/runway-production.yml", import.meta.url),
+    new URL("../../../.forgejo/workflows/runway-production.yml", import.meta.url),
     "utf8",
   );
   assert.match(workflow, /workflow_dispatch:/);
+  assert.ok(workflow.includes("github.server_url == 'https://git.forgegraf.com'"));
+  assert.ok(workflow.includes("github.repository == 'gmackie/flightdeck'"));
+  assert.match(workflow, /vars.RUNWAY_PRODUCTION_ENABLED/);
+  assert.ok(
+    workflow.indexOf('test "$ENABLED" = true') >= 0 &&
+      workflow.indexOf('test "$ENABLED" = true') < workflow.indexOf("uses: actions/checkout"),
+  );
   assert.match(workflow, /github\.ref == 'refs\/heads\/main'/);
   assert.match(workflow, /permissions:\s+contents: read/);
   assert.match(workflow, /persist-credentials: false/);
