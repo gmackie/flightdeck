@@ -13,20 +13,27 @@ concurrency:
   cancel-in-progress: false
 jobs:
   stage:
-    if: github.repository == 'gmackie/flightdeck' && github.ref == 'refs/heads/main'
+    if: github.server_url == 'https://git.forgegraf.com' && github.event_name == 'workflow_dispatch' && github.repository == 'gmackie/flightdeck' && github.ref == 'refs/heads/main'
+    environment: runway-staging
     runs-on: ubuntu-latest
     timeout-minutes: 25
     defaults:
       run:
         working-directory: apps/delivery
     env:
-      CLOUDFLARE_ACCOUNT_ID: c07a7e704db1808e1fff91bed2b1cd49
       WRANGLER_SEND_METRICS: "false"
       RUNWAY_STAGING_SIGN_IN_READY: ${{ vars.RUNWAY_STAGING_SIGN_IN_READY || 'false' }}
     steps:
+      - name: Require a qualified staging installation
+        env:
+          ENABLED: ${{ vars.RUNWAY_STAGING_ENABLED }}
+        run: test "$ENABLED" = true
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          ref: refs/heads/main
           persist-credentials: false
+      - name: Reject a superseded release revision
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: "24.22.3"
@@ -43,7 +50,8 @@ jobs:
       - name: Deploy real Runway Worker, isolated from analytics
         id: upload
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.RUNWAY_STAGING_CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.RUNWAY_STAGING_CLOUDFLARE_API_TOKEN }}
           BETA_PLAN_PROJECTS: ${{ vars.RUNWAY_STAGING_KANBANGER_PLAN_PROJECTS }}
           STAGING_ENVIRONMENTS: ${{ vars.RUNWAY_STAGING_ENVIRONMENT_IDS }}
           PREVIOUS_DEPLOYMENT: ${{ inputs.previous }}
@@ -56,6 +64,7 @@ jobs:
           DELIVERY_RESOURCE: ${{ vars.RUNWAY_STAGING_DELIVERY_RESOURCE }}
         run: |
           : "${CLOUDFLARE_API_TOKEN:?Missing scoped Cloudflare deployment credential}"
+          [[ "$CLOUDFLARE_ACCOUNT_ID" =~ ^[0-9a-f]{32}$ ]] || exit 1
           args=()
           case "$RUNWAY_STAGING_SIGN_IN_READY" in
             true)

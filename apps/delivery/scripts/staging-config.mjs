@@ -38,7 +38,8 @@ export async function stagingConfig(env, request = fetch) {
   );
   const service = stagingWorker(env.GATEKEEPER_STAGING_WORKERS);
   assert.ok(
-    !config.env.production.services.some((s) => s.service === service),
+    !service.startsWith("gatekeeper-console-") &&
+      !config.env.production.services.some((s) => s.service === service),
     "Production binding refused",
   );
   assert.ok(

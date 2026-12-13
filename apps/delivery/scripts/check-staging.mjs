@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
 import { setTimeout } from "node:timers/promises";
+import { productionClients, productionPdpOrigin } from "../src/production-pdp.ts";
 import { stagingClients, stagingPdpAudience } from "../src/staging-pdp.ts";
 
 const production = process.argv.includes("--production");
@@ -44,16 +45,22 @@ if (process.argv.includes("--check-registrations")) {
     "Set APP_CLIENT_ID and PDP_AUDIENCE to the target registrations",
   );
   assert.notEqual(PDP_AUDIENCE, base + "/mcp", "Runway and Gatekeeper require distinct audiences");
-  if (!production) {
+  assert.ok(
+    (production ? productionClients : stagingClients)(APP_CLIENT_ID, PDP_CLIENT_ID),
+    "Require distinct registered clients",
+  );
+  if (production) {
+    const origin = new URL(PDP_AUDIENCE).origin;
     assert.ok(
-      stagingClients(APP_CLIENT_ID, PDP_CLIENT_ID),
-      "Staging needs separate registered clients",
+      productionPdpOrigin(origin) && PDP_AUDIENCE === origin + "/mcp",
+      "Unexpected production policy audience",
     );
+  } else {
     assert.equal(PDP_AUDIENCE, stagingPdpAudience, "Unexpected staging policy audience");
   }
   for (const [client, resource, scope] of [
     [APP_CLIENT_ID, base + "/mcp", "flightdeck:read flightdeck:write"],
-    [PDP_CLIENT_ID || (production && APP_CLIENT_ID), PDP_AUDIENCE, "authzen:evaluate"],
+    [PDP_CLIENT_ID, PDP_AUDIENCE, "authzen:evaluate"],
   ]) {
     const url = new URL(issuer + "/authorize");
     url.search = new URLSearchParams({

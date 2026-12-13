@@ -12,6 +12,7 @@ import {
   requireSameOrigin,
   sessionTokens,
 } from "./oauth-bridge.ts";
+import { productionPdpOrigin } from "./production-pdp.ts";
 import { stagingPdpOrigin } from "./staging-pdp.ts";
 
 export function principalId(issuer: string, subject: string): string {
@@ -230,7 +231,7 @@ async function authorizeCatalogResource(
   let response: Response;
   try {
     // Detect a crossed service binding without disclosing the caller's PDP token.
-    if (config.origin === stagingPdpOrigin) {
+    if (config.origin === stagingPdpOrigin || productionPdpOrigin(config.origin)) {
       const discovery = await config.binding.fetch(
         new Request(config.origin + "/.well-known/authzen-configuration", {
           redirect: "manual",
@@ -242,7 +243,7 @@ async function authorizeCatalogResource(
         metadata?.policy_decision_point !== config.origin ||
         metadata.access_evaluation_endpoint !== config.origin + "/access/v1/evaluation"
       )
-        throw new Error("Unexpected staging policy service");
+        throw new Error("Unexpected private policy service");
       if (auth.expiresAt <= Date.now()) throw new Error("Grant expired during discovery");
     }
     response = await config.binding.fetch(

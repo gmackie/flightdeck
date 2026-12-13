@@ -48,6 +48,13 @@ test("production isolates Runway, its issuer, callback and persistent resources 
   assert.equal(staging.vars.RUNWAY_STAGING_ENVIRONMENT_IDS, "{}");
   assert.equal(staging.vars.KANBANGER_PLAN_PROJECTS, undefined);
   assert.equal(production.vars.RUNWAY_HOSTED_STAGE, "production");
+  assert.equal(
+    production.services.some((s) => s.binding === "GATEKEEPER"),
+    false,
+  );
+  assert.equal(production.vars.GATEKEEPER_ORIGIN, "");
+  assert.equal(production.vars.GATEKEEPER_RESOURCE, "");
+  assert.equal(production.vars.RUNWAY_PRODUCTION_PDP, undefined);
   assert.equal(production.vars.KANBANGER_ORIGIN, "https://tasks.gmac.io");
   assert.equal(
     production.services.find((s) => s.binding === "KANBANGER")?.service,

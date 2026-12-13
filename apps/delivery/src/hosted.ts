@@ -1,6 +1,7 @@
 import { validId } from "@flightdeckhq/delivery";
 import type { DeliveryEnv } from "./bindings.ts";
-import { stagingPdpAudience, stagingPdpOrigin, validStagingPolicy } from "./staging-pdp.ts";
+import { validProductionPolicy } from "./production-pdp.ts";
+import { validStagingPolicy } from "./staging-pdp.ts";
 
 const staging = {
   origin: "https://runway-delivery-staging.gmac.workers.dev",
@@ -39,10 +40,7 @@ export function validDeliveryIdentity(env: DeliveryEnv, requestOrigin: string) {
     env.NATHAN_ISSUER === profile.nathan + "/api/auth" &&
     env.NATHAN_RESOURCE === profile.origin + "/mcp" &&
     env.KANBANGER_ORIGIN === profile.kanbanger &&
-    (profile === staging
-      ? validStagingPolicy(env)
-      : env.GATEKEEPER_ORIGIN !== stagingPdpOrigin &&
-        env.GATEKEEPER_RESOURCE !== stagingPdpAudience) &&
+    (profile === staging ? validStagingPolicy(env) : validProductionPolicy(env)) &&
     typeof env.NATHAN?.mcpGrant === "function"
   );
 }
