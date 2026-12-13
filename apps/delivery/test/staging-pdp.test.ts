@@ -72,6 +72,12 @@ test("incomplete, shared or crossed registrations stop before Cloudflare or Nath
   let calls = 0;
   for (const patch of [
     { GATEKEEPER_STAGING_WORKERS: undefined },
+    {
+      GATEKEEPER_STAGING_WORKERS: JSON.stringify({
+        ...workers,
+        runway: "gatekeeper-console-dev-123",
+      }),
+    },
     { GATEKEEPER_STAGING_WORKERS: "{}" },
     { GATEKEEPER_STAGING_WORKERS: JSON.stringify({ ...workers, atlas: workers.runway }) },
     { GATEKEEPER_STAGING_WORKERS: JSON.stringify({ ...workers, runway: "../console" }) },

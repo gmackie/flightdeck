@@ -6,10 +6,28 @@ Use the [manual production workflow](../../../.github/workflows/runway-productio
 
 This workflow requires an existing controller. Before the first self-managed release, use an independently reviewed production installation with its own deployment authorization and recorded health evidence. The public staging controller has no authority to bootstrap production.
 
-1. Install the reviewed production controller on `https://runway.gmac.io` with the production profile in `wrangler.jsonc`. Complete the [required service registrations](../README.md#staging-configuration-and-deployment-gates) and give the production controller its own durable namespaces. The checked-in defaults alone leave privileged delivery unavailable.
+1. Install the reviewed production controller on `https://runway.gmac.io` with the generated [private production policy](#private-production-policy) profile. Complete the [required service registrations](../README.md#staging-configuration-and-deployment-gates) and give the production controller its own durable namespaces. The checked-in defaults alone leave privileged delivery unavailable.
 2. Keep the controller reachable throughout deployment and readback. For a separate installation behind the same origin, route `/.well-known/oauth-protected-resource/mcp` and the protected workspace API (including the entire flight subtree) to that controller and route the public application and `/health` to the production application. Preserve the original host, flight state, approval claims and operation journal across updates. An installation serving both roles must preserve those records during its own release.
 3. Check that anonymous discovery returns the exact resource `https://runway.gmac.io/mcp`, sole authorization server `https://id.gmac.io/mcp-oauth` and both Flightdeck scopes. Verify that unauthenticated flight reads fail, then use the separately registered production grants to read the intended workspace. Confirm that the executor can target both registered environments with isolated credentials. Keep the production route and grants off workers.dev.
 4. Record the bootstrap revision, authority, Worker version, deployment ID, target configuration and verification before enabling self-managed promotion. The workflow cannot install or repair its own missing authority.
+
+## Private production policy
+
+The checked-in production profile has no Gatekeeper service, origin, grants or workspace resource mapping. It cannot initiate sign-in or accept grants. A separately reviewed installation supplies `RUNWAY_PRODUCTION_PDP` as a protected JSON object with these eight string fields.
+
+| Field                        | Required evidence                                                                                                                                   |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `service`, `versionId`       | Exact private Gatekeeper Worker name and reviewed UUID serving all traffic                                                                          |
+| `origin`                     | Dedicated HTTPS origin under `gmac.io` with a distinct `runway` label segment. Its `/mcp` URL is the registered audience. Keep the service private. |
+| `workspaceId`, `resourceId`  | Hosted Runway workspace and the approved delivery resource                                                                                          |
+| `tenant`                     | Registered Gatekeeper tenant mapped to Nathan application `flightdeck`, distinct from the workspace                                                 |
+| `appClientId`, `pdpClientId` | Separate production Nathan public clients for Runway and its PDP                                                                                    |
+
+From `apps/delivery`, the independent installation runner runs `node scripts/production-config.mjs` with read-only Cloudflare access through `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`. Require visibility into Workers, domains and routes on all account zones. The check refuses workers.dev, previews, custom domains and Worker routes in the visible inventory. The reviewed version must advertise `PRODUCTION_PRODUCT=runway` and `PRODUCTION_RESOURCE_ID` matching the registration. It must contain the exact AuthZEN audience and allowed client, one production Nathan provider, the tenant-bound Nathan PIP and its directory secret binding. The reader checks metadata only. Separately verify private access, tenant denials, revocation, active policies and the actual application and PDP registrations before release.
+
+Use a fresh private build directory for each run. The script writes an exclusive mode 0600 `.wrangler-production.json` in the app directory. Use its explicit `--env production` profile for the independent installation after approval, then remove the temporary file. The file excludes provider credentials. Supply other approved private service bindings and secrets independently. The service binding follows the Worker name, so repeat readback before and after installation and whenever either Worker changes. Every policy check verifies anonymous AuthZEN discovery over that binding before sending a grant.
+
+If readback or health fails, stop admissions and reconcile the affected flight. Restore the last independently approved, verified private profile or keep sign-in disabled. Do not repoint the controller to a shared console.
 
 ## Prepare the release
 

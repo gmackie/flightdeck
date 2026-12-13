@@ -18,6 +18,7 @@ import { digest, publishPlan } from "@flightdeckhq/delivery";
 import { convertV4MiniflareOptions, Miniflare } from "miniflare";
 import { rpcBody } from "./mcp-fixture.ts";
 import { mcpWorker } from "./mcp-worker.ts";
+import { productionPin, productionVars } from "./production-fixture.ts";
 
 const origin = "https://flightdeck.example";
 const h = (character: string) => `sha256:${character.repeat(64)}`;
@@ -1037,15 +1038,27 @@ test("production uses its own Worker version, issuer and resource and rejects a 
   const base = "https://runway.gmac.io";
   const stage = "https://runway-delivery-staging.gmac.workers.dev";
   const version = "00000000-0000-4000-8000-000000000012";
-  const worker = await mcpWorker({
+  const profile = {
+    ...productionVars,
     RUNWAY_HOSTED_STAGE: "production",
     KANBANGER_ORIGIN: "https://tasks.gmac.io",
     NATHAN_ISSUER: "https://id.gmac.io/api/auth",
     NATHAN_RESOURCE: base + "/mcp",
     NATHAN_SCOPES: "flightdeck:read flightdeck:write",
     CF_VERSION_METADATA: { id: version },
-  });
+  };
+  const worker = await mcpWorker(profile);
   t.after(() => worker.runtime.dispose());
+  for (const token of ["direct", "delegated"]) {
+    const outcome = await worker.rpc(token, "runway_plans", productionPin.workspaceId);
+    assert.deepEqual(outcome.body.result.structuredContent.result, []);
+  }
+  assert.deepEqual(worker.policyCalls, [productionPin.resourceId, productionPin.resourceId]);
+  worker.verifications.length = 0;
+  const missing = await mcpWorker(profile, false);
+  t.after(() => missing.runtime.dispose());
+  for (const token of ["direct", "delegated"]) assert.equal((await missing.rpc(token)).status, 503);
+  assert.deepEqual(missing.verifications, []);
   const health = await worker.runtime.dispatchFetch(base + "/health");
   assert.equal(health.headers.get("x-runway-version"), version);
   const discovery = await worker.runtime.dispatchFetch(

@@ -7,6 +7,7 @@ import {
   dispatchOperation,
   requireAcceptedSpecification,
 } from "../src/providers.ts";
+import { productionVars } from "./production-fixture.ts";
 
 const config = unstable_readConfig({ config: "wrangler.jsonc" });
 const origin = "https://runway-delivery-staging.gmac.workers.dev";
@@ -16,6 +17,8 @@ const staging = { ...config.vars, NATHAN: { mcpGrant: async () => ({ active: fal
 
 const production = {
   ...unstable_readConfig({ config: "wrangler.jsonc", env: "production" }).vars,
+  ...productionVars,
+  GATEKEEPER: { fetch() {} },
   NATHAN: staging.NATHAN,
 };
 test("hosted identity rejects partial, crossed and aliased profiles", () => {

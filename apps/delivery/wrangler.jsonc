@@ -86,10 +86,6 @@
           }
         },
         {
-          "binding": "GATEKEEPER",
-          "service": "gatekeeper-console-dev-m6dudqv2v56h6fh2"
-        },
-        {
           "binding": "KANBANGER",
           "service": "linear-clone-router"
         }
@@ -102,7 +98,7 @@
         "NATHAN_RESOURCE": "https://runway.gmac.io/mcp",
         "NATHAN_CLIENT_ID": "",
         "NATHAN_SCOPES": "flightdeck:read flightdeck:write",
-        "GATEKEEPER_ORIGIN": "https://gatekeeper.gmac.io",
+        "GATEKEEPER_ORIGIN": "",
         "GATEKEEPER_RESOURCE": "",
         "GATEKEEPER_SCOPES": "authzen:evaluate",
         "FLIGHTDECK_GATEKEEPER_RESOURCES": "{}",
