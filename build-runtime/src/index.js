@@ -60,14 +60,18 @@ function capabilities(env) {
     (k) => !adapterConfigured(env, k),
   );
   const adaptersConfigured = missingAdapters.length === 0,
-    executionQualified = env.ENABLE_EXECUTION === "true",
-    available = adaptersConfigured && executionQualified;
+    executionEnabled = env.ENABLE_EXECUTION === "true",
+    qualificationMode = env.EXECUTION_MODE === "qualification",
+    executionQualified = executionEnabled && !qualificationMode,
+    available = adaptersConfigured && executionEnabled;
   return {
     schemaVersion: 1,
     workspaceId: env.WORKSPACE_ID,
     available,
     adaptersConfigured,
+    executionEnabled,
     executionQualified,
+    qualificationMode,
     missingAdapters,
     capabilities: {
       plan: true,
@@ -76,14 +80,14 @@ function capabilities(env) {
       cancel: true,
       retry: available,
       events: true,
-      executorV1: available && env.EXECUTOR_V1_QUALIFIED === "true",
+      executorV1: available && executionQualified && env.EXECUTOR_V1_QUALIFIED === "true",
     },
   };
 }
 function requireAdapters(env) {
   const c = capabilities(env);
   if (!c.adaptersConfigured) throw unavailable(c.missingAdapters);
-  if (!c.executionQualified)
+  if (!c.executionEnabled)
     throw new DomainError(
       "EXECUTION_NOT_ENABLED",
       "Execution is disabled until configured adapters pass conformance checks",
@@ -170,10 +174,12 @@ async function callAdapter(env, kind, path, body, idempotencyKey) {
     headers,
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(12_000),
-    redirect: "error",
+    // Workers supports follow/manual. Reject redirects without forwarding the
+    // adapter credential; Node-only redirect:error fails in workerd.
+    redirect: "manual",
   });
   const response = await (service ? service.fetch(request) : fetch(request));
-  if (!response.ok) {
+  if (response.redirected || !response.ok) {
     await response.body?.cancel();
     throw new DomainError("ADAPTER_ERROR", `${kind} adapter returned HTTP ${response.status}`, 503);
   }
@@ -254,7 +260,7 @@ function registry(env) {
 }
 function requireExecutor(env) {
   requireAdapters(env);
-  if (env.EXECUTOR_V1_QUALIFIED !== "true")
+  if (!capabilities(env).capabilities.executorV1)
     throw new DomainError(
       "EXECUTOR_UNQUALIFIED",
       "PR69 bridge has not been qualified against deployed Source, Runner, and Artifact adapters",
@@ -375,6 +381,18 @@ async function route(request, env, internal = false) {
     const url = new URL(request.url),
       path = url.pathname,
       method = request.method;
+    // Only Runway's private service binding owns execution claims and receipts.
+    // The Sites gateway credential authorizes the build API alone.
+    const operationRead =
+      /^\/v1\/workspaces\/([^/]+)\/operations\/([^/]+)(?:\/receipts\/([^/]+))?$/.exec(path);
+    const operationWrite = path === "/v1/operations" && method === "POST";
+    const isExecutorRoute = operationWrite || (operationRead !== null && method === "GET");
+    if (
+      internal !== isExecutorRoute ||
+      (internal &&
+        (url.origin !== "https://flightdeck-executor.internal" || url.search || url.hash))
+    )
+      throw new DomainError("NOT_FOUND", "Route not found", 404);
     if (method === "GET" && path === "/v1/capabilities") return json(capabilities(env));
     if (method === "GET" && path === "/v1/defaults") return json(defaults());
     if (method === "POST" && path === "/v1/plans") {
@@ -438,10 +456,20 @@ async function route(request, env, internal = false) {
         return json({ build: await stub.command(action, b.idempotencyKey, b.reason || null) });
       }
     }
-    if (method === "POST" && path === "/v1/operations") {
+    if (operationWrite) {
       requireExecutor(env);
       const body = await readJson(request);
       await validateExecute(body, env.WORKSPACE_ID, registry(env));
+      const { runId, leg, artifact, specification } = body.subject;
+      if (
+        body.operationId !== `operation:${runId}:${leg.id}:${leg.attempt}` ||
+        artifact !== null ||
+        leg.adapter.id !== "bazel-build" ||
+        !/^(?:sha256:[a-f0-9]{64}|[a-f0-9]{40})$/.test(leg.adapter.revision) ||
+        specification.kind !== "specification" ||
+        !/^[1-9]\d*$/.test(specification.revision)
+      )
+        throw new DomainError("INVALID_INPUT", "Expected a pinned Runway build operation", 422);
       const id = await scopedId("op_", body.workspaceId, body.operationId),
         requestDigest = await sha256(body);
       return json(
@@ -455,16 +483,14 @@ async function route(request, env, internal = false) {
         202,
       );
     }
-    const operationMatch =
-      /^\/v1\/workspaces\/([^/]+)\/operations\/([^/]+)(?:\/receipts\/([^/]+))?$/.exec(path);
-    if (operationMatch && method === "GET") {
-      const ws = fixedWorkspace(env, decodeURIComponent(operationMatch[1])),
-        op = decodeURIComponent(operationMatch[2]),
+    if (operationRead && method === "GET") {
+      const ws = fixedWorkspace(env, decodeURIComponent(operationRead[1])),
+        op = decodeURIComponent(operationRead[2]),
         id = await scopedId("op_", ws, op),
         stub = buildStub(env, ws, id);
       return json(
-        operationMatch[3]
-          ? await stub.receipt(decodeURIComponent(operationMatch[3]))
+        operationRead[3]
+          ? await stub.receipt(decodeURIComponent(operationRead[3]))
           : await stub.operation(),
       );
     }

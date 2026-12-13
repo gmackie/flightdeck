@@ -6,7 +6,7 @@ The [full platform plan](plans/remote-build-platform/README.md) expands this inc
 
 The [native control plane](../build-runtime/README.md) and [Sites ingress](../worker/README.md) have separate entry points. Runway stages the [remote builds page](prototypes/flightdeck/dist/remote-builds.html) from the shared prototype directory. The native delivery Worker protects that reference with Nathan and Gatekeeper and owns its own MCP endpoint. Only a trusted Sites deployment may supply the identity header used by the build gateway. Do not mount that gateway directly on the delivery origin.
 
-The historical Site packaging notes below describe a separate checkout. In this repository run `node --test build-runtime/test/*.test.mjs worker/tests/*.test.mjs` for the orchestration and gateway tests.
+In this repository run `node --test build-runtime/test/*.test.mjs worker/tests/*.test.mjs` for the orchestration and gateway tests.
 
 Start with an upstream-compatible remote Bazel invocation service. Keep source, execution and acceptance under their existing authorities. Do not make the first increment depend on a fork of Bazel, a replacement action graph, or a new delivery clearance schema.
 
@@ -151,14 +151,7 @@ Next, qualify Verify ingestion/applicability and a native Flightdeck build leg a
 
 ## Local validation and packaging
 
-The Site build embeds every retained asset in a standalone Worker so existing pages, diagrams and downloads survive the static-to-server migration. `tests/site-artifact.test.mjs` checks byte fidelity, compressed/HEAD/conditional responses and MCP discovery. Gateway and runtime tests exercise their actual command handlers with explicit test adapters; fixture success is not a real Bazel run. The build workspace was visually exercised on desktop and in actual 390 px and 834 px browser frame viewports, including mobile build drilldown, the planner, defaults and prewarm panels. Both narrow documents had equal scroll and client widths; no horizontal page overflow was observed.
-
-The checked-in `dist/` files remain the Site's editable static sources. Generated `dist/server/` and `dist/.openai/` output is ignored. Run `npm run build`, then `npm run validate`, and the focused gateway/runtime test commands documented alongside each implementation. Managed visual preview uses the Sites preview launcher and `npm run dev`.
-
-### Recorded checks for this increment
-
-`npm test` passes 49 checks: 30 runtime domain/HTTP contract checks, 15 gateway/MCP checks and four complete Site artifact checks. The runtime HTTP checks execute the actual adapter class with explicit Node test shims for Cloudflare base classes and storage. They are not a native workerd or live SQLite Durable Object test.
-
-The existing operations-routing, cockpit-integration and Flightdeck-integration suites pass another 29 checks. Syntax checks and `git diff --check` pass. Desktop, phone and tablet browser review covered explicit sample mode, source-hash validation, blocked sample execution, artifacts, plan inspection and responsive navigation.
-
-A local Wrangler dependency installation was terminated before completing; no successful Wrangler bundle or native workerd execution is claimed. Real Source, runner and artifact adapter conformance, a full remote Bazel run, durable restarts on Cloudflare and Verify admission remain deployment qualification work. All execution activation flags in the checked-in runtime configuration remain false.
+- Run `npm ci --ignore-scripts` in `build-runtime`, followed by `npm run check` and `npm run test:native`. The native integration uses workerd, SQLite and R2 with explicit Source and runner peers.
+- On Linux run `node --test --test-concurrency=2 build-runtime/test/*.test.mjs build-runtime/runner/test/*.test.mjs worker/tests/*.test.mjs` at the repository root. Process supervision requires Linux process observation.
+- Run `node docs/prototypes/flightdeck/scripts/test.mjs` for the shared design reference. In `apps/delivery`, run `npm run build` and `npm run test:worker` to exercise the protected cockpit, OpenApproval recheck and private Bazel command and receipt protocol.
+- Review the [bounded qualification procedure](../build-runtime/deploy/README.md) before provisioning any resources. The [pinned local observations](../build-runtime/deploy/evidence/README.md) describe the original fixture, not a deployment of this revision.

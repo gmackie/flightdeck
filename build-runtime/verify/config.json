@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "endpoint": "https://verify-core.gmac.workers.dev",
+  "workspaceId": "gmackie",
+  "auth": "github-oidc",
+  "repositoryId": "gmackie/flightdeck",
+  "scopeId": "build-runtime",
+  "format": "junit",
+  "cohort": {
+    "workflow": ".github/workflows/builds.yml",
+    "selection": "full",
+    "runnerClass": "github-hosted-ubuntu-x64",
+    "reporterVersion": "node-24.22.3-junit/verify-ci-0.3.1",
+    "matrix": "node24-linux-x64",
+    "cache": "unknown",
+    "parallelism": 2
+  },
+  "inventory": {
+    "complete": true,
+    "inventoryKey": "build-runtime-runner-gateway-contracts/v1"
+  },
+  "defaultLifetime": "canonical",
+  "allowEmpty": false,
+  "spoolDirectory": ".verify/build-runtime-spool",
+  "onUploadError": "fail",
+  "requestTimeoutSeconds": 5,
+  "maxAttempts": 2
+}

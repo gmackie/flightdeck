@@ -32,6 +32,12 @@ type Execute = {
 
 `ClearanceSubject` and `OperationReceipt` are defined in `packages/delivery/src/types.ts`. Validate the full shape, recompute the canonical digest, and enforce workspace identity, adapter registry, immutable artifact/source/recipe/configuration references and target ownership. The operation ID is the provider idempotency identity. The executor must durably record the request before starting I/O and reject the same ID with different inputs.
 
+## Private Bazel build service
+
+For a `build` leg with adapter ID `bazel-build`, bind `BAZEL_EXECUTOR` exclusively to the [build runtime](../../../build-runtime/README.md) named `FlightdeckExecutor` entrypoint. Register the same adapter ID, exact commit SHA or SHA-256 revision and build kind in both registries. The build starts from an immutable candidate with a numeric Kanbanger specification revision and requires a null artifact and environment. The deployment executor continues to own environment operations.
+
+Runway verifies the subject and operation ID, consumes the OpenApproval claim, checks the accepted specification and re-reads the current claim before sending the five build fields. The claim stays in Runway. The private binding is the trust boundary. Polling and receipt reconciliation use that same binding, even when new submissions are disabled. A missing binding never redirects build work to the deployment executor. A configured binding alone does not indicate runner availability.
+
 ## Private deployment service
 
 [FLIG-55](https://tasks.gmac.io/gmacko/issue/FLIG-55) implements the deploy leg in `src/executor.ts`. The independent `wrangler.executor.jsonc` has no public routes, workers.dev address, preview URL, provider credentials or enabled targets. `npm run build` dry-builds both Workers and keeps the executor outside the delivery package. `npm run test:worker` exercises the executor in workerd with SQLite, a private test provider and a clearance fixture. The controller uses its existing `EXECUTOR` binding. Keep that binding exclusive to the trusted controller.

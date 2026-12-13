@@ -276,6 +276,7 @@ export class DeliveryCoordinator extends DurableObject<DeliveryEnv> {
             pendingEvents: this.store.outbox(workspaceId, 100).length,
             kanbangerConfigured: Boolean(kanbangerAccess(this.env, workspaceId)),
             executorConnected: !!this.env.EXECUTOR,
+            bazelExecutorConnected: !!this.env.BAZEL_EXECUTOR,
             verificationConnected: !!this.env.VERIFY,
             approvalConnected: !!this.env.OPEN_APPROVAL_CLEARANCE,
             eventSinkConnected: !!this.env.EVENTS,
