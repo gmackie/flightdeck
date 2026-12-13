@@ -468,15 +468,28 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
     assert.equal(appearance.status, 200);
     assert.match(await appearance.text(), /runway-theme/);
     assert.match(appearance.headers.get("content-security-policy") ?? "", /script-src 'self';/);
-    const openPrototype = (headers: HeadersInit) =>
-      mf.dispatchFetch(origin + "/prototype/index.html", { headers, redirect: "manual" });
-    assert.equal((await openPrototype({ accept: "text/html" })).status, 303);
-    const reference = await openPrototype({
-      authorization: "Bearer app-token",
-      "x-gatekeeper-authorization": "Bearer policy-token",
-    });
-    assert.equal(reference.status, 200);
-    assert.match(await reference.text(), /Design reference · Simulated data/);
+    // Both the overview and the build cockpit come from the staged design reference.
+    // A Sites identity header alone must never unlock them on the delivery origin.
+    for (const page of ["index.html", "remote-builds.html"]) {
+      const url = origin + "/prototype/" + page;
+      const anonymous = await mf.dispatchFetch(url, {
+        headers: { accept: "text/html", "oai-authenticated-user-id": "caller" },
+        redirect: "manual",
+      });
+      assert.equal(anonymous.status, 303);
+      assert.equal(anonymous.headers.get("location"), origin + "/login");
+      const reference = await mf.dispatchFetch(url, {
+        headers: {
+          authorization: "Bearer app-token",
+          "x-gatekeeper-authorization": "Bearer policy-token",
+        },
+      });
+      assert.equal(reference.status, 200);
+      assert.match(reference.headers.get("content-security-policy") ?? "", /script-src 'self';/);
+      const html = await reference.text();
+      assert.match(html, /Design reference · Simulated data/);
+      if (page === "remote-builds.html") assert.match(html, /src="remote-builds\.mjs"/);
+    }
     assert.equal((await mf.dispatchFetch(origin + "/api/me")).status, 401);
     const status = await request<{ kanbangerConfigured: boolean }>(
       "/api/v1/workspaces/acme/status",
@@ -1088,7 +1101,15 @@ test("the unconfigured preview exposes health and discovery but never forwards a
   assert.equal((await (await call("/auth/config")).json()).signInReady, false);
   assert.equal((await call("/.well-known/oauth-protected-resource/mcp")).status, 200);
   assert.equal((await call("/")).status, 303);
-  for (const path of ["/auth/start", "/auth/callback", "/api/me", "/app.js", "/mcp"])
+  for (const path of [
+    "/auth/start",
+    "/auth/callback",
+    "/api/me",
+    "/app.js",
+    "/mcp",
+    "/prototype/remote-builds.html",
+    "/api/builds/defaults",
+  ])
     for (const token of ["direct", "delegated"])
       assert.equal((await call(path, token)).status, 503);
   assert.deepEqual(fixture.verifications, []);
