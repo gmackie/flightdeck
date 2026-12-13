@@ -32,6 +32,12 @@ Runway now has [build-provider adapters and planning](apps/delivery/src/build-pr
 
 The owner-private Runway workspace is [runway.comfygait128.chatgpt.site](https://runway.comfygait128.chatgpt.site), including an [execution-provider and migration planner](https://runway.comfygait128.chatgpt.site/execution.html). The repository remains `gmackie/flightdeck` while it also contains the separately migrated analytics applications and SDKs. Runway is the deployment product name; registered legacy identities remain compatibility contracts.
 
+## Remote Bazel builds
+
+The [remote build runtime](build-runtime/README.md) tracks a logical build across durable attempts. The [Sites gateway](worker/README.md) exposes its REST and MCP operations behind trusted Sites identity. The [Runway cockpit](docs/prototypes/flightdeck/dist/remote-builds.html) is packaged as a protected design reference by the delivery Worker. Its presence does not grant access to a runner.
+
+See the [integration guide](docs/remote-bazel-builds.md), [platform plan](docs/plans/remote-build-platform/README.md) and [qualification backlog](docs/plans/remote-build-platform/backlog.json). Execution and prewarming are disabled by default.
+
 ## Native engine implementation
 
 The [native engine](engine/README.md) now provides a source-pinned Go binary, real HCL planning and builtin `terraform_data` lifecycle execution, sealed plans, exact clearance, authenticated state artifacts, checkpoint recovery, a responsive charcoal/blue console, and built-in MCP. CLI, HTTP and MCP share the same execution authority. The native path directly links the stable OpenTofu core; a separately built original executable is used only for conformance.

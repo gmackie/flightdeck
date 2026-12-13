@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "flightdeck-build-runtime",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-07",
+  "workers_dev": false,
+  "observability": { "enabled": true, "head_sampling_rate": 0.1, "traces": { "enabled": true } },
+  "durable_objects": {
+    "bindings": [
+      { "name": "BUILDS", "class_name": "BuildDO" },
+      { "name": "BUILD_INDEX", "class_name": "BuildIndexDO" },
+      { "name": "RUNNERS", "class_name": "RunnerDO" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["BuildDO", "BuildIndexDO", "RunnerDO"] }],
+  "vars": {
+    "WORKSPACE_ID": "configure-workspace-id",
+    "ENABLE_EXECUTION": "false",
+    "ENABLE_PREWARM": "false",
+    "EXECUTOR_V1_QUALIFIED": "false",
+    "EXECUTOR_ADAPTERS": "[]"
+  }
+  // Add deployed SOURCE_ADAPTER, RUNNER_ADAPTER, ARTIFACT_ADAPTER service bindings.
+  // Or configure *_ADAPTER_URL and secret *_ADAPTER_TOKEN for fixed HTTPS endpoints.
+  // Store GATEWAY_TOKEN (minimum 32 random characters) using wrangler secret put.
+  // Never place credentials or source content in vars. No cloud resources are provisioned by this repository.
+}
