@@ -1,23 +1,25 @@
-# Flightdeck CI on ForgeGraph's copy (git.forgegraf.com/gmackie/flightdeck), FLIG-49. Forgejo
-# ignores .github/workflows when this directory exists, so this workflow is all that runs there.
-# GitHub (gmackie/flightdeck, the repository authority) still runs .github/workflows.
-#
-# The last step reports this run's real verdict to ForgeGraph (docs: CI_REPORTING.md in
-# ForgeGraph). The deploy's CI gate needs every pipeline on the exact commit to have passed,
-# and Forgejo does not deliver workflow_run completions itself. FORGEGRAPH_TOKEN comes from
-# `forge ci provision`.
+# Forgejo runs workspace and Worker validation before integration.
+# Release operations use separately cleared Runway flights.
 name: CI
-
 on:
   push:
     branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: flightdeck-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: apps
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v5
         with: { node-version: 26.13.1, cache: pnpm }
@@ -33,37 +35,25 @@ jobs:
       - run: pnpm --filter @flightdeckhq/browser --if-present size
       - run: pnpm smoke:pack
 
-      - name: Report CI result to ForgeGraph
-        if: always()
-        env:
-          FG_CI_TOKEN: ${{ secrets.FORGEGRAPH_TOKEN }}
-          JOB_STATUS: ${{ job.status }}
-          REPO_FULL: ${{ github.repository }}
-          SHA: ${{ github.sha }}
-          BRANCH: ${{ github.ref_name }}
-          RUN_ID: ${{ github.run_id }}
-          # run_id (action_run.id) is the identity ForgeGraph tracks; the UI URL uses run_number.
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_number }}
-        run: |
-          if [ -z "${FG_CI_TOKEN}" ]; then
-            echo "::error::FORGEGRAPH_TOKEN is not set; run forge ci provision"
-            exit 1
-          fi
-          case "${JOB_STATUS}" in
-            success) STATUS=success ;;
-            cancelled) STATUS=cancelled ;;
-            *) STATUS=failure ;;
-          esac
-          export STATUS
-          node -e '
-            const e = process.env;
-            const [owner, repo] = e.REPO_FULL.split("/");
-            process.stdout.write(JSON.stringify({
-              owner, repo, sha: e.SHA, branch: e.BRANCH, status: e.STATUS,
-              runId: e.RUN_ID, runUrl: e.RUN_URL, workflowName: "CI",
-            }));
-          ' > "${RUNNER_TEMP}/fg-ci-report.json"
-          curl --fail-with-body -sS -X POST "https://forgegraf.com/api/fg/ci/report" \
-            -H "Authorization: Bearer ${FG_CI_TOKEN}" \
-            -H "Content-Type: application/json" \
-            --data-binary "@${RUNNER_TEMP}/fg-ci-report.json"
+  delivery:
+    runs-on: apps
+    timeout-minutes: 25
+    env:
+      WRANGLER_SEND_METRICS: "false"
+    defaults:
+      run:
+        working-directory: apps/delivery
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.3
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run test:core
+      - run: npm test
+      - run: npm run build
+      - run: npm run test:worker
+      - name: Check browser module syntax
+        run: node --check public/app.js

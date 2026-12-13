@@ -7,12 +7,13 @@
   },
   "scripts": {
     "dev": "node scripts/stage-assets.mjs && wrangler dev",
-    "build": "node scripts/stage-assets.mjs && wrangler deploy --env='' --dry-run --outdir build && npm run build:executor",
+    "build": "node scripts/stage-assets.mjs && wrangler deploy --env='' --dry-run --outdir build && npm run build:executor && npm run build:promotion",
+    "build:promotion": "wrangler deploy --config wrangler.promotion.jsonc --dry-run --outdir .wrangler/promotion",
     "build:executor": "wrangler deploy --config wrangler.executor.jsonc --dry-run --outdir .wrangler/executor",
     "typecheck": "wrangler types && tsc --noEmit",
     "test": "node --experimental-strip-types --test test/*.test.ts",
     "test:core": "node --experimental-strip-types --test ../../packages/delivery/tests/*.test.ts",
-    "test:worker": "node --experimental-strip-types --test test/worker.integration.ts test/executor.integration.ts",
+    "test:worker": "node --experimental-strip-types --test test/worker.integration.ts test/executor.integration.ts test/promotion.integration.ts",
     "test:openapproval": "node scripts/openapproval-conformance.mjs",
     "deploy": "node scripts/stage-assets.mjs && wrangler deploy --env=''"
   },
