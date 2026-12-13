@@ -19,9 +19,35 @@ import { boundedJson } from "./oauth-bridge.ts";
 interface ExecutorEnv {
   JOURNAL: DurableObjectNamespace<DeploymentJournal>;
   DEPLOY_TARGETS: string;
-  DEPLOY_PROVIDER: Fetcher;
+  DEPLOY_PROVIDER?: Fetcher;
+  ATLAS_STAGING_PROVIDER?: Fetcher;
+  ATLAS_PRODUCTION_PROVIDER?: Fetcher;
+  RUNWAY_STAGING_PROVIDER?: Fetcher;
+  RUNWAY_PRODUCTION_PROVIDER?: Fetcher;
   OPEN_APPROVAL_CLEARANCE: Fetcher;
   OPEN_APPROVAL_RUNWAY_BRIDGE_TOKEN: string;
+}
+// Dedicated physical targets never fall back to another environment or generic provider.
+function provider(env: ExecutorEnv, target: string): Fetcher {
+  let binding: Fetcher | undefined;
+  switch (target) {
+    case "worker:atlas:staging":
+      binding = env.ATLAS_STAGING_PROVIDER;
+      break;
+    case "worker:atlas:production":
+      binding = env.ATLAS_PRODUCTION_PROVIDER;
+      break;
+    case "worker:runway:staging":
+      binding = env.RUNWAY_STAGING_PROVIDER;
+      break;
+    case "worker:runway:production":
+      binding = env.RUNWAY_PRODUCTION_PROVIDER;
+      break;
+    default:
+      if (!target.startsWith("worker:")) binding = env.DEPLOY_PROVIDER;
+  }
+  ensure(binding, "missing_provider", "Missing private provider binding.", 503);
+  return binding;
 }
 type Operation = { target: string; payload: string; admitted: number; receipt: string | null };
 const reply = (value: unknown, status = 200) =>
@@ -92,7 +118,7 @@ export class DeploymentJournal extends DurableObject<ExecutorEnv> {
     await validateExecution(input, registration);
     const target = registration.targetId;
     const epoch = await currentEpoch(
-      this.env.DEPLOY_PROVIDER,
+      provider(this.env, target),
       target,
       workspaceId,
       subject.environment.id,
@@ -142,7 +168,7 @@ export class DeploymentJournal extends DurableObject<ExecutorEnv> {
   private async observe(input: Execute, op: Operation, submit: boolean) {
     const { operationId, workspaceId } = input;
     const observed = await providerOperation(
-      this.env.DEPLOY_PROVIDER,
+      provider(this.env, op.target),
       op.target,
       input,
       op.admitted,
@@ -197,7 +223,12 @@ export class DeploymentJournal extends DurableObject<ExecutorEnv> {
       const owner = canonical([workspace, id]);
       const target = (await registeredTargets(this.env.DEPLOY_TARGETS)).get(owner);
       if (!target) return missing();
-      const epoch = await currentEpoch(this.env.DEPLOY_PROVIDER, target.targetId, workspace, id);
+      const epoch = await currentEpoch(
+        provider(this.env, target.targetId),
+        target.targetId,
+        workspace,
+        id,
+      );
       const row = this.target(target.targetId, owner);
       ensure(
         !row?.active && (!row || epoch >= row.epoch),
