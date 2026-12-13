@@ -52,6 +52,8 @@ async function flight() {
     })),
   });
   const env = {
+    GITHUB_SERVER_URL: "https://git.forgegraf.com",
+    GITHUB_EVENT_NAME: "workflow_dispatch",
     GITHUB_REPOSITORY: "gmackie/flightdeck",
     GITHUB_REF: "refs/heads/main",
     GITHUB_SHA: "d".repeat(40),
@@ -429,6 +431,10 @@ test("only main, distinct grants, pinned configuration and scoped flight inputs 
   const { state, promote } = await scenario();
   const original = state.env;
   for (const patch of [
+    { GITHUB_SERVER_URL: "https://github.com" },
+    { GITHUB_SERVER_URL: "" },
+    { GITHUB_EVENT_NAME: "pull_request" },
+    { GITHUB_EVENT_NAME: "push" },
     { GITHUB_REF: "refs/heads/dev" },
     { GITHUB_REPOSITORY: "other/flightdeck" },
     { GITHUB_SHA: "main" },
@@ -615,4 +621,32 @@ test("workflow is manually scoped to main, read-only Forgejo permissions and no 
   assert.match(workflow, /vars.RUNWAY_SPEC_REVISION/);
   assert.match(workflow, /node scripts\/promote-runway.mjs/);
   assert.doesNotMatch(workflow, /wrangler|cloudflare_api_token|: write|push:|pull_request:/i);
+});
+
+test("Runway release workflows stay on Forgejo and reject superseded main commits", async () => {
+  for (const name of ["staging-deploy", "staging-health", "production"]) {
+    const file = "workflows/runway-" + name + ".yml";
+    const workflow = await readFile(new URL("../../../.forgejo/" + file, import.meta.url), "utf8");
+    await assert.rejects(readFile(new URL("../../../.github/" + file, import.meta.url)), {
+      code: "ENOENT",
+    });
+    assert.ok(workflow.includes("github.server_url == 'https://git.forgegraf.com'"));
+    assert.ok(workflow.includes("github.event_name == 'workflow_dispatch'"));
+    assert.ok(workflow.includes("github.repository == 'gmackie/flightdeck'"));
+    assert.ok(workflow.includes("github.ref == 'refs/heads/main'"));
+    assert.ok(workflow.includes("ref: refs/heads/main"));
+    assert.ok(workflow.includes('test "$(git rev-parse HEAD)" = "$GITHUB_SHA"'));
+    assert.doesNotMatch(workflow, /push:|pull_request:/);
+    if (name === "staging-health") assert.doesNotMatch(workflow, /secrets\./);
+    if (name === "staging-deploy") {
+      assert.match(workflow, /vars.RUNWAY_STAGING_ENABLED/);
+      assert.match(workflow, /vars.RUNWAY_STAGING_CLOUDFLARE_ACCOUNT_ID/);
+      assert.deepEqual(workflow.match(/secrets\.\w+/g), [
+        "secrets.RUNWAY_STAGING_CLOUDFLARE_API_TOKEN",
+      ]);
+      assert.ok(workflow.includes('test "$ENABLED" = true'));
+      assert.ok(workflow.includes('"$current" != "$PREVIOUS_DEPLOYMENT"'));
+      assert.ok(workflow.includes('"$version" != "$uploaded"'));
+    }
+  }
 });

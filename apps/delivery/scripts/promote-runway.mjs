@@ -27,10 +27,12 @@ function requireThat(condition, message) {
 
 function validateConfig(env) {
   requireThat(
-    env.GITHUB_REPOSITORY === "gmackie/flightdeck" &&
+    env.GITHUB_SERVER_URL === "https://git.forgegraf.com" &&
+      env.GITHUB_EVENT_NAME === "workflow_dispatch" &&
+      env.GITHUB_REPOSITORY === "gmackie/flightdeck" &&
       env.GITHUB_REF === "refs/heads/main" &&
       /^[a-f0-9]{40}$/.test(env.GITHUB_SHA),
-    "Promotion requires the exact main commit of gmackie/flightdeck.",
+    "Promotion requires manual Forgejo dispatch on the exact main commit of gmackie/flightdeck.",
   );
   requireThat(
     uuid.test(env.RUNWAY_WORKSPACE_ID) &&

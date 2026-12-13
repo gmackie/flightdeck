@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   promote:
-    if: github.server_url == 'https://git.forgegraf.com' && github.repository == 'gmackie/flightdeck' && github.ref == 'refs/heads/main'
+    if: github.server_url == 'https://git.forgegraf.com' && github.event_name == 'workflow_dispatch' && github.repository == 'gmackie/flightdeck' && github.ref == 'refs/heads/main'
     environment:
       name: runway-production
       url: https://runway.gmac.io
@@ -35,7 +35,10 @@ jobs:
         run: test "$ENABLED" = true
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          ref: refs/heads/main
           persist-credentials: false
+      - name: Reject a superseded release revision
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: "24.22.3"

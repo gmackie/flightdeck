@@ -1,21 +1,20 @@
 name: Verify Cloudflare Runway staging live HTTP
 on:
-  push:
-    branches:
-      - feat/source-verify-contract-20261210
-    paths:
-      - ".github/workflows/runway-staging-health.yml"
-      - "apps/delivery/scripts/check-staging.mjs"
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   smoke:
-    if: github.repository == 'gmackie/flightdeck'
+    if: github.server_url == 'https://git.forgegraf.com' && github.event_name == 'workflow_dispatch' && github.repository == 'gmackie/flightdeck' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+      - name: Reject a superseded release revision
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: "24.22.3"
