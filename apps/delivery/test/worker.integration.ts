@@ -947,7 +947,14 @@ test("hosted Worker enforces one staging identity across discovery, PKCE, API an
     NATHAN_RESOURCE: base + "/mcp",
     NATHAN_CLIENT_ID: "test-client",
     NATHAN_SCOPES: "flightdeck:read flightdeck:write",
-    GATEKEEPER_RESOURCE: "https://policy.example",
+    GATEKEEPER_RESOURCE: "https://gatekeeper-runway-stg.gmac.io/mcp",
+    GATEKEEPER_ORIGIN: "https://gatekeeper-runway-stg.gmac.io",
+    PDP_OAUTH_CLIENT_ID: "pdp-client",
+    FLIGHTDECK_GATEKEEPER_RESOURCES: JSON.stringify({
+      "e3d5ca9f-afaa-4276-8b8b-494eeaa80457": {
+        delivery: "runway-delivery-e3d5ca9f-afaa-4276-8b8b-494eeaa80457",
+      },
+    }),
     GATEKEEPER_SCOPES: "authzen:evaluate",
     SESSION_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString("base64url"),
   };
@@ -985,10 +992,21 @@ test("hosted Worker enforces one staging identity across discovery, PKCE, API an
   assert.deepEqual(await valid.names("delegated"), ["runway_plans"]);
   assert.equal((await valid.rpc("direct", "runway_plans", "other")).body.result.isError, true);
 
+  assert.deepEqual(valid.policyCalls, []);
+  const workspace = "e3d5ca9f-afaa-4276-8b8b-494eeaa80457";
+  assert.equal((await valid.rpc("delegated", "runway_plans", workspace)).body.result.isError, true);
+  assert.deepEqual(valid.policyCalls, ["runway-delivery-" + workspace]);
+
   const crossed = await mcpWorker({ ...profile, NATHAN_ISSUER: "https://id.gmac.io/api/auth" });
   t.after(() => crossed.runtime.dispose());
+  const wrongPolicy = await mcpWorker({
+    ...profile,
+    GATEKEEPER_ORIGIN: "https://gatekeeper.gmac.io",
+  });
+  t.after(() => wrongPolicy.runtime.dispose());
 
   for (const [runtime, host] of [
+    [wrongPolicy.runtime, base],
     [crossed.runtime, base],
     [valid.runtime, "https://alias.example"],
   ] as const) {
@@ -1012,7 +1030,8 @@ test("hosted Worker enforces one staging identity across discovery, PKCE, API an
   }
 
   assert.deepEqual(crossed.verifications, []);
-  assert.deepEqual(valid.verifications, ["direct", "delegated", "direct"]);
+  assert.deepEqual(wrongPolicy.verifications, []);
+  assert.deepEqual(valid.verifications, ["direct", "delegated", "direct", "delegated"]);
 });
 
 test("production uses its own Worker version, issuer and resource and rejects a reused PDP token", async (t) => {
@@ -1046,4 +1065,33 @@ test("production uses its own Worker version, issuer and resource and rejects a 
   assert.equal((await (await me(base)).json()).actor.issuer, "https://id.gmac.io/api/auth");
   worker.current.resource = stage + "/mcp";
   assert.equal((await me(base)).status, 401);
+});
+
+test("the unconfigured preview exposes health and discovery but never forwards a grant", async (t) => {
+  const base = "https://runway-delivery-staging.gmac.workers.dev";
+  const config = JSON.parse(await readFile("wrangler.jsonc", "utf8"));
+  const fixture = await mcpWorker(
+    { ...config.vars, CF_VERSION_METADATA: { id: "00000000-0000-4000-8000-000000000011" } },
+    false,
+  );
+  t.after(() => fixture.runtime.dispose());
+  const call = (path: string, token = "direct") =>
+    fixture.runtime.dispatchFetch(base + path, {
+      method: path === "/mcp" ? "POST" : "GET",
+      redirect: "manual",
+      headers: {
+        accept: "text/html",
+        authorization: "Bearer " + token,
+        "x-gatekeeper-authorization": "Bearer pdp-token",
+      },
+    });
+  assert.equal((await (await call("/health")).json()).configured, false);
+  assert.equal((await (await call("/auth/config")).json()).signInReady, false);
+  assert.equal((await call("/.well-known/oauth-protected-resource/mcp")).status, 200);
+  assert.equal((await call("/")).status, 303);
+  for (const path of ["/auth/start", "/auth/callback", "/api/me", "/app.js", "/mcp"])
+    for (const token of ["direct", "delegated"])
+      assert.equal((await call(path, token)).status, 503);
+  assert.deepEqual(fixture.verifications, []);
+  assert.deepEqual(fixture.policyCalls, []);
 });

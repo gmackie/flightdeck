@@ -44,6 +44,8 @@ test("hosted identity rejects partial, crossed and aliased profiles", () => {
     { KANBANGER_ORIGIN: beta },
     { NATHAN_RESOURCE: origin + "/mcp" },
     { NATHAN_ISSUER: nathan + "/api/auth" },
+    { GATEKEEPER_ORIGIN: "https://gatekeeper-runway-stg.gmac.io" },
+    { GATEKEEPER_RESOURCE: "https://gatekeeper-runway-stg.gmac.io/mcp" },
   ])
     assert.equal(
       validDeliveryIdentity({ ...production, ...patch }, "https://runway.gmac.io"),

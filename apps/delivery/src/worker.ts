@@ -131,6 +131,20 @@ export default {
         // Native assets canonicalize /login.html to /login. Rewriting back loops forever.
         return secure(await env.ASSETS.fetch(original));
       }
+      // Anonymous staging serves discovery and login assets only, even with bearer headers.
+      if (env.RUNWAY_HOSTED_STAGE === "staging" && !env.GATEKEEPER) {
+        if (
+          path === "/" &&
+          original.method === "GET" &&
+          original.headers.get("accept")?.includes("text/html")
+        )
+          return secure(Response.redirect(new URL("/login", original.url).toString(), 303));
+        throw new DeliveryError(
+          "authentication_not_configured",
+          "Staging sign-in is unavailable.",
+          503,
+        );
+      }
       const oauth = await handleOAuth(original, oauthConfig(env), oauthPorts(env));
       if (oauth) return secure(oauth);
       // A slow upload must not retain a decision made before revocation.
