@@ -3,6 +3,8 @@ import { readFile, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { productionMap, productionRegistration } from "../src/production-pdp.ts";
 
+import { connectServices, servicePins } from "./production-services.mjs";
+
 const issuer = "https://id.gmac.io/api/auth";
 function registrationMatches(bindings, pin) {
   if (!Array.isArray(bindings) || bindings.some((b) => b.name?.startsWith("STAGING_")))
@@ -93,16 +95,16 @@ export async function productionConfig(env, request = fetch) {
     return body;
   };
   const get = async (path) => (await metadata("accounts/" + account + "/workers/" + path)).result;
-  const script = "scripts/" + pin.service;
-  const dev = await get(script + "/subdomain");
-  const domains = await get("domains?service=" + pin.service);
-  assert.ok(
-    dev.enabled === false &&
-      dev.previews_enabled === false &&
-      Array.isArray(domains) &&
-      domains.length === 0,
-    "Public Gatekeeper Worker refused",
-  );
+  const services =
+    env.RUNWAY_PRODUCTION_SERVICES === undefined
+      ? null
+      : servicePins(env.RUNWAY_PRODUCTION_SERVICES, [
+          pin.service,
+          config.name,
+          prod.name,
+          ...prod.services.map((s) => s.service),
+          ...config.services.map((s) => s.service),
+        ]);
   // A Worker can also be public through a route on a different zone.
   // The independent installation reader must cover every zone in this account.
   const zones = [];
@@ -129,28 +131,46 @@ export async function productionConfig(env, request = fetch) {
       break;
     }
   }
-  for (let i = 0; i < zones.length; i += 5) {
-    await Promise.all(
-      zones.slice(i, i + 5).map(async (zone) => {
-        const { result } = await metadata("zones/" + zone.id + "/workers/routes");
-        assert.ok(
-          Array.isArray(result) && !result.some((route) => route.script === pin.service),
-          "Public Gatekeeper route refused",
-        );
-      }),
+  const inspect = async (pin) => {
+    const script = "scripts/" + pin.service;
+    const dev = await get(script + "/subdomain");
+    const domains = await get("domains?service=" + pin.service);
+    assert.ok(
+      dev.enabled === false &&
+        dev.previews_enabled === false &&
+        Array.isArray(domains) &&
+        domains.length === 0,
+      "Public Gatekeeper Worker refused",
     );
-  }
-  const deployed = (await get(script + "/deployments")).deployments?.[0]?.versions;
-  assert.ok(
-    Array.isArray(deployed) &&
-      deployed.length === 1 &&
-      deployed[0].percentage === 100 &&
-      deployed[0].version_id === pin.versionId,
-    "Unreviewed Gatekeeper deployment",
-  );
-  const version = await get(script + "/versions/" + pin.versionId);
+    for (let i = 0; i < zones.length; i += 5) {
+      await Promise.all(
+        zones.slice(i, i + 5).map(async (zone) => {
+          const { result } = await metadata("zones/" + zone.id + "/workers/routes");
+          assert.ok(
+            Array.isArray(result) && !result.some((route) => route.script === pin.service),
+            "Public private service route refused",
+          );
+        }),
+      );
+    }
+    const deployed = (await get(script + "/deployments")).deployments?.[0]?.versions;
+    assert.ok(
+      Array.isArray(deployed) &&
+        deployed.length === 1 &&
+        deployed[0].percentage === 100 &&
+        deployed[0].version_id === pin.versionId,
+      "Unreviewed private service deployment",
+    );
+    const version = await get(script + "/versions/" + pin.versionId);
+    assert.ok(
+      version.id === pin.versionId && Array.isArray(version.resources?.bindings),
+      "Missing private Worker metadata",
+    );
+    return version.resources.bindings;
+  };
+  const live = await inspect(pin);
   try {
-    assert.ok(version.id === pin.versionId && registrationMatches(version.resources.bindings, pin));
+    assert.ok(registrationMatches(live, pin));
   } catch {
     throw new Error("Gatekeeper production version does not match the reviewed registration");
   }
@@ -163,12 +183,14 @@ export async function productionConfig(env, request = fetch) {
     GATEKEEPER_RESOURCE: pin.origin + "/mcp",
     FLIGHTDECK_GATEKEEPER_RESOURCES: productionMap(pin.resourceId),
   });
+  if (services) await connectServices(prod, services, live, pin.workspaceId, inspect);
   // Keep the production environment explicit. An accidental default invocation
   // must never publish production settings as the staging service.
   return config;
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  assert.ok(process.env.RUNWAY_PRODUCTION_SERVICES, "Protected delivery service pins required");
   await writeFile(
     ".wrangler-production.json",
     JSON.stringify(await productionConfig(process.env)),
