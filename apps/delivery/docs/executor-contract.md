@@ -22,10 +22,40 @@ type Execute = {
   workspaceId: string;
   subjectDigest: string;
   subject: ClearanceSubject;
+  approvalClaim: OpenApprovalExecutionClaim & {
+    schema: "runway.openapproval-execution/v1";
+    requestId: string;
+    decisionId: string;
+  };
 };
 ```
 
 `ClearanceSubject` and `OperationReceipt` are defined in `packages/delivery/src/types.ts`. Validate the full shape, recompute the canonical digest, and enforce workspace identity, adapter registry, immutable artifact/source/recipe/configuration references and target ownership. The operation ID is the provider idempotency identity. The executor must durably record the request before starting I/O and reject the same ID with different inputs.
+
+## Private deployment service
+
+[FLIG-55](https://tasks.gmac.io/gmacko/issue/FLIG-55) implements the deploy leg in `src/executor.ts`. The independent `wrangler.executor.jsonc` has no public routes, workers.dev address, preview URL, provider credentials or enabled targets. `npm run build` dry-builds both Workers and keeps the executor outside the delivery package. `npm run test:worker` exercises the executor in workerd with SQLite, a private test provider and a clearance fixture. The controller uses its existing `EXECUTOR` binding. Keep that binding exclusive to the trusted controller.
+
+Provision the executor separately with these reviewed inputs.
+
+- Supply `DEPLOY_TARGETS` as a JSON array matching `src/executor-admission.ts`. Each row contains a canonical physical `targetId`, full published `plan`, deployment `legId`, `systemId`, `repositoryId`, `configurationDigest`, `buildRecipeDigest`, `reader` with Nathan issuer and subject, and `policy` with OpenApproval ID, revision and digest. Use a commit SHA or SHA-256 digest for the adapter revision. One row owns one workspace/environment pair and one unique provider target. Configure a separate row for each deploy leg.
+- Bind `OPEN_APPROVAL_CLEARANCE` to the private `RunwayClearanceBridge` and install `OPEN_APPROVAL_RUNWAY_BRIDGE_TOKEN` as a secret. Register the reader principal with current clearance read access. The executor re-reads the authority before first submission. A submitted claim alone grants no access.
+- Bind `DEPLOY_PROVIDER` to the qualified private deployment adapter. Only that adapter may hold provider credentials. Require a canonical target registry, atomic epoch checks and one idempotency store spanning all writers for each physical target. The adapter must validate the sealed Runway manifest, actual bytes, source, recipe and configuration, enforce claim expiry and own the physical provider readback.
+- Preserve the SQLite `JOURNAL` namespace and singleton name across releases. The journal records immutable inputs and locks the target before sending POST. A crash between journal commit and provider acknowledgment requires readback by operation ID. Missing provider evidence keeps the lock. For recovery, stop new admissions and reconcile in-flight operations with the existing journal and adapter before changing registrations or rolling back code. Never reset the journal.
+
+### Physical provider port
+
+The executor only calls the fixed private origin `https://runway-deploy-provider.internal`. The provider must independently enforce the workspace, environment, target and admitted epoch at mutation time. Every endpoint returns HTTP 200 with the exact JSON shape below on success. Other responses require reconciliation.
+
+| Method and path                                     | Contract                                                                                                                                                                            |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/targets/:targetId`                         | Return `{ targetId, workspaceId, environmentId, epoch }` from authoritative provider state.                                                                                         |
+| `POST /v1/targets/:targetId/operations`             | Accept `{ targetId, ...execute }` with `Idempotency-Key` equal to the operation ID. Compare-and-set the admitted epoch and advance it by one after a successful applied deployment. |
+| `GET /v1/targets/:targetId/operations/:operationId` | Return the same job and its observed outcome. Never start work on GET.                                                                                                              |
+
+Both operation responses contain `{ targetId, workspaceId, operationId, subjectDigest, status }` and exactly one `receipt` for terminal or uncertain outcomes. Supply the admitted artifact and epoch even on failure. A more certain observation retains the external job reference and uses a new receipt ID. The executor independently reads the target epoch before accepting success or a failure without effects. A failed deployment with effects remains fenced. Cloudflare promotion also requires the version and health evidence in [production promotion](production-promotion.md).
+
+The physical mutation adapter, authorized installation, live service bindings, verified staging deployment and approval for production remain release prerequisites. This executor accepts deploy operations only. Source acquisition, builds, observation, recovery and other leg kinds require their own qualified adapters.
 
 ## Target fencing
 

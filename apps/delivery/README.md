@@ -55,6 +55,7 @@ The state, audit event and outbox row are committed together. Event delivery is 
 | `apps/delivery/src/objects.ts`            | Durable coordination, executor readback, outbox delivery, encrypted session storage                             |
 | `apps/delivery/src/auth.ts`               | Nathan grant validation and Gatekeeper self-evaluation                                                          |
 | `apps/delivery/src/oauth-bridge.ts`       | Reusable dual-resource PKCE BFF and AES-GCM session encryption                                                  |
+| `apps/delivery/src/executor.ts`           | Private v1 deploy service, durable ownership, provider reconciliation and immutable receipts                    |
 | `apps/delivery/src/providers.ts`          | Strict Verify/OpenApproval resolvers and trusted executor bridge                                                |
 | `apps/delivery/src/openapproval.ts`       | Private clearance transport, exact policy registry, durable submissions, execution claims and result settlement |
 | `packages/delivery/src/openapproval.ts`   | Authority record validation and stable admission snapshots                                                      |
@@ -191,7 +192,7 @@ Cancellation stops unstarted work and continues tracking active operations until
 
 ## Explicit current bounds
 
-This change implements the delivery **control plane and trusted execution bridge**. It does not include a Linux build fleet, an artifact-upload implementation, a Cloudflare provider mutation adapter, arbitrary infrastructure apply, progressive traffic shifting or a compensating database/application recovery workflow. Those must be provided by the trusted executor contract before enabling their corresponding legs. Tests use clearly identified executor fixtures.
+The delivery control plane and private v1 deploy executor use a separate [physical provider port](docs/executor-contract.md#physical-provider-port). The implementation does not include a Linux build fleet, an artifact-upload implementation, a Cloudflare provider mutation adapter, arbitrary infrastructure apply, progressive traffic shifting or a compensating database/application recovery workflow. Those must be provided by the trusted executor contract before enabling their corresponding legs. Tests use clearly identified executor fixtures.
 
 Plans support at most 64 legs, one artifact-producing build leg, 16 concurrent legs and 10 attempts per leg. The UI/API read bounded recent lists (50 flights, 100 plan revisions); historical pagination/read-model expansion remains future work. The transactional outbox retains unacknowledged events; retention, dead-letter operations and long-term artifact/log storage are not provisioned here.
 
