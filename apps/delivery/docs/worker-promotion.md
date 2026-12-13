@@ -6,12 +6,12 @@
 
 Use one isolated provider installation and persistent SQLite namespace per physical Worker. Bind each directly to the [private executor](executor-contract.md). The executor reserves the following target IDs and refuses to fall back to the generic provider for the worker prefix.
 
-| Target ID | Executor service binding | Cloudflare script |
-| --- | --- | --- |
-| `worker:atlas:staging` | `ATLAS_STAGING_PROVIDER` | `atlas-staging` |
-| `worker:atlas:production` | `ATLAS_PRODUCTION_PROVIDER` | `atlas` |
-| `worker:runway:staging` | `RUNWAY_STAGING_PROVIDER` | `runway-delivery-staging` |
-| `worker:runway:production` | `RUNWAY_PRODUCTION_PROVIDER` | `runway-delivery` |
+| Target ID                  | Executor service binding     | Cloudflare script         |
+| -------------------------- | ---------------------------- | ------------------------- |
+| `worker:atlas:staging`     | `ATLAS_STAGING_PROVIDER`     | `atlas-staging`           |
+| `worker:atlas:production`  | `ATLAS_PRODUCTION_PROVIDER`  | `atlas`                   |
+| `worker:runway:staging`    | `RUNWAY_STAGING_PROVIDER`    | `runway-delivery-staging` |
+| `worker:runway:production` | `RUNWAY_PRODUCTION_PROVIDER` | `runway-delivery`         |
 
 Before enabling a target, establish exclusive deployment authority. The deployment API does not provide conditional mutation. Disable all competing release workflows, direct writers and legacy writers for that script. Verify sole ownership of the writer credential, account and script. Preserve the existing executor JOURNAL and provider PROMOTIONS namespaces, including their singleton names. Never create a second active installation for the same script. A new namespace cannot detect another writer.
 
