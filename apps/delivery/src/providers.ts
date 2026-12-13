@@ -3,8 +3,10 @@ import {
   type ClearanceSubject,
   DeliveryError,
   type DeliveryPorts,
+  digest,
   requireCondition as ensure,
   type FlightRun,
+  type LegDefinition,
   type ObjectRef,
   type OperationIntent,
   type OperationReceipt,
@@ -15,9 +17,14 @@ import {
 import { Schema } from "effect";
 import { authorize } from "./auth.ts";
 import type { AuthContext, DeliveryEnv } from "./bindings.ts";
+import { decodeExecution, verifyClaim } from "./executor-admission.ts";
 import { allowsDeployment, kanbangerAccess } from "./hosted.ts";
 import { boundedJson } from "./oauth-bridge.ts";
-import { claimApprovalExecution, openApprovalPorts } from "./openapproval.ts";
+import {
+  claimApprovalExecution,
+  clearanceRegistration,
+  openApprovalPorts,
+} from "./openapproval.ts";
 import * as Contract from "./schemas.ts";
 
 const decode = <S extends Schema.ConstraintDecoder<unknown>>(
@@ -95,6 +102,15 @@ function assertDeploymentTarget(env: DeliveryEnv, subject: ClearanceSubject) {
       403,
     );
 }
+// Identify the route from the immutable plan, including during readback. Never
+// redirect an unavailable build to the environment mutation service.
+function isBazel(leg?: Pick<LegDefinition, "kind" | "adapter">) {
+  return leg?.kind === "build" && leg.adapter.id === "bazel-build";
+}
+function executorFor(env: DeliveryEnv, leg?: Pick<LegDefinition, "kind" | "adapter">) {
+  return isBazel(leg) ? env.BAZEL_EXECUTOR : env.EXECUTOR;
+}
+
 export function assertAdapter(env: DeliveryEnv, subject: ClearanceSubject): void {
   let adapters: unknown;
   try {
@@ -107,7 +123,11 @@ export function assertAdapter(env: DeliveryEnv, subject: ClearanceSubject): void
     );
   }
   ensure(
-    env.EXECUTOR &&
+    executorFor(env, subject.leg) &&
+      (!isBazel(subject.leg) ||
+        (subject.environment === null &&
+          subject.artifact === null &&
+          /^(?:sha256:[a-f0-9]{64}|[a-f0-9]{40})$/.test(subject.leg.adapter.revision))) &&
       Array.isArray(adapters) &&
       adapters.some(
         (adapter) =>
@@ -183,16 +203,18 @@ export async function executorRequest(
   path: string,
   method = "GET",
   payload?: unknown,
+  leg?: Pick<LegDefinition, "kind" | "adapter">,
 ): Promise<Record<string, unknown>> {
+  const executor = executorFor(env, leg);
   ensure(
-    env.EXECUTOR,
+    executor,
     "executor_not_configured",
     "Connect a trusted execution service before running this leg.",
     503,
   );
   let response: Response;
   try {
-    response = await env.EXECUTOR.fetch(
+    response = await executor.fetch(
       new Request(`https://flightdeck-executor.internal${path}`, {
         method,
         headers: { "content-type": "application/json", accept: "application/json" },
@@ -344,13 +366,21 @@ export function deliveryPorts(
         "This leg has no operation to reconcile.",
         404,
       );
+      const definition = run.plan.legs.find((item) => item.id === legId);
+      ensure(definition, "leg_not_found", "The receipt must belong to a published leg.", 404);
       const raw = await executorRequest(
         env,
         `/v1/workspaces/${encodeURIComponent(workspaceId)}/operations/${encodeURIComponent(leg.current.operationId)}/receipts/${encodeURIComponent(id)}`,
+        "GET",
+        undefined,
+        definition,
       );
       const receipt = readOperationReceipt(raw);
       ensure(
-        receipt.id === id,
+        receipt.id === id &&
+          receipt.operationId === leg.current.operationId &&
+          receipt.workspaceId === workspaceId &&
+          receipt.legId === legId,
         "receipt_reference_mismatch",
         "Executor returned a different immutable receipt.",
       );
@@ -366,7 +396,9 @@ export async function dispatchOperation(
   admit?: () => void,
 ): Promise<OperationReceipt | null> {
   assertAdapter(env, operation.subject);
-  let approvalClaim: Awaited<ReturnType<typeof claimApprovalExecution>> | undefined;
+  const { subject, workspaceId, subjectDigest, id: operationId } = operation;
+  const command = { schemaVersion: 1 as const, operationId, workspaceId, subjectDigest, subject };
+  let payload: unknown;
   if (execute) {
     assertDeploymentTarget(env, operation.subject);
     ensure(
@@ -375,7 +407,18 @@ export async function dispatchOperation(
       "A current local operation admission check is required before external execution.",
     );
     admit();
-    approvalClaim = await claimApprovalExecution(env, operation);
+    if (isBazel(subject.leg)) {
+      ensure(
+        subject.workspaceId === workspaceId &&
+          operation.legId === subject.leg.id &&
+          operationId === `operation:${subject.runId}:${subject.leg.id}:${subject.leg.attempt}` &&
+          (await digest(subject)) === subjectDigest,
+        "execution_mismatch",
+        "Build command differs from its admitted subject.",
+      );
+      admit();
+    }
+    const approvalClaim = await claimApprovalExecution(env, operation);
     // An awaited authority call may race a hold, cancellation or grant expiry.
     admit();
     try {
@@ -392,6 +435,21 @@ export async function dispatchOperation(
         409,
       );
     }
+    payload = { ...command, approvalClaim };
+    if (isBazel(subject.leg)) {
+      // The BuildDO protocol predates Runway permits. Independently re-read the
+      // claimed authority after Kanbanger I/O and keep the permit out of Source.
+      ensure(operation.actor, "approval_dispatch_blocked", "A dispatch actor is required.");
+      const { policy } = clearanceRegistration(
+        env,
+        workspaceId,
+        subject.plan.id,
+        subject.plan.revision,
+        subject.leg.id,
+      );
+      await verifyClaim(env, decodeExecution(payload), { policy, reader: operation.actor });
+      payload = command;
+    }
     ensure(
       approvalClaim.expiresAt > Date.now(),
       "approval_dispatch_blocked",
@@ -405,16 +463,8 @@ export async function dispatchOperation(
     env,
     execute ? "/v1/operations" : path,
     execute ? "POST" : "GET",
-    execute
-      ? {
-          schemaVersion: 1,
-          operationId: operation.id,
-          workspaceId: operation.workspaceId,
-          subjectDigest: operation.subjectDigest,
-          subject: operation.subject,
-          approvalClaim,
-        }
-      : undefined,
+    payload,
+    subject.leg,
   );
   ensure(
     result.operationId === operation.id,

@@ -491,10 +491,11 @@ test("real workerd + SQLite DO: authenticated clearance, one dispatch, observed 
       if (page === "remote-builds.html") assert.match(html, /src="remote-builds\.mjs"/);
     }
     assert.equal((await mf.dispatchFetch(origin + "/api/me")).status, 401);
-    const status = await request<{ kanbangerConfigured: boolean }>(
+    const status = await request<{ kanbangerConfigured: boolean; bazelExecutorConnected: boolean }>(
       "/api/v1/workspaces/acme/status",
     );
     assert.equal(status.kanbangerConfigured, true);
+    assert.equal(status.bazelExecutorConnected, false);
     const fleetPath = "/api/v1/workspaces/acme/execution/fleets/hetzner-ci/adoption";
     assert.equal((await mf.dispatchFetch(origin + fleetPath)).status, 401);
     const authHeaders = {

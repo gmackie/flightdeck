@@ -507,9 +507,133 @@ test("Runway dispatchOperation POST and receipt readback use the private executo
   const receipt = await f.observe(input);
   assert.deepEqual(await dispatchOperation(f.env, operation, false), receipt);
   const ports = deliveryPorts(f.env, {}, { sql: { exec() {} } }, async () => {});
-  const run = { legs: [{ id: input.subject.leg.id, current: { operationId: operation.id } }] };
+  const run = {
+    plan,
+    legs: [{ id: input.subject.leg.id, current: { operationId: operation.id } }],
+  };
   assert.deepEqual(
     await ports.executionReceipt(receipt.id, workspaceId, run, input.subject.leg.id),
     receipt,
   );
+});
+
+test("Runway sends only approved build subjects to the private Bazel binding and reads its receipts", async (t) => {
+  const f = await setup(t);
+  const input = await execute("build-run");
+  const adapter = { id: "bazel-build", revision: h("8") };
+  const buildPlan = await publishPlan({
+    id: plan.id,
+    name: plan.name,
+    workspaceId,
+    maxConcurrentLegs: 1,
+    legs: [
+      {
+        id: "compile",
+        name: "Compile",
+        kind: "build",
+        adapter,
+        dependsOn: [],
+        maxAttempts: 2,
+        requiredChecks: ["unit"],
+        clearance: plan.legs[0].clearance,
+      },
+    ],
+  });
+  const { candidate, specification, configurationDigest } = input.subject;
+  const run = await startFlight(buildPlan, {
+    id: "build-run",
+    actor: reader,
+    now: Date.now(),
+    inputs: { candidate, specification, configurationDigest, artifact: null },
+  });
+  const { subject, subjectDigest } = await clearanceSubject(run, "compile", null);
+  const leg = subject.leg;
+  const operationId = "operation:build-run:compile:1";
+  const admitted = {
+    ...input,
+    subject,
+    operationId,
+    subjectDigest,
+    approvalClaim: { ...input.approvalClaim, operationId },
+  };
+  f.approve(admitted);
+  const record = f.approvals.get(admitted.approvalClaim.requestId);
+  const operation = {
+    id: operationId,
+    subject,
+    workspaceId,
+    subjectDigest: admitted.subjectDigest,
+    legId: leg.id,
+    actor: reader,
+    openApproval: openApprovalDecision({ ...record, observedAt: Date.now() }),
+  };
+  const registry = [{ ...adapter, kinds: ["build"] }];
+  const env = {
+    ...f.env,
+    EXECUTOR_ADAPTERS: JSON.stringify(registry),
+    RUNWAY_CLEARANCE_POLICIES: JSON.stringify([
+      {
+        workspaceId,
+        planId: subject.plan.id,
+        planRevision: subject.plan.revision,
+        legId: leg.id,
+        policy: target.policy,
+      },
+    ]),
+  };
+  const send = () => dispatchOperation(env, operation, true, () => {});
+  await assert.rejects(send, { code: "adapter_not_registered" });
+  let posts = 0;
+  let receipt;
+  const { validateExecute, makeReceipt } = await import("../../../build-runtime/src/core.mjs");
+  env.BAZEL_EXECUTOR = {
+    fetch: async (request: Request) => {
+      const path = new URL(request.url).pathname;
+      if (request.method === "POST") {
+        posts++;
+        assert.equal(path, "/v1/operations");
+        const body = await request.json();
+        assert.equal("approvalClaim" in body, false);
+        await validateExecute(body, workspaceId, registry);
+        assert.equal(body.subjectDigest, admitted.subjectDigest);
+        return Response.json({ operationId, status: "running" });
+      }
+      if (path.endsWith("/receipts/" + encodeURIComponent(receipt.id)))
+        return Response.json(receipt);
+      assert.equal(path, operationPath(operationId));
+      return Response.json({ operationId, status: receipt.status, receipt });
+    },
+  };
+  await assert.rejects(
+    dispatchOperation(env, { ...operation, id: "other" }, true, () => {}),
+    { code: "execution_mismatch" },
+  );
+  // A revocation during the specification read must be observed before dispatch.
+  const readSpec = env.KANBANGER.fetch;
+  env.KANBANGER.fetch = async () => {
+    f.approve(admitted, { claim: { ...record.claim, permitId: "replaced" } });
+    return readSpec();
+  };
+  await assert.rejects(send, { code: "claim_mismatch" });
+  assert.equal(posts, 0);
+  env.KANBANGER.fetch = readSpec;
+  f.approve(admitted);
+  assert.equal(await send(), null);
+  assert.equal(posts, 1);
+  assert.equal(f.state.posts, 0);
+  receipt = await makeReceipt(
+    {
+      operation: admitted,
+      workspaceId,
+      outcome: "failed",
+      receipts: [],
+      attempts: [{ providerReference: "job-1", outcomeKnown: true, exitCode: 1 }],
+    },
+    Date.now(),
+  );
+  assert.deepEqual(await dispatchOperation(env, operation, false), receipt);
+  const ports = deliveryPorts(env, {}, { sql: { exec() {} } }, async () => {});
+  run.legs[0].current.operationId = operationId;
+  assert.deepEqual(await ports.executionReceipt(receipt.id, workspaceId, run, leg.id), receipt);
+  assert.equal(posts, 1);
 });

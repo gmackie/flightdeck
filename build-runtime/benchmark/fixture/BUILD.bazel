@@ -1,0 +1,13 @@
+load(":fixture.bzl", "fixture_artifact", "fixture_test")
+
+fixture_artifact(
+    name = "artifact",
+    out = "artifact.txt",
+    value = "flightdeck-bazel-fixture-v1\n",
+)
+
+fixture_test(
+    name = "fixture_test",
+    artifact = ":artifact",
+    size = "small",
+)

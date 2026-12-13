@@ -1,28 +1,124 @@
 name: builds
 on:
   push:
-    branches: [main]
+    branches: [main, codex/bazel-execution-foundation-20261207]
     paths: ["build-runtime/**", "worker/**", ".github/workflows/builds.yml"]
   pull_request:
     paths: ["build-runtime/**", "worker/**", ".github/workflows/builds.yml"]
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
   group: builds-${{ github.ref }}
   cancel-in-progress: true
+env:
+  VERIFY_COLLECTOR_SHA256: c988e65c09bd1edb7bd4ad89d8044d7d86d9a7729aca345fdb5cb4705d207bf5
+  VERIFY_COLLECTOR_URL: https://verify-core.gmac.workers.dev/downloads/verify-ci-0.3.1-c988e65c09bd1edb.mjs
 jobs:
-  build-contracts:
+  native-runtime:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: 24.22.3
           package-manager-cache: false
+      - name: Install the pinned local Workers runtime
+        working-directory: build-runtime
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify native alarms, SQLite restart, private R2 and capacity tombstones
+        working-directory: build-runtime
+        run: npm run test:native
+      - name: Validate both closed deployment configurations
+        working-directory: build-runtime
+        run: |
+          npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/build-runtime-default"
+          npx wrangler deploy --config wrangler.qualification.jsonc --dry-run --outdir "$RUNNER_TEMP/build-runtime-qualified"
+  build-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      report_created: ${{ steps.capture.outputs.report_created }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24.22.3
+          package-manager-cache: false
+      - name: Fetch the pinned observation collector
+        run: |
+          curl --proto '=https' --tlsv1.2 --fail --silent --show-error --max-time 30 \
+            "$VERIFY_COLLECTOR_URL" --output "$RUNNER_TEMP/verify-ci.mjs"
+          printf '%s  %s\n' "$VERIFY_COLLECTOR_SHA256" "$RUNNER_TEMP/verify-ci.mjs" | sha256sum --check --status
+      - name: Start the verification observation
+        run: node -e 'process.stdout.write("VERIFY_STARTED_AT=" + new Date().toISOString() + "\n")' >> "$GITHUB_ENV"
       - name: Check runtime and gateway syntax
         run: |
           node --check build-runtime/src/core.mjs
           node --check build-runtime/src/index.js
+          node --check build-runtime/src/integrated.mjs
+          node --check build-runtime/src/admission.mjs
+          node --check build-runtime/verify/capture.mjs
           node --check worker/index.mjs
-      - name: Run orchestration and gateway contracts
-        run: node --test build-runtime/test/*.test.mjs worker/tests/*.test.mjs
+      - name: Capture runtime, runner and gateway contracts once
+        id: capture
+        run: >-
+          node build-runtime/verify/capture.mjs
+          --collector "$RUNNER_TEMP/verify-ci.mjs"
+          --output "$RUNNER_TEMP/verify-build-runtime"
+      - name: Retain the credential-free observation
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify-build-runtime-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/verify-build-runtime/
+          if-no-files-found: warn
+          retention-days: 7
+  verify-report:
+    needs: build-contracts
+    if: >-
+      ${{ always() && needs.build-contracts.outputs.report_created == 'true' &&
+          github.repository == 'gmackie/flightdeck' &&
+          github.ref == 'refs/heads/codex/bazel-execution-foundation-20261207' &&
+          (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24.22.3
+          package-manager-cache: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: verify-build-runtime-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/verify-build-runtime
+      - name: Fetch the pinned observation collector
+        run: |
+          curl --proto '=https' --tlsv1.2 --fail --silent --show-error --max-time 30 \
+            "$VERIFY_COLLECTOR_URL" --output "$RUNNER_TEMP/verify-ci.mjs"
+          printf '%s  %s\n' "$VERIFY_COLLECTOR_SHA256" "$RUNNER_TEMP/verify-ci.mjs" | sha256sum --check --status
+      - name: Submit this run's captured observation through GitHub OIDC
+        run: >-
+          node "$RUNNER_TEMP/verify-ci.mjs" send
+          --config build-runtime/verify/config.json
+          --input "$RUNNER_TEMP/verify-build-runtime/report.json"
+          --output "$RUNNER_TEMP/verify-receipt.json"
+      - name: Retain the actual receipt or credential-free pending report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify-delivery-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/verify-receipt.json
+            .verify/build-runtime-spool/*.pending.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7

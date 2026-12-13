@@ -5,6 +5,7 @@ on:
     paths:
       [
         "apps/delivery/**",
+        "build-runtime/src/core.mjs",
         "docs/prototypes/flightdeck/dist/**",
         "packages/delivery/**",
         ".github/workflows/delivery.yml",
@@ -14,6 +15,7 @@ on:
     paths:
       [
         "apps/delivery/**",
+        "build-runtime/src/core.mjs",
         "docs/prototypes/flightdeck/dist/**",
         "packages/delivery/**",
         ".github/workflows/delivery.yml",

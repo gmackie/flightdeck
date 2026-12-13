@@ -48,6 +48,8 @@ export type DeliveryEnv = Omit<Cloudflare.Env, "NATHAN" | "DELIVERY" | "SESSIONS
   /** Exact workspace/plan revision/leg to pinned OpenApproval policy registrations. */
   RUNWAY_CLEARANCE_POLICIES?: string;
   EXECUTOR?: Fetcher;
+  /** Private FlightdeckExecutor entrypoint, exclusively for registered bazel-build legs. */
+  BAZEL_EXECUTOR?: Fetcher;
   EVENTS?: Fetcher;
   /** Trusted, workspace-scoped provider registrations. Credentials stay in separate secrets. */
   RUNWAY_BUILD_PROVIDERS?: string;

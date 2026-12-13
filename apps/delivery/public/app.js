@@ -470,6 +470,7 @@ function renderIntegrations(status) {
     ["Verify", status.verificationConnected],
     ["OpenApproval", status.approvalConnected],
     ["Executor", status.executorConnected],
+    ["Bazel executor", status.bazelExecutorConnected],
     ["Event sink", status.eventSinkConnected],
   ]
     .map(

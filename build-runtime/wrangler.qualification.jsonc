@@ -1,0 +1,54 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "flightdeck-build-qualification-20261207",
+  "main": "src/integrated.mjs",
+  "compatibility_date": "2026-12-07",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true, "head_sampling_rate": 1 },
+  "durable_objects": {
+    "bindings": [
+      { "name": "BUILDS", "class_name": "BuildDO" },
+      { "name": "BUILD_INDEX", "class_name": "BuildIndexDO" },
+      { "name": "RUNNERS", "class_name": "RunnerDO" },
+      { "name": "RUNNER_INSTANCES", "class_name": "RunnerInstanceDO" },
+      { "name": "RUNNER_CAPACITY", "class_name": "RunnerCapacityDO" }
+    ]
+  },
+  "exports": {
+    "default": { "type": "worker", "cache": { "enabled": false } },
+    "FlightdeckExecutor": { "type": "worker", "cache": { "enabled": false } },
+    "BuildDO": { "type": "durable-object", "storage": "sqlite" },
+    "BuildIndexDO": { "type": "durable-object", "storage": "sqlite" },
+    "RunnerDO": { "type": "durable-object", "storage": "sqlite" },
+    "RunnerInstanceDO": { "type": "durable-object", "storage": "sqlite" },
+    "RunnerCapacityDO": { "type": "durable-object", "storage": "sqlite" }
+  },
+  "r2_buckets": [
+    { "binding": "BUILD_OBJECTS", "bucket_name": "flightdeck-build-qualification-20261207" }
+  ],
+  "containers": [{ "class_name": "RunnerInstanceDO", "scheduling_policy": "durable_object" }],
+  "vars": {
+    "WORKSPACE_ID": "gmackie",
+    "EXECUTION_MODE": "qualification",
+    "ENABLE_EXECUTION": "false",
+    "ENABLE_PREWARM": "false",
+    "EXECUTOR_V1_QUALIFIED": "false",
+    "EXECUTOR_ADAPTERS": "[]",
+    "SOURCE_ACCESS_MODE": "retained-export",
+    "SOURCE_EXPORT_GRANTS": "[]",
+    "BUILD_RECIPES": "[]",
+    "BUILD_OPERATION_BINDINGS": "[]",
+    "RUNNER_ADAPTER_ENABLED": "false",
+    "RUNNER_BAZEL_VERSION": "9.3.3",
+    "RUNNER_BAZEL_SHA256": "24f30faa845410547a4fdeaa8d083e2eb9e95438b996ca76a0102ff8ef171334",
+    "RUNNER_IMAGE_KEY": "bazel",
+    "RUNNER_IMAGE_DIGEST": "",
+    "RUNNER_INSTANCE_TYPE": "standard-2",
+    "MAX_CONCURRENT_RUNNERS": "1",
+    "MAX_RUNNER_RESERVATIONS": "8"
+  }
+  // Keep ingress GATEWAY_TOKEN in a secret binding. Deployment-owned grants,
+  // recipes and prepared image references are supplied after their exact bytes
+  // and permissions are qualified. This checked-in file stays closed by default.
+}

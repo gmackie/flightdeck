@@ -136,7 +136,7 @@ export async function validateExecution(input: Execute, target: Target) {
 export async function verifyClaim(
   env: Parameters<typeof openApprovalRequest>[0],
   input: Execute,
-  target: Target,
+  target: Pick<Target, "policy" | "reader">,
 ) {
   const { schema: _schema, requestId, decisionId, ...claim } = input.approvalClaim;
   const record = await openApprovalRequest(env, "read", {

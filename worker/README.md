@@ -11,8 +11,8 @@ registry.
 
 Source owns immutable snapshots. A trusted build Source adapter must combine
 those snapshots with Flightdeck's immutable recipe and toolchain registry.
-Native Source does not currently expose the build-spec resolver expected by this
-runtime; that compatibility adapter remains to be implemented and connected.
+The [Source adapter](../build-runtime/adapters/source/README.md) resolves pinned
+recipes and snapshots. Its live authority still requires qualification.
 Flightdeck's native BuildDO runtime owns each logical build, its fenced attempts,
 event journal, runner cleanup and output provenance. Verify owns evidence and
 admission. Build success does not imply Verify acceptance or release readiness.
@@ -35,6 +35,10 @@ OAuth authorization server and must not be exposed on an origin where callers
 can forge the platform identity headers. Browser requests with a foreign Origin
 are rejected. Native runtime authorization uses the service credential and fixed
 workspace; no browser token is passed through.
+
+Set `BUILD_RUNTIME_ALLOW_QUALIFICATION=true` only on a reviewed qualification
+workspace. The gateway otherwise withholds start, retry and prewarm for that
+runtime, even when it advertises available capacity.
 
 Missing configuration returns `not_connected`. A configured endpoint is probed
 through authenticated `/v1/capabilities`; start and prewarm remain disabled unless

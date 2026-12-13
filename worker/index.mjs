@@ -571,6 +571,7 @@ export function createOrchestrationService({ env = {}, owner, fetchImpl = global
     if (!config.configured) return disconnected(config);
     try {
       const result = await runtime("/v1/capabilities");
+      const qualificationMode = result.qualificationMode === true;
       if (
         result.schemaVersion !== 1 ||
         result.workspaceId !== config.workspaceId ||
@@ -578,7 +579,10 @@ export function createOrchestrationService({ env = {}, owner, fetchImpl = global
         typeof result.available !== "boolean" ||
         typeof result.adaptersConfigured !== "boolean" ||
         typeof result.executionQualified !== "boolean" ||
-        (result.available && (!result.adaptersConfigured || !result.executionQualified))
+        (result.available &&
+          (!result.adaptersConfigured ||
+            (!result.executionQualified &&
+              !(qualificationMode && result.executionEnabled === true))))
       )
         throw new ServiceError(
           "runtime_response_invalid",
@@ -586,9 +590,12 @@ export function createOrchestrationService({ env = {}, owner, fetchImpl = global
           502,
         );
       const capabilities = noCapabilities();
+      const available =
+        result.available &&
+        (!qualificationMode || env.BUILD_RUNTIME_ALLOW_QUALIFICATION === "true");
       for (const key of Object.keys(capabilities))
         capabilities[key] = result.capabilities[key] === true;
-      if (!result.available) {
+      if (!available) {
         capabilities.start = false;
         capabilities.prewarm = false;
         capabilities.retry = false;
@@ -598,16 +605,21 @@ export function createOrchestrationService({ env = {}, owner, fetchImpl = global
         : [];
       return {
         configured: true,
-        status: result.available
-          ? "connected"
-          : missingAdapters.length
-            ? "adapters_missing"
-            : result.executionQualified === false
-              ? "execution_disabled"
-              : "runtime_unavailable",
-        available: result.available,
+        status: qualificationMode
+          ? available
+            ? "qualification"
+            : "qualification_disabled"
+          : result.available
+            ? "connected"
+            : missingAdapters.length
+              ? "adapters_missing"
+              : result.executionQualified === false
+                ? "execution_disabled"
+                : "runtime_unavailable",
+        available,
         adaptersConfigured: result.adaptersConfigured === true,
         executionQualified: result.executionQualified === true,
+        qualificationMode,
         workspaceId: config.workspaceId,
         capabilities,
         missingAdapters,

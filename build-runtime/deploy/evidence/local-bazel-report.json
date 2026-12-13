@@ -1,0 +1,238 @@
+{
+  "kind": "real-local-bazel-supervisor-qualification",
+  "nativeContainerQualified": false,
+  "uidIsolationQualified": false,
+  "networkIsolationQualified": false,
+  "engine": "bazel",
+  "version": "9.3.3",
+  "binaryDigest": "sha256:24f30faa845410547a4fdeaa8d083e2eb9e95438b996ca76a0102ff8ef171334",
+  "source": {
+    "repositoryId": "repo_fixture",
+    "revision": "dc92677a47d561d4b80574d4ea996c92057abfdd",
+    "treeOid": "d9129a7e48f77d318b1453495f2a27537dbe6576",
+    "manifestDigest": "sha256:7c9a90aa1b7b76de0074b4bea51d0ca8a6645109e4b70417a2dd3ed0d298782b",
+    "complete": true,
+    "fileCount": 3,
+    "totalBytes": 1310
+  },
+  "sourceFiles": [
+    {
+      "path": "BUILD.bazel",
+      "digest": "sha256:fcb5c05e92d702bdfc3a4c1dfc6a1ec52fee7047cd6e716d8108beffaecfb5fe"
+    },
+    {
+      "path": "MODULE.bazel",
+      "digest": "sha256:e1656124824bdd7d59c7bda1fb35681e1ed835a68e092218e21e5afbd0d92b96"
+    },
+    {
+      "path": "fixture.bzl",
+      "digest": "sha256:9bd71204a565ff803c30b04ca3cdfb6c1cb57d6ba382ee51c4131b4f07f07495"
+    }
+  ],
+  "toolchainPolicy": {
+    "schemaVersion": 1,
+    "repositoryCacheDigest": "sha256:d0e1612b16385ebcf3e3b16cca82a11e47d5080d0bcba669246ee661d9b31b3f",
+    "moduleDigest": "sha256:e1656124824bdd7d59c7bda1fb35681e1ed835a68e092218e21e5afbd0d92b96",
+    "moduleLockDigest": "sha256:dda0020b3e780ad7acf5db8d6d88a151911b0ef61d7d5200a80029341bc2cbba"
+  },
+  "observed": {
+    "leaseId": "lease_fixture",
+    "attemptId": "attempt_1",
+    "fence": 1,
+    "providerReference": "runner-job:0c7c7133-9dff-4a21-bff4-0fabff0294ca",
+    "status": "succeeded",
+    "exitCode": 0,
+    "bepComplete": true,
+    "processStopped": true,
+    "startedAt": 1796630367556,
+    "finishedAt": 1796630373794,
+    "engine": "bazel",
+    "evidenceStatus": "complete",
+    "exportReady": true
+  },
+  "evidence": {
+    "schemaVersion": 1,
+    "engine": {
+      "kind": "bazel",
+      "version": "9.3.3",
+      "binaryDigest": "sha256:24f30faa845410547a4fdeaa8d083e2eb9e95438b996ca76a0102ff8ef171334",
+      "imageDigest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "toolchainPolicy": {
+        "schemaVersion": 1,
+        "repositoryCacheDigest": "sha256:d0e1612b16385ebcf3e3b16cca82a11e47d5080d0bcba669246ee661d9b31b3f",
+        "moduleDigest": "sha256:e1656124824bdd7d59c7bda1fb35681e1ed835a68e092218e21e5afbd0d92b96",
+        "moduleLockDigest": "sha256:dda0020b3e780ad7acf5db8d6d88a151911b0ef61d7d5200a80029341bc2cbba"
+      },
+      "toolchainOverlay": {
+        "kind": "declared-toolchain-overlay",
+        "authority": "immutable-runner-recipe",
+        "path": "MODULE.bazel.lock",
+        "digest": "sha256:dda0020b3e780ad7acf5db8d6d88a151911b0ef61d7d5200a80029341bc2cbba",
+        "size": 49778,
+        "sourceModuleDigest": "sha256:e1656124824bdd7d59c7bda1fb35681e1ed835a68e092218e21e5afbd0d92b96",
+        "repositoryCacheDigest": "sha256:d0e1612b16385ebcf3e3b16cca82a11e47d5080d0bcba669246ee661d9b31b3f",
+        "sourceManifestUnchanged": true
+      },
+      "network": "local-test-not-qualified",
+      "processIsolation": "local-process-group-test-only"
+    },
+    "workspaceId": "ws_fixture",
+    "buildId": "build_fixture",
+    "attemptId": "attempt_1",
+    "specDigest": "sha256:2bc605be60e08f5fa7794c12673b82444709bbbb603aaea40fb6ee15c241a520",
+    "sourceManifestDigest": "sha256:7c9a90aa1b7b76de0074b4bea51d0ca8a6645109e4b70417a2dd3ed0d298782b",
+    "recipeDigest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+    "providerReference": "runner-job:0c7c7133-9dff-4a21-bff4-0fabff0294ca",
+    "leaseId": "lease_fixture",
+    "fence": 1,
+    "command": [
+      "--batch",
+      "--ignore_all_rc_files",
+      "--output_base=/tmp/flightdeck-real-runner-jNpgr6/work/4753fa5ade6346e15bc10354ba86ae4d3fc7725db85484d4c24d6f11219ebb02/output",
+      "--output_user_root=/tmp/flightdeck-real-runner-jNpgr6/work/4753fa5ade6346e15bc10354ba86ae4d3fc7725db85484d4c24d6f11219ebb02/output-user",
+      "--host_jvm_args=-Xmx512m",
+      "--host_jvm_args=-XX:ActiveProcessorCount=1",
+      "test",
+      "--color=no",
+      "--curses=no",
+      "--experimental_convenience_symlinks=ignore",
+      "--jobs=1",
+      "--loading_phase_threads=1",
+      "--local_test_jobs=1",
+      "--compilation_mode=fastbuild",
+      "--remote_download_outputs=toplevel",
+      "--keep_going",
+      "--build_event_json_file=/tmp/flightdeck-real-runner-jNpgr6/work/4753fa5ade6346e15bc10354ba86ae4d3fc7725db85484d4c24d6f11219ebb02/generated-evidence/events.jsonl",
+      "--nobuild_event_json_file_path_conversion",
+      "--remote_accept_cached=false",
+      "--remote_upload_local_results=false",
+      "--cache_test_results=no",
+      "--repository_cache=/tmp/flightdeck-runner-dependencies/cache",
+      "--repo_contents_cache=",
+      "--repository_disable_download",
+      "--lockfile_mode=error",
+      "--profile=/tmp/flightdeck-real-runner-jNpgr6/work/4753fa5ade6346e15bc10354ba86ae4d3fc7725db85484d4c24d6f11219ebb02/generated-evidence/profile.json.gz",
+      "--",
+      "//..."
+    ],
+    "exitCode": 0,
+    "signal": null,
+    "startedAt": 1796630367556,
+    "finishedAt": 1796630373794,
+    "processStopped": true,
+    "bepComplete": true,
+    "bepReason": null,
+    "testCachePolicy": "disabled",
+    "cachedTestObserved": false,
+    "testResults": [
+      {
+        "id": {
+          "testResult": {
+            "label": "//:fixture_test",
+            "run": 1,
+            "shard": 1,
+            "attempt": 1,
+            "configuration": {
+              "id": "aa050024003f96ed34c920dd39fb7e5242bc9e89ffdba78a3f9a3fda0556fb73"
+            }
+          }
+        },
+        "status": "PASSED",
+        "cachedLocally": false,
+        "cachedRemotely": false
+      }
+    ],
+    "collectors": [
+      {
+        "id": "bep",
+        "required": true,
+        "status": "complete",
+        "reason": null
+      },
+      {
+        "id": "profile",
+        "required": false,
+        "status": "complete"
+      },
+      {
+        "id": "junit",
+        "required": false,
+        "status": "complete",
+        "files": 1
+      },
+      {
+        "id": "artifact-manifest",
+        "required": true,
+        "status": "collected-awaiting-registration"
+      }
+    ],
+    "logs": {
+      "stdout": {
+        "totalBytes": 130,
+        "retainedBytes": 130,
+        "truncated": false
+      },
+      "stderr": {
+        "totalBytes": 814,
+        "retainedBytes": 814,
+        "truncated": false
+      }
+    }
+  },
+  "outputs": [
+    {
+      "path": "evidence/build-events.jsonl",
+      "kind": "bep",
+      "digest": "sha256:7baf2739a2ec73a53440953783d141b5b468e73e4822b0d3f84501d29fb4cbfd",
+      "size": 49986
+    },
+    {
+      "path": "evidence/stdout.log",
+      "kind": "log",
+      "digest": "sha256:dfa097fd4d7009b33a0b7baf45d238bbf24a43523ede7c14abfc0d578f77cc48",
+      "size": 130
+    },
+    {
+      "path": "evidence/stderr.log",
+      "kind": "log",
+      "digest": "sha256:e156711703229cf44686c3589197ee2e5e88a08994b6796971509e4ed1fb6426",
+      "size": 814
+    },
+    {
+      "path": "outputs/execroot/_main/bazel-out/k8-fastbuild/bin/artifact.txt",
+      "kind": "artifact",
+      "digest": "sha256:da62b587eccd3ad71a0854fbceec677ecf484cc6848953f9d77db84ace1cd10c",
+      "size": 28
+    },
+    {
+      "path": "outputs/execroot/_main/bazel-out/k8-fastbuild/bin/fixture_test.sh",
+      "kind": "artifact",
+      "digest": "sha256:fd8ee5daacb8665670bd5584f23bc7970204130ceac066aa098bd50043164e18",
+      "size": 134
+    },
+    {
+      "path": "outputs/execroot/_main/bazel-out/k8-fastbuild/testlogs/fixture_test/test.log",
+      "kind": "log",
+      "digest": "sha256:4b4fb53a9eada36bf3748036766077985e5ceba45a9acf855ea41dc5478177ab",
+      "size": 159
+    },
+    {
+      "path": "outputs/execroot/_main/bazel-out/k8-fastbuild/testlogs/fixture_test/test.xml",
+      "kind": "junit",
+      "digest": "sha256:3df6bc6b44748394445d5c841d1df40f11f2b86fad3f846c1a939aba0b97028a",
+      "size": 537
+    },
+    {
+      "path": "evidence/profile.json.gz",
+      "kind": "profile",
+      "digest": "sha256:961a1cffdfb65193f93347954f0f40cda73a1d93c773ebcf621dca4e0c2ac4e7",
+      "size": 23190
+    },
+    {
+      "path": "evidence/execution.json",
+      "kind": "command",
+      "digest": "sha256:eda7d42c793cc89cc9f5bba6b40c3b8daa77c60d931f62cc2d8131d3bd3e658a",
+      "size": 3626
+    }
+  ]
+}

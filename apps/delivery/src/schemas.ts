@@ -312,6 +312,7 @@ export const Status = S.Struct({
   pendingEvents: S.Int,
   kanbangerConfigured: S.Boolean,
   executorConnected: S.Boolean,
+  bazelExecutorConnected: S.Boolean,
   verificationConnected: S.Boolean,
   approvalConnected: S.Boolean,
   eventSinkConnected: S.Boolean,

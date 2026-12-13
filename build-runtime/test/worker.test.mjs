@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
-import { claimEffect } from "../src/core.mjs";
-import { sourceReady, spec, state } from "./fixtures.mjs";
+import { claimEffect, sha256 } from "../src/core.mjs";
+import { operation, registry, sourceReady, spec, state } from "./fixtures.mjs";
 
 // HTTP/adapter contract harness, not a simulation of Cloudflare persistence or a Bazel runner.
 const workersShim =
@@ -17,7 +17,7 @@ registerHooks({
       : next(name, context);
   },
 });
-const { default: worker, BuildDO, RunnerDO } = await import("../src/index.js");
+const { default: worker, BuildDO, FlightdeckExecutor, RunnerDO } = await import("../src/index.js");
 const token = "test-token-not-a-real-secret-".repeat(2);
 const request = (path, body, auth = true) =>
   new Request(`https://runtime.test${path}`, {
@@ -281,4 +281,42 @@ test("an alarm durably claims Source work before calling any adapter", async () 
   assert.equal(saved.outbox[0].kind, "submit");
   assert.equal(calls.length, 2);
   assert.ok(storage.alarmTime !== null);
+});
+
+test("Runway executor accepts only private, qualified build operations and keeps readback available", async () => {
+  const op = await operation();
+  op.subject.specification.revision = "4";
+  op.subject.leg.adapter.revision = "a".repeat(40);
+  op.subjectDigest = await sha256(op.subject);
+  const storage = new MemoryStorage();
+  const build = new BuildDO({ storage }, {});
+  const env = configured({
+    EXECUTOR_V1_QUALIFIED: "true",
+    EXECUTOR_ADAPTERS: JSON.stringify([
+      { ...registry[0], revision: op.subject.leg.adapter.revision },
+    ]),
+    BUILDS: { getByName: () => build },
+  });
+  const executor = new FlightdeckExecutor({}, env);
+  const call = (path, body) =>
+    executor.fetch(
+      new Request("https://flightdeck-executor.internal" + path, request(path, body, false)),
+    );
+  const path = "/v1/operations";
+  const read = "/v1/workspaces/ws_1/operations/" + encodeURIComponent(op.operationId);
+  assert.equal((await worker.fetch(request(path, op), env)).status, 404);
+  assert.equal((await worker.fetch(request(read), env)).status, 404);
+  assert.equal((await call("/v1/builds", {})).status, 404);
+  env.EXECUTION_MODE = "qualification";
+  assert.equal((await call(path, op)).status, 503);
+  delete env.EXECUTION_MODE;
+  assert.equal((await call(path, { ...op, operationId: "another" })).status, 422);
+  assert.equal(storage.writes, 0);
+  const first = await call(path, op);
+  assert.equal(first.status, 202);
+  assert.equal((await call(path, op)).status, 202);
+  assert.equal((await storage.get("state")).outbox.length, 1);
+  env.ENABLE_EXECUTION = "false";
+  assert.equal((await call(path, op)).status, 503);
+  assert.deepEqual(await (await call(read)).json(), await first.json());
 });
